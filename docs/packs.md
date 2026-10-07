@@ -1886,6 +1886,68 @@ labelled: `tax`, then `parameter:<code>`, `rule:<code>`, `rate:<code>` and
 `credit:<code>`. A rule with four dated versions is translated once. A
 language the manifest declares has to cover every key.
 
+## The company registry section
+
+`company_registry` in `pack.json` says where a company of the country is
+registered, the number the register gives it, whether its annual accounts are
+filed with a public body and can be read, and how the register is read by a
+machine. It is reference data: nothing in the ledger posts from it, the seed
+does not compile it, and a pack that omits it reads exactly as before. `ekwo
+pack describe` prints it and returns it whole.
+
+```json
+"company_registry": {
+  "certification": { "status": "community", "sources": [ … ] },
+  "authority": {
+    "name": "Banque-Carrefour des Entreprises / Kruispuntbank van Ondernemingen",
+    "name_en": "Crossroads Bank for Enterprises",
+    "level": "national",
+    "website": "https://kbopub.economie.fgov.be/kbopub/zoeknummerform.html",
+    "sources": ["cr-gleif-ra", "cr-kbo"]
+  },
+  "identifier": {
+    "name": "Numéro d'entreprise / ondernemingsnummer",
+    "name_en": "Enterprise number",
+    "pattern": "^[01][0-9]{9}$",
+    "check_digit": "modulo 97: the last two digits are 97 minus the first eight modulo 97",
+    "iso6523_icd": "0208",
+    "peppol_eas": "0208",
+    "gleif_ra": ["RA000025"],
+    "sources": ["cr-peppol-schemes", "cr-gleif-ra"]
+  },
+  "annual_accounts": { "filed": true, "filed_with": "…", "who_files": "…", "public_access": "free", "sources": [ … ] },
+  "access": { "open_data": true, "open_data_url": "…", "api": "key", "licence": "…", "sources": [ … ] },
+  "european_union": { "bris": true, "high_value_datasets": true, "sources": ["cr-bris", "cr-hvd"] },
+  "unconfirmed": ["access.api"]
+}
+```
+
+| Block | Says |
+|---|---|
+| `authority` | the registry as it names itself and in English, whether it is `national`, `subnational` (a state, a province, a court) or `national_and_subnational`, and its site |
+| `identifier` | the number, an anchored `pattern` where the format is stable and published, how its `check_digit` is computed, its ISO/IEC 6523 ICD and Peppol EAS code where the Peppol participant identifier scheme list carries one, and its codes in the GLEIF Registration Authorities list |
+| `annual_accounts` | whether companies file them with a public body, which body, who files, and whether the filed accounts are `free`, `paid`, `restricted` or `not_public` to read |
+| `access` | a bulk download anybody may take, an API (`none`, `free`, `key` for free with a registered key, `paid`), and the licence the data is published under |
+| `european_union` | for a pack of the zone european-union, whether the register is interconnected through BRIS (Directive (EU) 2017/1132) and reached by the companies category of Implementing Regulation (EU) 2023/138 on high-value datasets. A pack of the European Economic Area may carry the facts that apply to it |
+
+**A fact nobody confirmed is left out, and its path is written in
+`unconfirmed`.** A field that is absent and listed is unknown; a field that is
+absent and not listed does not apply — a numbering scheme that has no ICD, for
+instance. Every block names, in `sources`, the entries of the
+[register](#the-register-of-sources) its facts were read in. The section's own
+`certification.sources` join the pack's one register, the way a chart's do, so
+a key is unique across the pack; by convention the section's keys start with
+`cr-`. The section carries its own `certification` because it is read against
+different texts from the taxes: `community` until somebody reads it against
+the registry's own.
+
+`ekwo pack check` refuses, beyond the schema: a source key the register does
+not carry, a pattern that is not anchored or does not compile, a registration
+authority named twice, a path listed in `unconfirmed` that the section also
+fills, and a pack of the zone european-union whose section has no
+`european_union` block. `tests/pack_company_registry.test.ts` refuses a country
+pack of this checkout that leaves the section out.
+
 ## What `ekwo pack check` refuses
 
 Two passes, and the first one is where nearly everything is caught. Every file

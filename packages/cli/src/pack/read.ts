@@ -20,6 +20,12 @@ import {
   normaliseCorporateTax,
   type PackCorporateTax,
 } from './corporate-tax.js';
+import {
+  companyRegistryReferences,
+  companyRegistrySources,
+  normaliseCompanyRegistry,
+  type PackCompanyRegistry,
+} from './company-registry.js';
 import { taxCodes, TREATMENT_CODES, type TaxCodes, type VatRegime } from './vat-codes.js';
 import {
   euVatScopeOf,
@@ -767,6 +773,7 @@ export interface PackFixedAssets {
 }
 
 export type { PackCorporateTax } from './corporate-tax.js';
+export type { PackCompanyRegistry } from './company-registry.js';
 
 export interface Pack {
   /** Lower-case directory name, e.g. `be`. */
@@ -800,6 +807,8 @@ export interface Pack {
   fixedAssets: PackFixedAssets | null;
   /** `corporate_tax.json`, or null where this country says nothing about the tax on a company's profit. */
   corporateTax: PackCorporateTax | null;
+  /** `company_registry` of the manifest, or null where the pack says nothing about the country's company register. */
+  companyRegistry: PackCompanyRegistry | null;
   /** `golden/scenario.json`, or null where the manifest says why there is none. */
   golden: PackGolden | null;
   /** The reason the manifest gives for carrying no golden. Null where it carries one. */
@@ -1075,6 +1084,16 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
     issues.push(...assetReferences(fixedAssets, manifest));
   }
 
+  // Where a company of this country is registered and how it is identified.
+  // Reference data, validated with the manifest by the schema; what the
+  // schema cannot say is checked here, and its register keys resolve below
+  // with every other reference of the pack.
+  const companyRegistry =
+    manifest['company_registry'] === undefined
+      ? null
+      : normaliseCompanyRegistry(manifest['company_registry'] as Record<string, unknown>);
+  issues.push(...companyRegistryReferences(companyRegistry, manifest.zones ?? []));
+
   // The section of the corporate income tax module, read the same way. Its
   // worked examples sit beside the other golden files and are validated here
   // so that a malformed one is a pack problem and not a test failure.
@@ -1284,7 +1303,17 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
   // The register, and every rule that points into it. Last of the cross-checks,
   // because a source is named by a tax, a box, a statement line and a mention,
   // and all four have to have been read before the references can be resolved.
-  const register = sourceRegister(manifest, charts, taxes, report, statements, documents, fixedAssets, corporateTax);
+  const register = sourceRegister(
+    manifest,
+    charts,
+    taxes,
+    report,
+    statements,
+    documents,
+    fixedAssets,
+    corporateTax,
+    companyRegistry,
+  );
   issues.push(...register.issues);
   warnings.push(...register.warnings);
 
@@ -1326,6 +1355,7 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
     reportCode,
     fixedAssets,
     corporateTax,
+    companyRegistry,
     golden,
     goldenExemption,
     checksum: await checksum(root),
@@ -1374,6 +1404,7 @@ function sourceRegister(
   documents: PackDocumentRules,
   fixedAssets: PackFixedAssets | null,
   corporateTax: PackCorporateTax | null,
+  companyRegistry: PackCompanyRegistry | null,
 ): { sources: PackSource[]; issues: Issue[]; warnings: string[] } {
   const issues: Issue[] = [];
   const warnings: string[] = [];
@@ -1390,6 +1421,12 @@ function sourceRegister(
         entry,
       })),
     ),
+    // The company register section reads its own texts, and they join the
+    // same register for the same reason a chart's do.
+    ...(companyRegistry?.certification.sources ?? []).map((entry) => ({
+      where: 'company_registry.certification.sources',
+      entry,
+    })),
   ];
 
   const sources: PackSource[] = [];
@@ -1492,6 +1529,7 @@ function sourceRegister(
       kind: 'other' as const,
     })),
     ...corporateTaxSources(corporateTax).map((reference) => ({ ...reference, kind: 'other' as const })),
+    ...companyRegistrySources(companyRegistry).map((reference) => ({ ...reference, kind: 'other' as const })),
   ];
 
   for (const reference of references) {

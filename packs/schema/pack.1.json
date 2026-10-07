@@ -94,6 +94,9 @@
     "bank": {
       "$ref": "#/$defs/bank"
     },
+    "company_registry": {
+      "$ref": "#/$defs/company_registry"
+    },
     "golden": {
       "$ref": "#/$defs/golden_exemption"
     }
@@ -796,6 +799,259 @@
           "$ref": "#/$defs/source_ref"
         }
       }
+    },
+    "company_registry": {
+      "type": "object",
+      "description": "Where a company of this country is registered, how it is identified, whether its annual accounts are public and how the register can be read by a machine. Reference data: nothing in the ledger posts from it, and a pack that omits the section compiles exactly as before. One discipline above the others: a fact nobody confirmed against a source is left out, and the path of what was left out is written in `unconfirmed`. Every block names the register entries its facts were read in, in `sources`; those entries live in `certification.sources` of this section (they join the pack's one register, so a key is unique across the pack) or in the manifest's own register.",
+      "required": [
+        "certification",
+        "authority"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "certification": {
+          "$ref": "#/$defs/certification",
+          "description": "How much this section in particular has been read. `community` until a named professional reads it against the registry's own texts. Its `sources` join the pack's register."
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "name",
+            "sources"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The registry authority as it names itself, in the country's own language and script."
+            },
+            "name_en": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Its English name: the one it publishes where it publishes one, a plain translation otherwise."
+            },
+            "level": {
+              "enum": [
+                "national",
+                "subnational",
+                "national_and_subnational"
+              ],
+              "description": "national: one register for the country. subnational: companies register with a state, province or local court and there is no national register (`name` then describes the authorities rather than naming one). national_and_subnational: both exist side by side, as federal and provincial incorporation do."
+            },
+            "website": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "$ref": "#/$defs/source_keys"
+            }
+          }
+        },
+        "identifier": {
+          "type": "object",
+          "required": [
+            "name",
+            "sources"
+          ],
+          "additionalProperties": false,
+          "description": "The number the register gives a company, and the codes that name that numbering scheme in the international code lists.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The identifier as the country calls it, in its own language."
+            },
+            "name_en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pattern": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A regular expression, anchored, that every current identifier matches. Only where the format is stable and published; `ekwo pack check` refuses one that does not compile."
+            },
+            "check_digit": {
+              "type": "string",
+              "minLength": 1,
+              "description": "How the check digit is computed, in a few words (`modulo 97 of the first eight digits`), or `none` where the format is published and carries none. Absent where nobody confirmed either."
+            },
+            "iso6523_icd": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$",
+              "description": "The ISO/IEC 6523 International Code Designator of this numbering scheme, where one is assigned."
+            },
+            "peppol_eas": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$",
+              "description": "The Peppol Electronic Address Scheme code of this numbering scheme, where the Peppol code list carries one. Often the ICD itself."
+            },
+            "gleif_ra": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^RA[0-9]{6}$"
+              },
+              "description": "The GLEIF Registration Authorities list codes of this register: one, or one per register where the country keeps several (a court, a state)."
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "$ref": "#/$defs/source_keys"
+            }
+          }
+        },
+        "annual_accounts": {
+          "type": "object",
+          "required": [
+            "filed",
+            "sources"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "filed": {
+              "type": "boolean",
+              "description": "Whether companies of this country file their annual accounts with a public body."
+            },
+            "filed_with": {
+              "type": "string",
+              "minLength": 1,
+              "description": "That body, where it is not the registry authority itself."
+            },
+            "who_files": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Which entities must file, in a sentence."
+            },
+            "public_access": {
+              "enum": [
+                "free",
+                "paid",
+                "restricted",
+                "not_public"
+              ],
+              "description": "Whether anybody may read the accounts filed: free of charge, against a fee, only on a demonstrated interest or for some entities, or not at all."
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "$ref": "#/$defs/source_keys"
+            }
+          }
+        },
+        "access": {
+          "type": "object",
+          "required": [
+            "sources"
+          ],
+          "additionalProperties": false,
+          "description": "How the register is read by a machine.",
+          "properties": {
+            "open_data": {
+              "type": "boolean",
+              "description": "Whether the register publishes a bulk download anybody may take."
+            },
+            "open_data_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "api": {
+              "enum": [
+                "none",
+                "free",
+                "key",
+                "paid"
+              ],
+              "description": "none: no programmatic access. free: open without registration. key: free of charge with a registered key. paid: against a fee or a contract."
+            },
+            "api_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "licence": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The licence the data is published under, as the publisher names it (`CC BY 4.0`, `Licence Ouverte 2.0`)."
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "$ref": "#/$defs/source_keys"
+            }
+          }
+        },
+        "european_union": {
+          "type": "object",
+          "required": [
+            "sources"
+          ],
+          "additionalProperties": false,
+          "description": "What the law of the European Union adds to the register. Carried by every pack of the zone european-union, and by a pack of the European Economic Area where a fact applies to it.",
+          "properties": {
+            "bris": {
+              "type": "boolean",
+              "description": "Whether the register is interconnected through the Business Registers Interconnection System (Directive (EU) 2017/1132)."
+            },
+            "high_value_datasets": {
+              "type": "boolean",
+              "description": "Whether its company data falls under the companies and company ownership category of Implementing Regulation (EU) 2023/138, which requires it to be available free of charge, under an open licence, through an API and as a bulk download."
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "$ref": "#/$defs/source_keys"
+            }
+          }
+        },
+        "unconfirmed": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "authority.name_en",
+              "authority.website",
+              "identifier",
+              "identifier.pattern",
+              "identifier.check_digit",
+              "identifier.iso6523_icd",
+              "identifier.peppol_eas",
+              "identifier.gleif_ra",
+              "annual_accounts",
+              "annual_accounts.who_files",
+              "annual_accounts.public_access",
+              "access",
+              "access.open_data",
+              "access.api",
+              "access.licence",
+              "european_union.bris",
+              "european_union.high_value_datasets"
+            ]
+          },
+          "description": "The facts somebody looked for and could not confirm against a source, by path. A field absent and listed here is unknown; a field absent and not listed does not apply (no ICD exists for the scheme, for instance). `ekwo pack check` refuses a path listed here that the section also fills."
+        }
+      }
+    },
+    "source_keys": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "description": "Keys of the register entries the facts of a block were read in. `ekwo pack check` refuses a key the pack's register does not carry."
     },
     "bank": {
       "type": "object",

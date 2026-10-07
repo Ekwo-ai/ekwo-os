@@ -36,7 +36,7 @@
 
 import { STATEMENT_FORMATS } from '@ekwo-ai/core';
 import { filingReadiness } from './filing.js';
-import { sourcesOf, type EinvoiceObligation, type Pack, type PackDeadline, type PackSource } from './read.js';
+import { sourcesOf, type EinvoiceObligation, type Pack, type PackCompanyRegistry, type PackDeadline, type PackSource } from './read.js';
 
 /** One chart of accounts of a country, as a reader needs it. */
 export interface DescribedChart {
@@ -269,6 +269,13 @@ export interface PackDescription {
   bankAccountScheme: string | null;
   bankStatementFormats: DescribedBankFormat[];
   paymentFormats: string[];
+  /**
+   * Where a company of this country is registered, the identifier the register
+   * gives it, whether its annual accounts are public and how the register is
+   * read by a machine. Null where the pack says nothing. A field left out is
+   * unknown when its path is in `unconfirmed`, and does not apply otherwise.
+   */
+  companyRegistry: PackCompanyRegistry | null;
   statements: DescribedStatement[];
   certification: DescribedCertification;
   boundary: DescribedBoundary[];
@@ -376,6 +383,7 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
     bankAccountScheme: pack.documents.bank_account_scheme,
     bankStatementFormats,
     paymentFormats: pack.documents.payment_formats,
+    companyRegistry: pack.companyRegistry,
     statements: pack.statements.map((statement) => ({
       code: statement.code,
       name: statement.name,

@@ -525,6 +525,25 @@ function describeToTerminal(description: PackDescription): void {
           .map((format) => `${format.format} — ${format.read ? 'read' : 'not yet'}`)
           .join('; '),
   ]);
+  const registry = description.companyRegistry;
+  rows.push([
+    'company register',
+    registry === null
+      ? 'none declared'
+      : [
+          registry.authority.name_en ?? registry.authority.name,
+          registry.identifier === null ? 'identifier not declared' : (registry.identifier.name_en ?? registry.identifier.name),
+          registry.identifier?.iso6523_icd ? `ICD ${registry.identifier.iso6523_icd}` : null,
+          registry.annual_accounts === null
+            ? null
+            : registry.annual_accounts.filed
+              ? `accounts filed${registry.annual_accounts.public_access === null ? '' : `, ${registry.annual_accounts.public_access.replace('_', ' ')}`}`
+              : 'accounts not filed',
+          registry.unconfirmed.length === 0 ? null : `${registry.unconfirmed.length} fact(s) unconfirmed`,
+        ]
+          .filter((part): part is string => part !== null)
+          .join(' · '),
+  ]);
   rows.push([
     'statements',
     description.statements.length === 0
