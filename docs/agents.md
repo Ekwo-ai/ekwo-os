@@ -95,6 +95,12 @@ draft where nothing has left, by the credit note that names it otherwise — and
 says which. `reverse_entry` undoes an entry keyed by hand. A paid document is
 unmatched first with `unreconcile`, when the person says so.
 
+An application with no MCP client — another system that issues its invoices
+through Ekwo with a machine key — makes the same three calls over the REST
+API: `create_document`, `post_document`, `share_document`. They are in
+[`machine-access.md`](machine-access.md#issuing-invoices-from-another-application),
+with the headers and a `curl` for each.
+
 ## When the database says no
 
 A refusal is the answer, and it says what to do next. It starts with a name —

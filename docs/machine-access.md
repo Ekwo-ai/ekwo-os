@@ -140,6 +140,93 @@ archive carries, the next backup is refused. Issue it from an owner who is
 staying, and issue it again from their successor when that changes: the old
 key is then revoked, not left to fail.
 
+## Issuing invoices from another application
+
+A billing system, a shop or a booking tool that computes its own amounts and
+wants Ekwo to number, book, render and send its invoices makes three calls, in
+this order ([decision 0083](decisions/0083-a-document-is-created-in-one-call.md)):
+
+1. **`create_document`** writes the draft and its lines in one transaction;
+2. **`post_document`** books it: the entry, the taxes, the number;
+3. **`share_document`** returns a link the customer opens without an account.
+
+The key carries what the three acts ask, as a person would hold them:
+`contacts.read`, `documents.read`, `documents.write`, `documents.post`,
+`entries.write`, `entries.post` and `documents.share`. A key issued from a
+person's session holds them only while that person does.
+
+```sh
+curl -X POST "https://YOURREF.supabase.co/rest/v1/rpc/create_document" \
+  -H "apikey: <the publishable key>" \
+  -H "X-Ekwo-Api-Key: <the secret of the key>" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "p_company_id": "<the company>",
+        "p_doc_type": "sale_invoice",
+        "p_contact_id": "<the customer>",
+        "p_document_date": "2026-06-15",
+        "p_due_date": "2026-07-15",
+        "p_client_ref": "<your own invoice id>",
+        "p_lines": [
+          { "name": "Monthly subscription", "quantity": "1", "unit_price": "120.00",
+            "account_code": "<a revenue account of the chart>", "tax_code": "<a tax code of the pack>" },
+          { "product_code": "<a product of the catalogue>", "quantity": "3" }
+        ]
+      }'
+```
+
+The answer is one object:
+
+```json
+{ "document_id": "…", "number": null, "state": "draft", "currency_code": "…",
+  "amount_untaxed": …, "amount_tax": …, "amount_total": …, "replayed": false }
+```
+
+- **`p_client_ref` is what makes a retry safe.** Send your own identifier of
+  the invoice. The same call sent again — after a timeout, say — creates
+  nothing and answers the first document with `"replayed": true`.
+- **A line names its account and its tax by code** (`account_code`,
+  `tax_code`), or by id. Left out, the account is the one the company's
+  defaults give. A product (`product_code` or `product_id`) fills in the name,
+  the price, the unit and the tax the line does not give.
+- **A tax may be named by its rate**, `"tax_rate": "<the percentage>"`, when
+  your system keeps no codes. It is looked for among the active taxes of the
+  company that apply to sales (on a sale) or purchases (on a purchase) on the
+  document date, and exactly one must answer. Several taxes often share a rate,
+  and then the call is refused with `ambiguous_tax` and their codes: name the
+  one meant by `tax_code`. A rate sent beside a code is checked against it.
+- **Send amounts as decimal strings**, `"120.00"`, never as a computed float.
+  The totals that come back are the database's, rounded at the decimals of
+  the document's currency; compare them with yours before posting.
+
+Then the two calls that issue it:
+
+```sh
+curl -X POST "https://YOURREF.supabase.co/rest/v1/rpc/post_document" \
+  -H "apikey: <the publishable key>" -H "X-Ekwo-Api-Key: <the secret of the key>" \
+  -H "Content-Type: application/json" -d '{"p_document_id": "<document_id>"}'
+
+curl -X POST "https://YOURREF.supabase.co/rest/v1/rpc/share_document" \
+  -H "apikey: <the publishable key>" -H "X-Ekwo-Api-Key: <the secret of the key>" \
+  -H "Content-Type: application/json" -d '{"p_document_id": "<document_id>"}'
+```
+
+`post_document` answers the entry, whose `number` is the invoice's from then
+on. `share_document` answers the token and the address of the public page, once:
+store them, the token is kept nowhere but as its hash.
+
+A refusal is an HTTP error whose body carries the SQLSTATE in `code` and a
+sentence that starts with its name in `message`:
+
+| Name | SQLSTATE | Means |
+|---|---|---|
+| `unknown_company` | `P0002` | the key is not on that company, or it does not exist |
+| `not_allowed` | `42501` | the key, or the person who issued it, lacks the capability named |
+| `unknown_tax`, `unknown_tax_code`, `unknown_tax_rate`, `ambiguous_tax`, `tax_rate_mismatch` | `22023` | the tax of a line names none, or more than one |
+| `unknown_account`, `unknown_account_code`, `unknown_product`, `unknown_product_code`, `missing_unit_price`, `unknown_line_field` | `22023` | a line names something the company does not have, or lacks a price |
+
+A refusal writes nothing: the draft and its lines are one transaction.
+
 ## Checking the installation is set up for it
 
 The setting lives on the `authenticator` role and is configuration of the API,

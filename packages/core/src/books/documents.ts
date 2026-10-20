@@ -5,15 +5,17 @@
  * by this package. `post_document` carries the accounting rules — balance,
  * numbering, period locks, the counterpart that is the difference of
  * everything else — and this file calls it. Nothing here inserts an `entries`
- * or an `entry_lines` row. Direct inserts are for the objects a person types:
- * draft documents and their lines.
+ * or an `entry_lines` row. A draft and its lines are written by
+ * `create_document()` and `add_document_lines()`, which resolve every line the
+ * same way for this package and for any other caller of the API.
  */
 
 import { BooksError, type Backend, type Filter, type Row } from './backend.js';
 import * as columns from './columns.js';
 import { amountIn, moneyFields } from './format.js';
 import type { DocType } from '../types.js';
-import { companyCurrency, createdBefore, idsByCode, namesOf, only, onlyVisible } from './shared.js';
+import { socleCode } from '../refusal.js';
+import { namesOf, only, onlyVisible } from './shared.js';
 
 export const DOC_TYPES = [
   'sale_invoice',
@@ -104,267 +106,88 @@ export async function createDocument(
   backend: Backend,
   args: CreateDocumentArgs,
 ): Promise<unknown> {
-  const resolved = await resolveLineInputs(backend, args.company_id, args.doc_type, args.lines);
-
-  // Created before under this reference: the answer is that document. A
-  // creation is two inserts, the header and then the lines, so a connection
-  // that dropped between them left a draft with none — which is finished here
-  // rather than handed back empty.
-  const before = await createdBefore(backend, 'documents', args.company_id, args.client_ref, ['id', 'state']);
-  if (before !== undefined) {
-    const id = before['id'] as string;
-    const held = await backend.select<Row>({
-      table: 'document_lines',
-      columns: ['id'],
-      where: [{ column: 'document_id', op: 'eq', value: id }],
-      limit: 1,
-    });
-    if (held.length === 0 && before['state'] === 'draft') await insertLines(backend, args.company_id, id, resolved);
-    return { ...((await getDocument(backend, { document_id: id })) as Row), replayed: true };
-  }
-
-  const currency = args.currency_code ?? (await companyCurrency(backend, args.company_id));
-
-  const document = only(
-    await backend.insert<Row>(
-      'documents',
-      [
-        {
-          company_id: args.company_id,
-          doc_type: args.doc_type,
-          contact_id: args.contact_id,
-          document_date: args.document_date,
-          due_date: args.due_date ?? null,
-          accounting_date: args.accounting_date ?? null,
-          number: args.number ?? null,
-          supplier_reference: args.supplier_reference ?? null,
-          currency_code: currency,
-          journal_id: args.journal_id ?? null,
-          payment_reference: args.payment_reference ?? null,
-          client_ref: args.client_ref ?? null,
-        },
-      ],
-      ['id'],
+  // One call, one transaction: the header, its lines resolved by the
+  // database, and the answer of the first creation when this reference was
+  // used before (decision 0083).
+  const created = only(
+    await asCallerMistake(() =>
+      backend.rpc<Row>('create_document', {
+        p_company_id: args.company_id,
+        p_doc_type: args.doc_type,
+        p_contact_id: args.contact_id,
+        p_document_date: args.document_date,
+        p_lines: args.lines.map(lineArgument),
+        p_due_date: args.due_date ?? null,
+        p_accounting_date: args.accounting_date ?? null,
+        p_number: args.number ?? null,
+        p_supplier_reference: args.supplier_reference ?? null,
+        p_currency_code: args.currency_code ?? null,
+        p_journal_id: args.journal_id ?? null,
+        p_payment_reference: args.payment_reference ?? null,
+        p_client_ref: args.client_ref ?? null,
+      }),
     ),
     'the document could not be created',
   );
-
-  await insertLines(backend, args.company_id, document['id'] as string, resolved);
-  return getDocument(backend, { document_id: document['id'] as string });
-}
-
-/** A line, with every code turned into an id and every gap the product fills. */
-interface ResolvedLine {
-  product_id: string | null;
-  name: string;
-  description: string | null;
-  unit_code: string;
-  unit_price: string;
-  quantity: string;
-  discount_percent: string;
-  account_id: string | null;
-  tax_id: string | null;
-  /** The line's own; the database adds the product's it does not carry. */
-  attributes: Record<string, string>;
-}
-
-function isSale(docType: DocType): boolean {
-  return docType.startsWith('sale_');
+  const document = (await getDocument(backend, { document_id: created['document_id'] as string })) as Row;
+  return created['replayed'] === true ? { ...document, replayed: true } : document;
 }
 
 /**
- * Turns the lines a model wrote into the rows the schema takes.
- *
- * Two things happen here and nowhere else. Codes become ids — one query per
- * table, so twenty lines are three round trips and not sixty. And a product
- * fills in what the line left out: the text, the description, the unit, the
- * price and the tax. Those are *pre-fills*, in the sense an accounting
- * package has always meant: the line is what is invoiced, and everything the
- * caller gave wins over everything the catalogue says.
- *
- * The account is deliberately not resolved here. The database does it, in
- * `resolve_line_account`, because a product line with no account is refused
- * by a check constraint — so a null can only mean "resolve it", and every
- * client has to get the same answer. A null tax is the opposite: it means no
- * tax at all, which is why it is filled from the product only when the line
- * named none.
+ * A line as `add_document_lines()` takes it: the fields the caller gave, the
+ * amounts as decimal strings. Everything else — codes turned into ids, what a
+ * product fills in, the account a line left out — is the database's, so every
+ * caller of the API gets the same line from the same input.
  */
-async function resolveLineInputs(
-  backend: Backend,
-  company: string,
-  docType: DocType,
-  lines: LineArgs[],
-): Promise<ResolvedLine[]> {
-  const [accounts, taxes, products] = await Promise.all([
-    idsByCode(
-      backend,
-      'accounts',
-      company,
-      lines.map((line) => line.account_code).filter((code): code is string => typeof code === 'string'),
-    ),
-    idsByCode(
-      backend,
-      'taxes',
-      company,
-      lines.map((line) => line.tax_code).filter((code): code is string => typeof code === 'string'),
-    ),
-    productsFor(backend, company, lines),
-  ]);
-
-  const sale = isSale(docType);
-
-  return lines.map((line, index) => {
-    const productId =
-      line.product_id ?? (line.product_code === undefined ? null : (products.byCode.get(line.product_code)?.['id'] as string));
-    const product =
-      productId === null || productId === undefined ? undefined : products.byId.get(productId);
-
-    if (productId !== null && productId !== undefined && product === undefined) {
-      throw new BooksError(
-        `unknown_product: no product ${productId} in this company. search_products says what exists; a product of another company is invisible here, not merely refused.`,
-      );
-    }
-
-    const name = line.name ?? (product?.['name'] as string | undefined);
-    if (name === undefined) {
-      throw new BooksError(
-        `missing_line_name: line ${index + 1} has no name and no product to take one from. A line has to say what is being billed.`,
-      );
-    }
-
-    const catalogPrice = product?.[sale ? 'sale_price' : 'purchase_price'];
-    const unitPrice = line.unit_price ?? (typeof catalogPrice === 'string' ? catalogPrice : undefined);
-    if (unitPrice === undefined) {
-      throw new BooksError(
-        `missing_unit_price: line ${index + 1} ("${name}") has no price, and ${
-          product === undefined
-            ? 'no product to take one from'
-            : `product ${String(product['code'])} has no ${sale ? 'sale' : 'purchase'} price`
-        }.`,
-      );
-    }
-
-    const productTax = product?.[sale ? 'sale_tax_id' : 'purchase_tax_id'];
-
-    return {
-      product_id: productId ?? null,
-      name,
-      description:
-        line.description ?? ((product?.['description'] as string | null | undefined) ?? null),
-      unit_code: line.unit_code ?? ((product?.['unit_code'] as string | undefined) ?? 'C62'),
-      unit_price: amountIn(unitPrice),
-      quantity: amountIn(line.quantity ?? 1),
-      discount_percent: amountIn(line.discount_percent ?? 0),
-      account_id:
-        line.account_id ?? (line.account_code === undefined ? null : (accounts.get(line.account_code) ?? null)),
-      tax_id:
-        line.tax_id ??
-        (line.tax_code === undefined
-          ? (typeof productTax === 'string' ? productTax : null)
-          : (taxes.get(line.tax_code) ?? null)),
-      attributes: line.attributes ?? {},
-    };
-  });
-}
-
-/** The products named by a set of lines, by id and by code, in one query each. */
-async function productsFor(
-  backend: Backend,
-  company: string,
-  lines: LineArgs[],
-): Promise<{ byId: Map<string, Row>; byCode: Map<string, Row> }> {
-  const ids = [...new Set(lines.map((line) => line.product_id).filter((id): id is string => typeof id === 'string'))];
-  const codes = [
-    ...new Set(lines.map((line) => line.product_code).filter((code): code is string => typeof code === 'string')),
-  ];
-  if (ids.length === 0 && codes.length === 0) return { byId: new Map(), byCode: new Map() };
-
-  const where: Filter[] = [{ column: 'company_id', op: 'eq', value: company }];
-  const rows =
-    ids.length > 0 && codes.length > 0
-      ? [
-          ...(await backend.select<Row>({
-            table: 'products',
-            columns: columns.PRODUCT,
-            where: [...where, { column: 'id', op: 'in', value: ids }],
-          })),
-          ...(await backend.select<Row>({
-            table: 'products',
-            columns: columns.PRODUCT,
-            where: [...where, { column: 'code', op: 'in', value: codes }],
-          })),
-        ]
-      : await backend.select<Row>({
-          table: 'products',
-          columns: columns.PRODUCT,
-          where: [
-            ...where,
-            ids.length > 0
-              ? { column: 'id', op: 'in', value: ids }
-              : { column: 'code', op: 'in', value: codes },
-          ],
-        });
-
-  const byId = new Map(rows.map((row) => [row['id'] as string, row]));
-  const byCode = new Map(rows.map((row) => [row['code'] as string, row]));
-  for (const code of codes) {
-    if (!byCode.has(code)) {
-      throw new BooksError(
-        `unknown_product_code: no product "${code}" in this company. search_products says what exists, and create_product adds one.`,
-      );
-    }
+function lineArgument(line: LineArgs): Row {
+  const out: Row = {};
+  for (const [key, value] of Object.entries(line)) {
+    if (value === undefined) continue;
+    out[key] = key === 'quantity' || key === 'unit_price' || key === 'discount_percent'
+      ? amountIn(value as string | number)
+      : value;
   }
-  return { byId, byCode };
+  return out;
 }
 
-async function insertLines(
-  backend: Backend,
-  company: string,
-  documentId: string,
-  lines: ResolvedLine[],
-  after = 0,
-): Promise<void> {
-  const rows: Row[] = lines.map((line, index) => ({
-    document_id: documentId,
-    company_id: company,
-    sequence: after + (index + 1) * 10,
-    line_type: 'product',
-    ...line,
-  }));
-  await backend.insert('document_lines', rows, ['id']);
-}
+/**
+ * The refusals of a line that are a mistake of the call — a code that names
+ * nothing, a line with no name — rather than the books declining. Raised by
+ * the database, they keep the meaning they had when the core raised them.
+ */
+const CALLER_MISTAKES = new Set([
+  'bad_lines',
+  'unknown_line_field',
+  'unknown_product',
+  'unknown_product_code',
+  'missing_line_name',
+  'missing_unit_price',
+  'unknown_account',
+  'unknown_account_code',
+  'unknown_tax',
+  'unknown_tax_code',
+  'unknown_tax_rate',
+  'ambiguous_tax',
+  'tax_rate_mismatch',
+  'document_not_draft',
+]);
 
-/** The draft a line may be added to or replaced on, or the refusal. */
-async function draftOf(backend: Backend, documentId: string): Promise<Row> {
-  const document = only(
-    await backend.select<Row>({
-      table: 'documents',
-      columns: ['id', 'company_id', 'state', 'doc_type'],
-      where: [{ column: 'id', op: 'eq', value: documentId }],
-    }),
-    `document ${documentId}`,
-  );
-  if (document['state'] !== 'draft') {
-    throw new BooksError(
-      `document_not_draft: document ${documentId} is ${String(document['state'])}. A posted document is not edited; correct it with a credit note.`,
-    );
+async function asCallerMistake<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof BooksError || !(error instanceof Error)) throw error;
+    const code = socleCode(error.message);
+    if (code !== undefined && CALLER_MISTAKES.has(code)) throw new BooksError(error.message, { code });
+    throw error;
   }
-  return document;
 }
 
 /** One more line at the end of a draft. The lines already there are untouched. */
 export async function addDocumentLine(backend: Backend, args: AddDocumentLineArgs): Promise<unknown> {
-  const document = await draftOf(backend, args.document_id);
-  const company = document['company_id'] as string;
-  const [resolved] = await resolveLineInputs(backend, company, document['doc_type'] as DocType, [args.line]);
-  const last = await backend.select<{ sequence: number }>({
-    table: 'document_lines',
-    columns: ['sequence'],
-    where: [{ column: 'document_id', op: 'eq', value: args.document_id }],
-    order: [{ column: 'sequence', ascending: false }],
-    limit: 1,
-  });
-  await insertLines(backend, company, args.document_id, [resolved as ResolvedLine], last[0]?.sequence ?? 0);
+  await asCallerMistake(() =>
+    backend.rpc('add_document_lines', { p_document_id: args.document_id, p_lines: [lineArgument(args.line)] }),
+  );
   return getDocument(backend, { document_id: args.document_id });
 }
 
@@ -372,18 +195,13 @@ export async function updateDocumentLines(
   backend: Backend,
   args: UpdateDocumentLinesArgs,
 ): Promise<unknown> {
-  const document = await draftOf(backend, args.document_id);
-
-  const company = document['company_id'] as string;
-  const resolved = await resolveLineInputs(
-    backend,
-    company,
-    document['doc_type'] as DocType,
-    args.lines,
+  await asCallerMistake(() =>
+    backend.rpc('add_document_lines', {
+      p_document_id: args.document_id,
+      p_lines: args.lines.map(lineArgument),
+      p_replace: true,
+    }),
   );
-
-  await backend.remove('document_lines', [{ column: 'document_id', op: 'eq', value: args.document_id }]);
-  await insertLines(backend, company, args.document_id, resolved);
   return getDocument(backend, { document_id: args.document_id });
 }
 

@@ -136,7 +136,8 @@ describe('a viewer', () => {
         document_date: '2026-07-15',
         lines: [{ name: 'Interdit', unit_price: '10.00', account_code: '704000' }],
       }),
-    ).rejects.toThrow(/row-level security|violates/i);
+      // create_document() checks the capability its policy would, and names it.
+    ).rejects.toThrow(/^not_allowed: .*documents\.write/);
 
     await expect(
       writeTools.lockPeriod(viewer, { company_id: one.companyId, lock_date: '2026-12-31' }),

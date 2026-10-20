@@ -881,6 +881,16 @@ describe('a client writes nothing else — by the function', () => {
       'public.rehearse_post_document': { sql: `select rehearse_post_document($1)`, params: [mine.draftDocumentId] },
       'public.post_entry': { sql: `select post_entry($1)`, params: [mine.draftEntryId] },
       'public.cancel_document': { sql: `select cancel_document($1)`, params: [mine.postedDocumentId] },
+      // Definer, both: they ask documents.write before they write anything
+      // (decision 0083).
+      'public.create_document': {
+        sql: `select * from create_document($1, 'sale_invoice', $2, $3::date, '[]'::jsonb)`,
+        params: [mine.companyId, mine.contactId, FROM],
+      },
+      'public.add_document_lines': {
+        sql: `select add_document_lines($1, '[{"name": "By the client", "unit_price": "1.00"}]'::jsonb)`,
+        params: [mine.draftDocumentId],
+      },
       // Definer: it asks documents.post itself, before it reads anything.
       'public.unpost_document': { sql: `select unpost_document($1)`, params: [mine.postedDocumentId] },
       'public.reverse_entry': {

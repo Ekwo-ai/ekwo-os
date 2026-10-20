@@ -38,6 +38,7 @@ consequence.
 ## The ledger
 
 - [0008](0008-documents-and-entries-are-two-layers.md) — Documents and entries are two joined layers
+- [0083](0083-a-document-is-created-in-one-call.md) — A document is created in one call, by a person or a key
 - [0069](0069-a-piece-goes-on-its-document.md) — A piece goes on its document
 - [0076](0076-an-analytic-value-is-entered-on-the-line.md) — An analytic value is entered on the line, and read from the ledger
 - [0009](0009-accounts-have-types-and-are-resolved-by-role.md) — Accounts have types and are resolved by role

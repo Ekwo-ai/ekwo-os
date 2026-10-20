@@ -11,6 +11,19 @@ somewhere has already run it.
 
 ### Added
 
+- **A document is created in one call** (migration `20261020181633`,
+  decision 0083). `create_document()` writes a draft and its lines in one
+  transaction, for a member or a machine key holding `documents.write`, and
+  answers the id, the number, the state, the currency, the three totals and
+  `replayed` — true when the `client_ref` was used before, in which case
+  nothing is created. `add_document_lines()` is the one place a line becomes
+  a row: product, account and tax by id or code, and a tax by `tax_rate`,
+  refused as `ambiguous_tax` when several taxes of the direction of the
+  document share the rate. The core's `createDocument()`,
+  `addDocumentLine()` and `updateDocumentLines()` call them and resolve
+  nothing themselves. `docs/machine-access.md` gains *Issuing invoices from
+  another application*: `create_document`, `post_document`,
+  `share_document`, with `curl`.
 - **An invoice wears the typeface of its company** (migration
   `20261020161000`). `companies.invoice_typeface`, `classic` or `gustave`,
   null being `classic`, is read by `readInvoiceTheme()` for `ekwo doc pdf`

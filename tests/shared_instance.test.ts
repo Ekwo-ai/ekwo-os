@@ -685,6 +685,18 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
     reads: ['preferred_company_id'],
     calls: (id) => [{ sql: `select preferred_company_id from set_preferences($1::jsonb)`, params: [{ preferred_company_id: id }] }],
   },
+  // A line of a new draft names an account, a tax or a product by id
+  // (decision 0083).
+  'public.add_document_lines': {
+    reads: ['account_id', 'product_id', 'tax_id'],
+    calls: (id) =>
+      ['account_id', 'product_id', 'tax_id'].map((key) => ({
+        sql: `select * from create_document($1, 'sale_invoice',
+                (select c.id from contacts c where c.company_id = $1 and c.merged_into is null order by c.id limit 1),
+                $2::date, $3::jsonb)`,
+        params: [bobBooks, openDay, [{ name: 'probe', unit_price: '1.00', account_code: '__first__', [key]: id }]],
+      })),
+  },
   'public.post_module_entry': {
     reads: ['account_id', 'contact_id'],
     calls: (id) => [

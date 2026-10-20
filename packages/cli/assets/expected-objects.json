@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.16.0",
-  "migration": "20261020161000",
+  "migration": "20261020181633",
   "socle": {
     "schema": "public",
     "tables": [
@@ -4478,6 +4478,10 @@
         "arguments": ""
       },
       {
+        "name": "add_document_lines",
+        "arguments": "p_document_id uuid, p_lines jsonb, p_replace boolean"
+      },
+      {
         "name": "aged_balance",
         "arguments": "p_company_id uuid, p_at date, p_group text"
       },
@@ -4804,6 +4808,10 @@
       {
         "name": "create_company",
         "arguments": "p_name text, p_country character, p_currency_code character, p_language character, p_chart_code text, p_fiscal_year integer, p_fiscal_year_start date, p_owner_user_id uuid"
+      },
+      {
+        "name": "create_document",
+        "arguments": "p_company_id uuid, p_doc_type doc_type, p_contact_id uuid, p_document_date date, p_lines jsonb, p_due_date date, p_accounting_date date, p_number text, p_supplier_reference text, p_currency_code character, p_journal_id uuid, p_payment_reference text, p_client_ref text, OUT document_id uuid, OUT number text, OUT state doc_state, OUT currency_code character, OUT amount_untaxed numeric, OUT amount_tax numeric, OUT amount_total numeric, OUT replayed boolean"
       },
       {
         "name": "currency_of_bank_account",
@@ -8583,6 +8591,17 @@
           ]
         },
         {
+          "name": "add_document_lines",
+          "arguments": "p_document_id uuid, p_lines jsonb, p_replace boolean",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
           "name": "aged_balance",
           "arguments": "p_company_id uuid, p_at date, p_group text",
           "anon": [],
@@ -9379,6 +9398,17 @@
         {
           "name": "create_company",
           "arguments": "p_name text, p_country character, p_currency_code character, p_language character, p_chart_code text, p_fiscal_year integer, p_fiscal_year_start date, p_owner_user_id uuid",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "create_document",
+          "arguments": "p_company_id uuid, p_doc_type doc_type, p_contact_id uuid, p_document_date date, p_lines jsonb, p_due_date date, p_accounting_date date, p_number text, p_supplier_reference text, p_currency_code character, p_journal_id uuid, p_payment_reference text, p_client_ref text, OUT document_id uuid, OUT number text, OUT state doc_state, OUT currency_code character, OUT amount_untaxed numeric, OUT amount_tax numeric, OUT amount_total numeric, OUT replayed boolean",
           "anon": [],
           "authenticated": [
             "execute"
