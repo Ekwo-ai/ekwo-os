@@ -9,64 +9,7 @@ somewhere has already run it.
 
 ## [Unreleased]
 
-### Changed
-
-- **An amount holds the decimals of its currency.** Every money column of the
-  socle and of the modules (`budgets`, `contracts`, `crm`, `assets`) is a bare
-  `numeric` instead of `numeric(16, 2)` or `numeric(18, 2)`: a Kuwaiti or
-  Tunisian dinar keeps the thousandth `round_amount()` computed, where the
-  column used to cut it to a hundredth. `round_amount()` stays the one
-  rounding rule; no rounding trigger was added. Rates, percentages,
-  quantities and unit prices keep their types. The views, triggers and
-  generated columns that read the amounts are recreated with identical
-  definitions and grants; `entry_lines.balance`, `documents.amount_residual`,
-  `entries.is_balanced` and `bank_statements.is_consistent` move to the end
-  of their tables. **Text of an amount:** `numeric` prints the scale a value
-  holds, so an amount written as `100` now reads back `100` rather than
-  `100.00` — the clients read both, and every legal format (FEC, XBRL,
-  Factur-X, UBL, bank files) writes the decimals its specification requires
-  whatever the storage. `fixed_assets.run_depreciation()` writes its total
-  with the mask of the company's currency. Migrations `20261123203000`,
-  `assets/20261123203100`, `budgets/20261123203200`,
-  `contracts/20261123203300`, `crm/20261123203400`; additive, no data
-  rewritten, no change to the oldest schema a client reads.
-
-- **An amount finer than its currency is refused.** Since money columns hold
-  what their currency has, an amount written as it is — rather than computed
-  by `round_amount()` — was stored as sent: `12.3456` in euros on a line keyed
-  on a draft entry, a statement line, a payment. One check,
-  `assert_amount_of_currency()`, asks `rounding_of()` and compares the amount
-  with `round_amount()` of itself, and refuses it by name,
-  `amount_finer_than_currency`, with the amount, the currency, the decimals it
-  holds and the amount at the currency's decimals; it never rounds. It runs
-  from an `after insert or update` trigger on `entry_lines` (`debit`, `credit`
-  in the company's currency, `amount_currency` in the line's),
-  `bank_transactions`, `bank_statements` (the balances, in the account's
-  currency), `payments`, `reconciliations` (the amount `reconcile()` is given),
-  `document_lines.stated_tax_amount` (the document's currency) and
-  `companies.share_capital`, and in the modules on `fixed_assets` (cost,
-  residual value, proceeds of a disposal), `budgets.lines`,
-  `contracts.contracts` and `crm.deals`. An update judges only the amounts it
-  changes, the installer passes, and nothing written before is validated: the
-  migration creates triggers and reads no row. `import_bank_statement()`
-  reads a file at the decimals of the account's currency instead of two
-  whatever the currency — a dinar statement imports its thousandths, a krona
-  statement with a fraction of a krona is refused, `unreadable_statement_line`;
-  its sentences that name a balance write it with `amount_text_format()`.
-  Unit prices, quantities and rates are untouched. Migrations
-  `20261124090000`, `assets/20261124090100`, `budgets/20261124090200`,
-  `contracts/20261124090300`, `crm/20261124090400`; additive.
-  [`docs/international.md`](docs/international.md#an-amount-is-written-at-the-decimals-of-its-currency).
-
-- **A merge carries a contact's account as a scheme and a value.**
-  `merge_contacts()` decided whether the kept contact had an account by its
-  `iban` alone and copied `iban` and `bic`: an account in another scheme — an
-  ABA routing number and account, a BSB, an IFSC — was lost when absorbed,
-  and a kept contact holding one had it overwritten by the absorbed IBAN. The
-  rule is the one it had, read on the pair: the kept contact keeps its
-  account in any scheme; when it has none it takes the absorbed contact's
-  account and bank together, both pairs and their mirrors. `filled` names the
-  pairs beside `iban` and `bic`. Migration `20261124091000`, additive.
+## [0.28.0] — 2026-11-29
 
 ### Added
 
@@ -87,6 +30,7 @@ somewhere has already run it.
   handed California's return; New York's ST-100 stays out, because its
   quarters begin on 1 March and the cadences of the core on 1 January.
   Migration `20261129064500`, additive.
+
 - **A filing period starts in the month the company says.** A cadence was a
   number of months anchored on 1 January. `company_filing_periods.anchor_month`,
   1 to 12 and 1 by default, is the month one of the company's periods of a form
@@ -96,6 +40,22 @@ somewhere has already run it.
   third argument, January when it is not given, and `upcoming_filings()` builds
   each form's periods from it. Every row written before reads 1, so no calendar
   moves. Migration `20261129070000`, additive.
+
+- **`vat_return` reads the declaration of its period.** The boxes are still
+  computed live from the ledger; where a declaration of the same company,
+  form and period was prepared or filed (the latest one not superseded),
+  an optional `filing` field gives its `state`, `due_date`, `prepared_at`,
+  `filed_at` and `reference`, `drifted`, and per box what was `filed`, what
+  the `ledger` says now and the `difference`, as `filing_drift()` computes it
+  — the figures the screens of the application show. `filingOf()` of the
+  core is the reader, and `ekwo vat --json` carries the field too. It is
+  absent when the period has no declaration, when the caller may not read
+  one, and when the read fails on an installation without the objects;
+  never an error in place of the live boxes. `tax_filings`,
+  `tax_filing_boxes` and `filing_drift()` are older than the schema floor,
+  so nothing is added to `SCHEMA_FEATURES`. The description of `vat_return`
+  says what to tell the person when the two differ.
+  `tests/mcp/vat_return_filing.test.ts`.
 
 - **A declaration says when its tax is paid, where that is another day.** A
   form's `deadline` may carry `payment`, a second rule of the two that produce
@@ -352,18 +312,6 @@ somewhere has already run it.
   §13. Ekwo OS on a project of one's own stays governed by its licence and
   `DISCLAIMER.md` alone.
 
-### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **`describe_pack` lists the charts of accounts a country offers.** Each
   pack in the answer carries `charts`, read from `chart_templates`: `code`,
   `name`, `audience`, `is_default`, `statements`, `certification_status`,
@@ -450,23 +398,68 @@ somewhere has already run it.
   be becomes 1.26.0; the chart's certification stays `community`. No
   migration.
 
-- **`vat_return` reads the declaration of its period.** The boxes are still
-  computed live from the ledger; where a declaration of the same company,
-  form and period was prepared or filed (the latest one not superseded),
-  an optional `filing` field gives its `state`, `due_date`, `prepared_at`,
-  `filed_at` and `reference`, `drifted`, and per box what was `filed`, what
-  the `ledger` says now and the `difference`, as `filing_drift()` computes it
-  — the figures the screens of the application show. `filingOf()` of the
-  core is the reader, and `ekwo vat --json` carries the field too. It is
-  absent when the period has no declaration, when the caller may not read
-  one, and when the read fails on an installation without the objects;
-  never an error in place of the live boxes. `tax_filings`,
-  `tax_filing_boxes` and `filing_drift()` are older than the schema floor,
-  so nothing is added to `SCHEMA_FEATURES`. The description of `vat_return`
-  says what to tell the person when the two differ.
-  `tests/mcp/vat_return_filing.test.ts`.
-
 ### Changed
+
+- **The schema is 0.28.0 (`20261120100100`); the floor of the packages stays
+  at 0.19.0.** Every migration of this release adds; what the packages read
+  or call of it is named in `SCHEMA_FEATURES` under 0.28.0.
+
+- **An amount holds the decimals of its currency.** Every money column of the
+  socle and of the modules (`budgets`, `contracts`, `crm`, `assets`) is a bare
+  `numeric` instead of `numeric(16, 2)` or `numeric(18, 2)`: a Kuwaiti or
+  Tunisian dinar keeps the thousandth `round_amount()` computed, where the
+  column used to cut it to a hundredth. `round_amount()` stays the one
+  rounding rule; no rounding trigger was added. Rates, percentages,
+  quantities and unit prices keep their types. The views, triggers and
+  generated columns that read the amounts are recreated with identical
+  definitions and grants; `entry_lines.balance`, `documents.amount_residual`,
+  `entries.is_balanced` and `bank_statements.is_consistent` move to the end
+  of their tables. **Text of an amount:** `numeric` prints the scale a value
+  holds, so an amount written as `100` now reads back `100` rather than
+  `100.00` — the clients read both, and every legal format (FEC, XBRL,
+  Factur-X, UBL, bank files) writes the decimals its specification requires
+  whatever the storage. `fixed_assets.run_depreciation()` writes its total
+  with the mask of the company's currency. Migrations `20261123203000`,
+  `assets/20261123203100`, `budgets/20261123203200`,
+  `contracts/20261123203300`, `crm/20261123203400`; additive, no data
+  rewritten, no change to the oldest schema a client reads.
+
+- **An amount finer than its currency is refused.** Since money columns hold
+  what their currency has, an amount written as it is — rather than computed
+  by `round_amount()` — was stored as sent: `12.3456` in euros on a line keyed
+  on a draft entry, a statement line, a payment. One check,
+  `assert_amount_of_currency()`, asks `rounding_of()` and compares the amount
+  with `round_amount()` of itself, and refuses it by name,
+  `amount_finer_than_currency`, with the amount, the currency, the decimals it
+  holds and the amount at the currency's decimals; it never rounds. It runs
+  from an `after insert or update` trigger on `entry_lines` (`debit`, `credit`
+  in the company's currency, `amount_currency` in the line's),
+  `bank_transactions`, `bank_statements` (the balances, in the account's
+  currency), `payments`, `reconciliations` (the amount `reconcile()` is given),
+  `document_lines.stated_tax_amount` (the document's currency) and
+  `companies.share_capital`, and in the modules on `fixed_assets` (cost,
+  residual value, proceeds of a disposal), `budgets.lines`,
+  `contracts.contracts` and `crm.deals`. An update judges only the amounts it
+  changes, the installer passes, and nothing written before is validated: the
+  migration creates triggers and reads no row. `import_bank_statement()`
+  reads a file at the decimals of the account's currency instead of two
+  whatever the currency — a dinar statement imports its thousandths, a krona
+  statement with a fraction of a krona is refused, `unreadable_statement_line`;
+  its sentences that name a balance write it with `amount_text_format()`.
+  Unit prices, quantities and rates are untouched. Migrations
+  `20261124090000`, `assets/20261124090100`, `budgets/20261124090200`,
+  `contracts/20261124090300`, `crm/20261124090400`; additive.
+  [`docs/international.md`](docs/international.md#an-amount-is-written-at-the-decimals-of-its-currency).
+
+- **A merge carries a contact's account as a scheme and a value.**
+  `merge_contacts()` decided whether the kept contact had an account by its
+  `iban` alone and copied `iban` and `bic`: an account in another scheme — an
+  ABA routing number and account, a BSB, an IFSC — was lost when absorbed,
+  and a kept contact holding one had it overwritten by the absorbed IBAN. The
+  rule is the one it had, read on the pair: the kept contact keeps its
+  account in any scheme; when it has none it takes the absorbed contact's
+  account and bank together, both pairs and their mirrors. `filled` names the
+  pairs beside `iban` and `bic`. Migration `20261124091000`, additive.
 
 - **The MCP server opens an installation below the schema floor for
   reading.** It used to refuse to start (`schema_too_old`) on a database
@@ -578,16 +571,6 @@ somewhere has already run it.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **The deal a document belongs to, read from the document's side.**
   `crm.deal_of_document(company, document)` answers the deal that carries a
   document — its id, title, amount as a decimal string and currency, its
@@ -617,16 +600,6 @@ somewhere has already run it.
 ## [0.26.0] — 2026-11-18
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A quote carries its answer as dated facts, and its status is derived.**
   `documents.accepted_at`, `accepted_by` and `declined_at`, on a
@@ -934,16 +907,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **The books read back from a terminal.** `ekwo balance` prints the trial
   balance of a period, `ekwo ledger [<account>]` the general ledger of one
   account or of all of them, `ekwo journal [<journal>]` the journal book with
@@ -1239,16 +1202,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **A document sent from a phone arrives as a draft purchase** (decision
   0091, `20261028152338_a_purchase_arrives_from_the_phone`).
   `receive_purchase_document(company, reference, taken_at, files)` writes one
@@ -1349,16 +1302,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **What a schema newer than the floor brought, named once:
   `SCHEMA_FEATURES` and `supports(installed, feature)`** in `@ekwo-ai/core`,
   with `missingFeatures(installed)`. Each feature carries the version that
@@ -1420,16 +1363,6 @@ them, with a Release workflow that installs `xmllint`.
 ## [0.21.0] — 2026-10-26
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **An agent posts in the mode its company chose, or its session chose**
   (socle migration `20261023174709`, decision 0089). The company setting
@@ -1541,16 +1474,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **The administration is named in the company's language** (socle migration
   `20261023160200`, decision 0088). A pack's language file may carry
   `tax_payee` — the administration's name as it publishes it in that language,
@@ -1591,16 +1514,6 @@ them, with a Release workflow that installs `xmllint`.
 ## [0.19.0] — 2026-10-23
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A declaration names its files, is paid to somebody, and says so** (socle
   migration `20261023124650`, decision 0087). `record_filing_files(filing,
@@ -1708,16 +1621,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **A discreet Ekwo.ai link under the foot of every invoice.**
   `@ekwo-ai/invoice-pdf` takes `credit: { text, url }` and prints it small
   under the foot of each page, with a link over its words (an `https`
@@ -1739,16 +1642,6 @@ them, with a Release workflow that installs `xmllint`.
 ## [0.17.0] — 2026-10-20
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A company is archived before it leaves, and deleted by its owner by
   name** (decision 0081). `archive_company()` and `unarchive_company()`
@@ -1859,16 +1752,6 @@ them, with a Release workflow that installs `xmllint`.
 ## [0.16.0] — 2026-10-20
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **The `crm` module: the record of a relationship, kept on the socle's
   contacts** (module migration `20261019175503`). A schema of its own —
@@ -1986,16 +1869,6 @@ them, with a Release workflow that installs `xmllint`.
 ## [0.15.0] — 2026-10-19
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **Fiscalisation by clearance: the invoice the authority validates before it
   is issued.** A third regime of `einvoicing.fiscalisation`, beside the
@@ -2188,16 +2061,6 @@ them, with a Release workflow that installs `xmllint`.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **A closed year can be reopened; a final close cannot** (socle migration
   `20261018130000`, decision 0031 rewritten). `reopen_fiscal_year()` no longer
   refuses a year whose successor holds posted entries: the close writes
@@ -2359,16 +2222,6 @@ of 0.12.2.
 ## [0.13.0] — 2026-10-14
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **An opening on the day the books were taken over, whose open items are
   documents** (`20261014081038`; issue #92, reported by Pieterjan Muller).
@@ -2582,16 +2435,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **The result of the year in progress has a sub-line of its own where the
   balance sheet's line mixes it with something else.** Since a balance sheet
   drawn before the close carries the result nobody has closed, a Belgian
@@ -2742,16 +2585,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **Every country pack says what a service bought from abroad costs in
   tax.** A software subscription, hosting or an API billed by a supplier
   abroad is the most common purchase of a young company, and 44 packs that
@@ -2857,16 +2690,6 @@ of 0.12.2.
 ## [0.12.0] — 2026-10-10
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **The privacy page says the agents of Ekwo Cloud may learn from the books.**
   Version 1.3 of `PRIVACY.md` adds the improvement of the agents, including
@@ -3082,16 +2905,6 @@ of 0.12.2.
 ## [0.11.0] — 2026-10-07
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A shared instance keeps its tenants apart** (`20261007060225`; decision
   [0065](docs/decisions/0065-a-shared-instance-keeps-its-tenants-apart.md)). An
@@ -3401,16 +3214,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **Corporate income tax, estimated from the books** — a third module, code
   `tax`, in a schema of its own (`modules/corporate-tax`, migration
   `20260930104417`). `tax.estimate(company, fiscal_year, at)` reads the
@@ -3670,16 +3473,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **60 more country packs**, bringing the set to 107: al, ar, ba, bg, bh, bo, ca, cl, cn, co, cr, cy, cz, dk, do, dz, ec, eg, fi, ge, gh, gr, gt, hr, hu, id, il, in, is, ke, kz, lt, lv, ma, md, me, mk, mt, my, ng, no, om, pa, pe, ph, py, ro, rs, rw, se, si, sk, tn, tr, tz, ua, ug, uy, xk, za. Each
   carries its own chart of accounts, its taxes and the return its country
   files, as data rather than as code, and each arrives at the status
@@ -3782,16 +3575,6 @@ of 0.12.2.
 ## [0.8.0] — 2026-09-23
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A machine key reaches the API** (`20260922160000`, `20260922162500`,
   decision [0062](docs/decisions/0062-a-key-reaches-the-api.md)). A key was for
@@ -3916,16 +3699,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **Start with Claude.** `docs/start-with-claude.md` walks somebody who keeps
   books and already uses Claude from a free Supabase project to their own
   books in Ekwo: `npx ekwo-os init`, the MCP server connected in Claude
@@ -4016,16 +3789,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **An install demo in the README.** `docs/demo/install.gif`, and a longer
   `install.mp4`: an empty Supabase project, `npx ekwo-os init`, `ekwo status`,
   a sale invoice posted and its VAT return prepared, for the United Kingdom
@@ -4072,16 +3835,6 @@ of 0.12.2.
 ## [0.5.0] — 2026-09-22
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **The MCP server starts with nothing configured.** With none of its
   variables set — or half of them — `@ekwo-ai/mcp` still completes the
@@ -4519,16 +4272,6 @@ of 0.12.2.
 ## [0.4.0] — 2026-09-18
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **A company leaves an installation with its books, and arrives in another one
   alive.** Several companies in one installation is the normal case — a firm
@@ -5918,16 +5661,6 @@ of 0.12.2.
 
 ### Added
 
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
-
 - **The sources of a pack become a register somebody can open.**
   `legal_reference` said which article a rule claimed and never where to read
   it, and `certification.sources` was a list of bare titles: a reviewer holding
@@ -6495,16 +6228,6 @@ published migration is never edited — the rule is enforced on every push and
 against the latest tag, and a mistake is corrected by a new migration, always.
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **An append-only audit trail, and the first pack upgrade.**
   The ledger was already immutable — an entry is posted once and corrected by a
@@ -7412,16 +7135,6 @@ against the latest tag, and a mistake is corrected by a new migration, always.
 ## [0.1.0] — 2026-09-11
 
 ### Added
-
-- **A filing period starts in the month the company says.** A cadence was a
-  number of months anchored on 1 January. `company_filing_periods.anchor_month`,
-  1 to 12 and 1 by default, is the month one of the company's periods of a form
-  starts in: 12 for two-month periods that run December–January,
-  February–March (Category A in Zimbabwe, Namibia and Botswana), 7 for a year
-  that runs July to June. `declaration_period_start()` takes the anchor as a
-  third argument, January when it is not given, and `upcoming_filings()` builds
-  each form's periods from it. Every row written before reads 1, so no calendar
-  moves. Migration `20261129070000`, additive.
 
 - **The instance.** `instance`, a singleton row written by the installer:
   a locally generated `instance_id`, the organisation, its country, the
