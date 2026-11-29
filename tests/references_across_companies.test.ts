@@ -66,6 +66,9 @@ const LATER = [
   // Rewrites merge_contacts() from the catalogue, which 20261019090000
   // defines.
   '20261124091000_a_merge_carries_the_account_pair.sql',
+  // Rewrites matchable_lines() over open_items(), which 20261018180416
+  // defines.
+  '20261129061742_matchable_lines_of_one_party.sql',
 ];
 
 let db: PGlite;
