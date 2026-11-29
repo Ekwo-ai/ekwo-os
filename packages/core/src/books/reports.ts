@@ -14,6 +14,7 @@
 
 import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Row, type SocleBackend } from './backend.js';
 import { addDecimals, money, moneyFields } from './format.js';
+import { companyDecimals } from './shared.js';
 
 export interface PeriodArgs {
   company_id: string;
@@ -36,8 +37,12 @@ export async function trialBalance(backend: Backend, args: TrialBalanceArgs): Pr
     p_to: args.to,
   });
   const accounts = moneyFields(rows, ['opening_balance', 'debit', 'credit', 'closing_balance']);
+  // Added exactly, and written at the decimals of the company's currency: a
+  // zero at that scale sets the scale of the sum, and nothing is rounded.
+  const decimals = await companyDecimals(backend, args.company_id);
+  const zero = decimals === null || decimals === 0 ? '0' : `0.${'0'.repeat(decimals)}`;
   const total = (key: string): string =>
-    accounts.reduce((sum, row) => sum + Number(row[key] ?? 0), 0).toFixed(2);
+    addDecimals([zero, ...accounts.map((row) => String(row[key] ?? '0'))]);
 
   return {
     period: { from: args.from, to: args.to },

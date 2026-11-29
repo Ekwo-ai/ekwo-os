@@ -430,6 +430,29 @@ somewhere has already run it.
 
 ### Fixed
 
+- **The totals of a trial balance are written in the currency's decimals.**
+  `trialBalance()` added its debit and credit totals as floats and printed
+  them with `toFixed(2)`: two decimals on a currency that has none, a
+  thousandth cut on one that has three. They are now the rows added exactly
+  with `addDecimals()`, at the decimals `currencies.decimal_places` gives the
+  company's currency — the two rows `rounding_of()` reads — and nothing is
+  rounded. Same output shape; `ekwo balance` and the MCP `trial_balance` read
+  it. `tests/trial_balance_totals.test.ts`.
+
+- **The MCP reports say which period they read.** The instructions of the
+  server and the descriptions of `trial_balance`, `general_ledger`,
+  `journal_book`, `subledger`, `financial_statement`, `financial_analysis`
+  and `analytic_report` say that a financial year in progress is read up to
+  today unless the person asks otherwise, a year that is over is read whole,
+  and an answer states the period it read — so the same figure asked two ways
+  is the same answer. `trial_balance` says that its closing entries are in it,
+  so on a closed year every income and expense account ends at nothing and
+  the result is read from `financial_statement` or `financial_analysis`, and
+  that its balances run across years until a year is closed.
+  `contact_statement` no longer says it gives the figures of `aged_balance`:
+  it reads the same accounts with the opposite sign on a payable. Description
+  text only; no tool, input or output changes.
+
 - **The page of a contact no longer times out on its sure pairs.**
   `matchable_lines(company, contact)` named the party of every open line of
   the company to keep those of one: on a company with two thousand open

@@ -104,6 +104,29 @@ export async function companyCurrency(backend: Backend, company: string): Promis
 }
 
 /**
+ * The decimals the company's currency is written with, from the same two
+ * rows `rounding_of()` reads: `companies.currency_code`, then
+ * `currencies.decimal_places`. Null when either is not visible, and the
+ * caller keeps the scale of the amounts it was given rather than guessing.
+ */
+export async function companyDecimals(backend: Backend, company: string): Promise<number | null> {
+  const companies = await backend.select<{ currency_code: string }>({
+    table: 'companies',
+    columns: ['currency_code'],
+    where: [{ column: 'id', op: 'eq', value: company }],
+  });
+  const currency = companies[0]?.currency_code;
+  if (currency === undefined) return null;
+  const currencies = await backend.select<{ decimal_places: number | string | null }>({
+    table: 'currencies',
+    columns: ['decimal_places'],
+    where: [{ column: 'code', op: 'eq', value: currency }],
+  });
+  const decimals = currencies[0]?.decimal_places;
+  return decimals === null || decimals === undefined ? null : Number(decimals);
+}
+
+/**
  * How a bank of the company's country identifies an account, as its pack
  * declares it. Null where the pack declares none, which readers take as a
  * free-text account number and never as an IBAN.
