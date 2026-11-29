@@ -289,7 +289,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Chart of accounts',
       description:
-        'The accounts a company actually works with, filtered by code prefix, by account type, or by a search on the name. Use it to find the income or expense account a document line should carry. By default it returns the working chart — the accounts that carry entries, that the company\'s settings or an enabled module point at, or that somebody pinned — because a country pack transcribes the whole regulation and a company uses a few dozen of its several hundred accounts; `in_use_from` and `in_use_to` narrow the movements to a period, `include_all` returns the whole chart, and `include_deprecated` returns it with the retired accounts too. This is a reading and not a restriction: any account of the chart that is not deprecated may still be booked on.',
+        'The accounts a company actually works with, filtered by code prefix, by account type, or by a search on the name. Use it to find the income or expense account a document line should carry. By default it returns the working chart — the accounts that carry entries, that the company\'s settings or an enabled module point at, or that somebody pinned — because a country pack transcribes the whole regulation and a company uses a few dozen of its several hundred accounts; `in_use_from` and `in_use_to` narrow the movements to a period, `include_all` returns the whole chart, and `include_deprecated` returns it with the retired accounts too. This is a reading and not a restriction: any account of the chart that is not deprecated may still be booked on. A limit above 1000 can come back cut at the row cap of the server (max_rows, 1000 by default) with truncated false: narrow by code_prefix or account_type rather than read a whole chart in one call.',
       inputSchema: read.ListAccountsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -486,7 +486,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'General ledger',
       description:
-        'Every posted line of an account over a period, with the balance carried forward from before it and a running balance. Give account_code for one account; leave it out for all of them, which on a real company is a lot of lines. contact_ids keeps the lines of those contacts only, each with its own balance carried forward and running balance — the detail of a row of subledger.' +
+        'Every posted line of an account over a period, with the balance carried forward from before it and a running balance. Give account_code for one account; leave it out for all of them, which on a real company is a lot of lines. contact_ids keeps the lines of those contacts only, each with its own balance carried forward and running balance — the detail of a row of subledger. Every line is returned; truncated is true only when a ledger too long to read was stopped before its end, and then narrow the period or name an account before reading the last balance as the closing one.' +
         ` ${PERIOD_READ}`,
       inputSchema: read.GeneralLedgerInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -499,7 +499,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Journal book',
       description:
-        'The book of a journal: every line of every posted entry over a period, in the order a book is read — day, journal, entry number, line — each with its entry, the document behind it, its account and its contact, and the totals of each journal at the head. Give journal_code for one journal (the sales journal, the bank); leave it out for the book of every journal, which on a real company is a lot of lines. For one account with its running balance, use general_ledger.' +
+        'The book of a journal: every line of every posted entry over a period, in the order a book is read — day, journal, entry number, line — each with its entry, the document behind it, its account and its contact, and the totals of each journal at the head. Give journal_code for one journal (the sales journal, the bank); leave it out for the book of every journal, which on a real company is a lot of lines. For one account with its running balance, use general_ledger. Every line is returned; truncated is true only when a book too long to read was stopped before its end, its lines then no longer add up to the totals, and the period or the journal has to be narrowed.' +
         ` ${PERIOD_READ}`,
       inputSchema: read.JournalBookInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },

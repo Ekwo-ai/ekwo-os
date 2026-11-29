@@ -12,7 +12,7 @@
  * `ekwo aged`.
  */
 
-import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Row, type SocleBackend } from './backend.js';
+import { BooksError, backendSupports, readWhole, schemaTooOldFor, type Backend, type Row, type SocleBackend } from './backend.js';
 import { addDecimals, money, moneyFields } from './format.js';
 import { companyDecimals } from './shared.js';
 
@@ -105,7 +105,11 @@ export async function generalLedger(backend: Backend, args: GeneralLedgerArgs): 
     throw schemaTooOldFor('ledger_by_contact', installed, 'general_ledger() by contact');
   }
 
-  const rows = await backend.rpc<Row>('general_ledger', {
+  // Read whole over a route that caps an answer: the function orders its
+  // lines totally (account, contact, date, number, sequence, then the line's
+  // own id), and each line carries the running balance computed over all of
+  // them, so the ranges join without a seam.
+  const { rows, truncated } = await readWhole<Row>(backend, 'general_ledger', {
     p_company_id: args.company_id,
     p_from: args.from,
     p_to: args.to,
@@ -117,6 +121,12 @@ export async function generalLedger(backend: Backend, args: GeneralLedgerArgs): 
     period: { from: args.from, to: args.to },
     lines: moneyFields(rows, ['debit', 'credit', 'running_balance']),
     count: rows.length,
+    truncated,
+    ...(truncated
+      ? {
+          note: 'The answer stopped before the last line: these are the first lines, in order, each with its right running balance, and the last one shown is not the closing balance. Ask again with a shorter period or one account.',
+        }
+      : {}),
   };
 }
 
@@ -154,7 +164,10 @@ export async function journalBook(backend: Backend, args: JournalBookArgs): Prom
     p_from: args.from,
     p_to: args.to,
   });
-  const lines = await backend.rpc<Row>('journal_book', {
+  // Read whole over a route that caps an answer, so the lines add up to the
+  // totals above: the function orders them totally (date, journal, number,
+  // entry, sequence, then the line's own id).
+  const { rows: lines, truncated } = await readWhole<Row>(backend, 'journal_book', {
     p_company_id: args.company_id,
     p_from: args.from,
     p_to: args.to,
@@ -170,6 +183,12 @@ export async function journalBook(backend: Backend, args: JournalBookArgs): Prom
     ),
     lines: moneyFields(lines, ['debit', 'credit']),
     count: lines.length,
+    truncated,
+    ...(truncated
+      ? {
+          note: 'The answer stopped before the last line: these are the first lines of the book, in order, and the totals of each journal are those of the whole period, so the lines do not add up to them. Ask again with a shorter period or one journal.',
+        }
+      : {}),
   };
 }
 

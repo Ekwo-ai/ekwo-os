@@ -48,7 +48,16 @@ function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-export function fakeSupabase(pg: PGlite): FakeSupabase {
+export interface FakeSupabaseOptions {
+  /**
+   * The `max_rows` of the server: the answer of a set-returning function is
+   * cut at it, whatever the request asked, and nothing in the body says so —
+   * as PostgREST does. Unset, no cap.
+   */
+  maxRows?: number;
+}
+
+export function fakeSupabase(pg: PGlite, options: FakeSupabaseOptions = {}): FakeSupabase {
   const accounts: Account[] = [];
   const access = new Map<string, string>();
   const refresh = new Map<string, string>();
@@ -136,7 +145,26 @@ export function fakeSupabase(pg: PGlite): FakeSupabase {
         // PostgREST answers a scalar function with the scalar, and a set of
         // scalars with a list of them.
         const scalars = rows.map((row) => (Object.keys(row).length === 1 && name in row ? row[name] : row));
-        return json(200, shape.rows[0]?.proretset === true ? scalars : scalars[0] ?? null);
+        if (shape.rows[0]?.proretset !== true) return json(200, scalars[0] ?? null);
+        // A set is cut at `limit` from `offset`, and at the server's
+        // `max_rows`; `Prefer: count=exact` puts the whole count in
+        // `Content-Range`, and a range starting past the end is refused.
+        const offset = Number(url.searchParams.get('offset') ?? '0');
+        const asked = url.searchParams.get('limit');
+        const take = Math.min(asked === null ? Infinity : Number(asked), options.maxRows ?? Infinity);
+        const counted = (headers['Prefer'] ?? '').includes('count=exact');
+        if (counted && offset > 0 && offset >= scalars.length) {
+          return json(416, { code: 'PGRST103', message: 'Requested range not satisfiable', details: null, hint: null });
+        }
+        const page = scalars.slice(offset, offset + take);
+        const total = counted ? String(scalars.length) : '*';
+        return new Response(JSON.stringify(page), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Range': page.length === 0 ? `*/${total}` : `${offset}-${offset + page.length - 1}/${total}`,
+          },
+        });
       }
       // A table. The query string is PostgREST's: `select`, `order`, `limit`,
       // and one `column=op.value` per filter — turned into the SQL it means

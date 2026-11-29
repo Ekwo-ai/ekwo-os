@@ -93,6 +93,24 @@ export interface Backend {
   rpc<T = Row>(fn: string, args?: Record<string, unknown>, schema?: string): Promise<T[]>;
   /** The same, for a function that returns nothing. */
   rpcVoid(fn: string, args?: Record<string, unknown>, schema?: string): Promise<void>;
+  /**
+   * One range of the answer of a set-returning function — `limit` rows from
+   * `offset` — and how many rows the whole answer has, or null where the
+   * route does not say.
+   *
+   * Only a route that caps the rows of an answer has it. PostgREST cuts the
+   * answer of every request at the `max_rows` of its server, 1000 by default,
+   * and says nothing in the body; `readWhole()` asks range after range on
+   * such a backend, for a function whose rows come in a total order. A route
+   * without a cap — a Postgres connection — leaves it out, and `rpc` is the
+   * whole answer there.
+   */
+  rpcPage?<T = Row>(
+    fn: string,
+    args: Record<string, unknown>,
+    schema: string | undefined,
+    page: { offset: number; limit: number },
+  ): Promise<{ rows: T[]; total: number | null }>;
   select<T = Row>(query: SelectQuery): Promise<T[]>;
   insert<T = Row>(table: string, rows: Row[], returning?: string[], schema?: string): Promise<T[]>;
   update<T = Row>(
@@ -206,6 +224,56 @@ export async function backendSupports(backend: Backend, feature: SchemaFeature):
   return installed === undefined || supports(installed, feature);
 }
 
+/** The rows `readWhole()` asks for in one request. The server may give fewer. */
+export const WHOLE_READ_PAGE = 1000;
+/**
+ * The requests `readWhole()` makes at most for one answer: a hundred
+ * thousand rows at the page it asks for, fewer on a server that caps below it.
+ * A call that needs more is stopped and says so; it does not run for ever.
+ */
+export const WHOLE_READ_MAX_REQUESTS = 100;
+
+/**
+ * The whole answer of a set-returning function, and whether it is cut.
+ *
+ * Over a backend without `rpcPage` it is `rpc`, untouched, and never cut.
+ * Over one with it, ranges are asked one after the other from where the last
+ * one ended, until the count the server gave is reached or a range comes back
+ * empty. The server's own cap may be lower than the page asked for, so a
+ * short range does not end the read; the count does. Each range is its own
+ * request, so a function read this way has to return its rows in a total
+ * order — every tie broken by a unique column — or two ranges could hold the
+ * same row. When the count changes from one range to the next, something was
+ * posted during the read, and it starts again from the first row.
+ *
+ * `truncated` is true when `WHOLE_READ_MAX_REQUESTS` stopped the read before
+ * the end: the rows are then the first ones of the answer.
+ */
+export async function readWhole<T = Row>(
+  backend: Backend,
+  fn: string,
+  args: Record<string, unknown>,
+  schema?: string,
+): Promise<{ rows: T[]; truncated: boolean }> {
+  if (backend.rpcPage === undefined) return { rows: await backend.rpc<T>(fn, args, schema), truncated: false };
+  let rows: T[] = [];
+  let total: number | null | undefined;
+  for (let request = 0; request < WHOLE_READ_MAX_REQUESTS; request += 1) {
+    const page = await backend.rpcPage<T>(fn, args, schema, { offset: rows.length, limit: WHOLE_READ_PAGE });
+    if (total !== undefined && page.total !== total) {
+      // The books moved between two ranges: what was read may hold a row
+      // twice or miss one. Read again from the start, within the same ceiling.
+      rows = [];
+      total = undefined;
+      continue;
+    }
+    total = page.total;
+    rows = rows.concat(page.rows);
+    if (page.rows.length === 0 || (total !== null && rows.length >= total)) return { rows, truncated: false };
+  }
+  return { rows, truncated: true };
+}
+
 /** The refusal of a call that needs a newer schema than the one it reached. */
 export function schemaTooOldFor(feature: SchemaFeature, installed: string, what: string): BooksError {
   const since = SCHEMA_FEATURES[feature].since;
@@ -302,6 +370,23 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
       await refuseCall(fn, schema);
       return inner.rpcVoid(fn, args, await schemaOf(schema));
     },
+    ...(inner.rpcPage === undefined
+      ? {}
+      : {
+          async rpcPage<T>(
+            fn: string,
+            args: Record<string, unknown>,
+            schema: string | undefined,
+            page: { offset: number; limit: number },
+          ): Promise<{ rows: T[]; total: number | null }> {
+            await refuseCall(fn, schema);
+            const named = await schemaOf(schema);
+            // Not reached — the method is only offered when the inner one is
+            // there — and safe if it were: the whole answer, once.
+            if (inner.rpcPage === undefined) return { rows: page.offset === 0 ? await inner.rpc<T>(fn, args, named) : [], total: null };
+            return inner.rpcPage<T>(fn, args, named, page);
+          },
+        }),
     async select<T>(query: SelectQuery): Promise<T[]> {
       // A column a newer schema added is not asked of an older one: the row
       // comes back without it, as it did from the release that introduced it.

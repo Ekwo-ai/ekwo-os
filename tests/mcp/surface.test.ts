@@ -258,6 +258,8 @@ describe('the tools a client is offered', () => {
     expect(byName.get('list_bank_transactions')?.description).toContain('include_inactive_accounts: false');
     expect(byName.get('vat_return')?.description).toContain('read live from the ledger');
     expect(byName.get('vat_return')?.description).toContain('filing carries it');
+    expect(byName.get('general_ledger')?.description).toContain('truncated is true only when');
+    expect(byName.get('journal_book')?.description).toContain('truncated is true only when');
   });
 
   it('say which of them only read, and which cannot be undone', async () => {

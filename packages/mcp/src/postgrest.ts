@@ -219,6 +219,25 @@ export async function postgrestBackend(options: PostgrestBackendOptions): Promis
       return (Array.isArray(data) ? data : [data]) as T[];
     },
 
+    // PostgREST cuts every answer at the `max_rows` of its server and says
+    // nothing in the body; a range with the exact count is how `readWhole()`
+    // of the core reads a long ledger to its last line.
+    async rpcPage<T>(
+      fn: string,
+      args: Record<string, unknown>,
+      schema: string | undefined,
+      page: { offset: number; limit: number },
+    ): Promise<{ rows: T[]; total: number | null }> {
+      const answer = (await on(schema)
+        .rpc(identifier(fn), args, { count: 'exact' })
+        .range(page.offset, page.offset + page.limit - 1)) as Answer<unknown> & { count?: number | null };
+      // A range past the end — rows removed since the last one — is refused
+      // (`PGRST103`): no rows and no count, which reads again from the start.
+      if (answer.error?.code === 'PGRST103') return { rows: [], total: null };
+      const data = unwrap(answer, fn);
+      return { rows: (Array.isArray(data) ? data : [data]) as T[], total: answer.count ?? null };
+    },
+
     async rpcVoid(fn: string, args: Record<string, unknown> = {}, schema?: string): Promise<void> {
       const answer = (await on(schema).rpc(identifier(fn), args)) as Answer<unknown>;
       if (answer.error !== null) {

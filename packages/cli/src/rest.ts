@@ -245,6 +245,30 @@ export class UserClient {
         return (Array.isArray(data) ? data : [data]) as T[];
       },
 
+      // PostgREST cuts every answer at the `max_rows` of its server and says
+      // nothing in the body; a range with the exact count is how
+      // `readWhole()` of the core reads a long ledger to its last line.
+      rpcPage: async <T>(
+        fn: string,
+        args: Record<string, unknown>,
+        schema: string | undefined,
+        page: { offset: number; limit: number },
+      ): Promise<{ rows: T[]; total: number | null }> => {
+        const range = new URLSearchParams({ offset: String(page.offset), limit: String(page.limit) });
+        const response = await this.request(`/rest/v1/rpc/${encodeURIComponent(fn)}?${range.toString()}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Prefer: 'count=exact', ...profile(schema, true) },
+          body: JSON.stringify(args),
+        });
+        // A range past the end — rows removed since the last one — is refused
+        // with 416: no rows and no count, which reads again from the start.
+        if (response.status === 416) return { rows: [], total: null };
+        // `Content-Range: 0-999/4210`, or `*/0` for an empty answer.
+        const total = /\/(\d+)$/.exec(response.headers?.get('Content-Range') ?? '')?.[1];
+        const data = await this.answer<unknown>(response, fn);
+        return { rows: (Array.isArray(data) ? data : [data]) as T[], total: total === undefined ? null : Number(total) };
+      },
+
       rpcVoid: async (fn: string, args: Record<string, unknown> = {}, schema?: string): Promise<void> => {
         await call(fn, args, schema);
       },

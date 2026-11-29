@@ -532,6 +532,26 @@ somewhere has already run it.
   period already prepared or filed. Optional inputs only; a call without them
   returns what it returned before. `tests/mcp/lists_say_when_cut.test.ts`.
 
+- **A long ledger is read to its last line over PostgREST.** PostgREST cuts
+  the answer of every request at the `max_rows` of its server, 1000 by
+  default, with nothing in the body to say so: `general_ledger` and
+  `journal_book` of a company with more lines came back at 1000, with
+  `count: 1000`, and the totals of `journal_book` (from `journal_totals()`) no
+  longer agreed with its lines. Both functions return their lines in a total
+  order — the last key is the line's own id — so `readWhole()` of the core now
+  asks them range after range with the exact count, starting again if the
+  count moves during the read, until the count is reached. A ceiling of 100
+  requests stops a pathological call, and the answer then says
+  `truncated: true` with a note to narrow the period, the account or the
+  journal; it is `false` otherwise. Each running balance is computed by the
+  function over the whole ledger, so the lines read in ranges carry the same
+  balances as one read. The backends of the MCP server and of the command line
+  read ranges through an optional `rpcPage` of `Backend`; a backend without
+  it — the Postgres connection, which has no cap — reads `rpc` as before.
+  `list_accounts` with a `limit` above the server's cap is still cut by it;
+  its description says so. Output field added only; no migration.
+  `tests/mcp/long_ledger.test.ts`.
+
 - **The page of a contact no longer times out on its sure pairs.**
   `matchable_lines(company, contact)` named the party of every open line of
   the company to keep those of one: on a company with two thousand open
