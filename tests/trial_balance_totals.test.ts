@@ -85,3 +85,18 @@ describe('trialBalance() totals', () => {
     expect(await totalsOf([row('12.345', '0'), row('0', '12.345')], null)).toEqual({ debit: '12.345', credit: '12.345' });
   });
 });
+
+describe("an installation that cannot say the decimals of its currency", () => {
+  it("still gives the totals, at the scale of the rows, when the reading of the currency is refused", async () => {
+    const backend = backendWith([row("10.50", "0.00"), row("0.00", "10.50")], 2);
+    const refusing: Backend = {
+      ...backend,
+      async select<T>(query: SelectQuery): Promise<T[]> {
+        if (query.table === "currencies") throw new Error("relation \"currencies\" does not exist");
+        return backend.select<T>(query);
+      },
+    };
+    const read = (await trialBalance(refusing, { company_id: COMPANY, from: "2026-01-01", to: "2026-12-31" })) as { totals: unknown };
+    expect(read.totals).toEqual({ debit: "10.50", credit: "10.50" });
+  });
+});

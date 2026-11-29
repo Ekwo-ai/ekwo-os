@@ -108,8 +108,18 @@ export async function companyCurrency(backend: Backend, company: string): Promis
  * rows `rounding_of()` reads: `companies.currency_code`, then
  * `currencies.decimal_places`. Null when either is not visible, and the
  * caller keeps the scale of the amounts it was given rather than guessing.
+ * Null too when the reading is refused or the installation is older than the
+ * column: a total is still given, never an error in its place.
  */
 export async function companyDecimals(backend: Backend, company: string): Promise<number | null> {
+  try {
+    return await readCompanyDecimals(backend, company);
+  } catch {
+    return null;
+  }
+}
+
+async function readCompanyDecimals(backend: Backend, company: string): Promise<number | null> {
   const companies = await backend.select<{ currency_code: string }>({
     table: 'companies',
     columns: ['currency_code'],
