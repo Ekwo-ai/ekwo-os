@@ -430,6 +430,16 @@ somewhere has already run it.
 
 ### Fixed
 
+- **The page of a contact no longer times out on its sure pairs.**
+  `matchable_lines(company, contact)` named the party of every open line of
+  the company to keep those of one: on a company with two thousand open
+  lines a signed-in member waited four seconds, and `suggest_sure_pairs()`,
+  which reads it twice, passed the eight seconds a request is given
+  (`canceling statement due to statement timeout`). The party is now named
+  once — the contact's commercial entity and every contact under it — and a
+  line is kept when its contact is one of them. Same rows, same signature;
+  `suggest_item_combinations()` reads the same function and gains as much.
+
 - **Another product's migrations in the same database are left alone.** When
   Ekwo OS shares one Postgres with another product that records its own rows
   in `supabase_migrations.schema_migrations` (`customer_app_0001_…`,
