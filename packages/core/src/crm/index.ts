@@ -13,6 +13,7 @@
 
 import { BooksError, type Backend, type Row } from '../books/backend.js';
 import { amountIn, money } from '../books/format.js';
+import { cutAt } from '../books/shared.js';
 
 /** The schema the module lives in, and the code of `public.modules`. */
 export const CRM_SCHEMA = 'crm';
@@ -138,8 +139,12 @@ function deal(row: Row): Row {
 }
 
 /** `crm.search_cards()`: the cards of a company, every filter optional. */
-export async function crmSearch(backend: Backend, args: CrmSearchArgs): Promise<{ cards: Row[]; count: number }> {
-  const cards = await call(backend, 'search_cards', {
+export async function crmSearch(
+  backend: Backend,
+  args: CrmSearchArgs,
+): Promise<{ cards: Row[]; count: number; truncated: boolean }> {
+  const limit = args.limit ?? 50;
+  const read = await call(backend, 'search_cards', {
     p_company_id: args.company_id,
     p_query: orNull(args.query),
     p_status: orNull(args.status),
@@ -151,9 +156,10 @@ export async function crmSearch(backend: Backend, args: CrmSearchArgs): Promise<
     p_no_outbound: orNull(args.no_outbound),
     p_active_since: orNull(args.active_since),
     p_inactive_since: orNull(args.inactive_since),
-    p_limit: args.limit ?? 50,
+    p_limit: limit + 1,
   });
-  return { cards, count: cards.length };
+  const { rows: cards, truncated } = cutAt(read, limit);
+  return { cards, count: cards.length, truncated };
 }
 
 /** `crm.card_of()`: one contact as one object, exactly as the function builds it. */
@@ -199,16 +205,21 @@ export async function crmBoard(
 }
 
 /** `crm.timeline()`: the activities of a contact or of a deal, latest first. */
-export async function crmTimeline(backend: Backend, args: CrmTimelineArgs): Promise<{ activities: Row[]; count: number }> {
-  const activities = await call(backend, 'timeline', {
+export async function crmTimeline(
+  backend: Backend,
+  args: CrmTimelineArgs,
+): Promise<{ activities: Row[]; count: number; truncated: boolean }> {
+  const limit = args.limit ?? 50;
+  const read = await call(backend, 'timeline', {
     p_company_id: args.company_id,
     p_contact_id: orNull(args.contact_id),
     p_deal_id: orNull(args.deal_id),
     p_since: orNull(args.since),
     p_kinds: orNull(args.kinds),
-    p_limit: args.limit ?? 50,
+    p_limit: limit + 1,
   });
-  return { activities, count: activities.length };
+  const { rows: activities, truncated } = cutAt(read, limit);
+  return { activities, count: activities.length, truncated };
 }
 
 /** `crm.upsert_card()`: the card created, or changed field by field. */

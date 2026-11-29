@@ -14,7 +14,7 @@ import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Filter
 import * as columns from './columns.js';
 import { amountIn, moneyFields } from './format.js';
 import type { DocType, QuoteStatus } from '../types.js';
-import { companyCurrency, createdBefore, idsByCode, namesOf, only, onlyVisible } from './shared.js';
+import { companyCurrency, createdBefore, cutAt, idsByCode, namesOf, only, onlyVisible } from './shared.js';
 
 export const DOC_TYPES = [
   'sale_invoice',
@@ -130,6 +130,12 @@ export interface PostDocumentArgs {
 export interface ListDocumentsArgs {
   company_id: string;
   doc_type?: DocType | undefined;
+  /**
+   * Several types at once — `['sale_invoice', 'sale_credit_note']` for the
+   * invoices and credit notes of the sales. Given with `doc_type`, a document
+   * has to be both.
+   */
+  doc_types?: DocType[] | undefined;
   state?: (typeof DOCUMENT_STATES)[number] | undefined;
   payment_state?: (typeof PAYMENT_STATES)[number] | undefined;
   contact_id?: string | undefined;
@@ -807,6 +813,7 @@ export async function listDocuments(
 ): Promise<unknown> {
   const where: Filter[] = [{ column: 'company_id', op: 'eq', value: args.company_id }];
   if (args.doc_type !== undefined) where.push({ column: 'doc_type', op: 'eq', value: args.doc_type });
+  if (args.doc_types !== undefined) where.push({ column: 'doc_type', op: 'in', value: args.doc_types });
   if (args.state !== undefined) where.push({ column: 'state', op: 'eq', value: args.state });
   if (args.unpaid === true) {
     if (args.state === undefined) where.push({ column: 'state', op: 'eq', value: 'posted' });
@@ -820,13 +827,20 @@ export async function listDocuments(
     where.push({ column: 'number', op: 'ilike', value: `%${args.number.trim()}%` });
   }
 
-  const documents = await backend.select<Row>({
-    table: 'documents',
-    columns: columns.DOCUMENT,
-    where,
-    order: [{ column: 'document_date', ascending: false }],
-    limit: args.limit ?? 50,
-  });
+  // Every type unless one is asked for: a draft quote is a draft, and an
+  // unpaid credit note is still owed. The tool says so, and `doc_types` asks
+  // for the invoices alone.
+  const limit = args.limit ?? 50;
+  const { rows: documents, truncated } = cutAt(
+    await backend.select<Row>({
+      table: 'documents',
+      columns: columns.DOCUMENT,
+      where,
+      order: [{ column: 'document_date', ascending: false }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
   const names = await namesOf(backend, 'contacts', documents.map((doc) => doc['contact_id'] as string));
 
   return {
@@ -835,6 +849,7 @@ export async function listDocuments(
       contact_name: names[doc['contact_id'] as string] ?? null,
     })),
     count: documents.length,
+    truncated,
   };
 }
 

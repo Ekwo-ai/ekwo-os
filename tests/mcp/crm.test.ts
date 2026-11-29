@@ -207,6 +207,8 @@ describe('the crm toolset', () => {
   it('searches by text and by status, and reads the segments and the timeline', async () => {
     const byText = await call('crm_search', { company_id: companyId, query: 'northwind' });
     expect((byText['cards'] as { name: string }[]).map((c) => c.name).sort()).toEqual(['Ada Lovelace', 'Northwind Trading']);
+    expect(byText).toMatchObject({ count: 2, truncated: false });
+    expect(await call('crm_search', { company_id: companyId, query: 'northwind', limit: 1 })).toMatchObject({ count: 1, truncated: true });
     const byStatus = await call('crm_search', { company_id: companyId, status: 'contacted' });
     expect(byStatus).toMatchObject({ count: 1, cards: [{ contact_id: personId, segments: ['retail'] }] });
 
@@ -217,7 +219,7 @@ describe('the crm toolset', () => {
     ]);
 
     const timeline = await call('crm_timeline', { company_id: companyId, contact_id: personId, kinds: ['email_in'] });
-    expect(timeline).toMatchObject({ count: 1, activities: [{ kind: 'email_in', subject: 'Re: the quote' }] });
+    expect(timeline).toMatchObject({ count: 1, truncated: false, activities: [{ kind: 'email_in', subject: 'Re: the quote' }] });
 
     const left = await call('crm_leave_segment', { company_id: companyId, segment_id: segmentId, contact_id: personId });
     expect((left['membership'] as { left_at: string | null }).left_at).not.toBeNull();

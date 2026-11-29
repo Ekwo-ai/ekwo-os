@@ -301,7 +301,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Find a contact',
       description:
-        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id.',
+        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id. A contact merged into another one is returned too, inactive, with merged_into naming the contact that holds its history — the contact to book against; include_merged: false leaves them out, as the contact list of the application does.',
       inputSchema: read.SearchContactsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -349,7 +349,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'List documents',
       description:
-        'Invoices, credit notes and quotes of a company, filtered by type, state, settlement state, contact, date range or number — a document asked for by its number is found with `number`, without scanning dates. `state` is the document (draft, posted, cancelled) and `payment_state` is the settlement (not_paid, partially_paid, paid) — two different questions. A quote or an order also carries its answer (accepted_at, accepted_by, declined_at) and `quote_status` — draft, sent, accepted, declined, expired or cancelled — derived by the database from those facts; null on other documents. Returns headers and totals, not lines; use get_document for those.',
+        'Invoices, credit notes and quotes of a company, filtered by type, state, settlement state, contact, date range or number — a document asked for by its number is found with `number`, without scanning dates. `state` is the document (draft, posted, cancelled) and `payment_state` is the settlement (not_paid, partially_paid, paid) — two different questions. A quote or an order also carries its answer (accepted_at, accepted_by, declined_at) and `quote_status` — draft, sent, accepted, declined, expired or cancelled — derived by the database from those facts; null on other documents. Returns headers and totals, not lines; use get_document for those. No type is assumed: `state: draft` returns the draft quotes and orders too, and `unpaid: true` the credit notes still open beside the invoices. To count invoices as the application does, name the types — `doc_types: ["sale_invoice", "sale_credit_note"]` for the drafts of sales, `doc_type: "sale_invoice"` (or `"purchase_invoice"`) with `unpaid` for what is still owed.',
       inputSchema: read.ListDocumentsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -461,7 +461,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Bank transactions',
       description:
-        'Statement lines of a company, pending by default — the ones still waiting to be dealt with. `amount` is signed: positive is money in. A statement line is not a ledger entry; recording a payment is what books it.',
+        'Statement lines of a company, pending by default — the ones still waiting to be dealt with. `amount` is signed: positive is money in. A statement line is not a ledger entry; recording a payment is what books it. Every bank account of the company is read, closed ones included, and bank_accounts lists them with their active flag; include_inactive_accounts: false keeps the active accounts only, as the bank screen of the application does.',
       inputSchema: read.ListBankTransactionsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -585,7 +585,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'VAT return',
       description:
-        'The boxes of the VAT return for a period, with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing.',
+        'The boxes of the VAT return for a period, with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing. The boxes are read live from the ledger at the moment of the call: where a declaration of the period was already prepared or filed, its frozen figures are the ones the administration holds, and they may differ from these when something was booked in the period since.',
       inputSchema: read.VatReturnInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

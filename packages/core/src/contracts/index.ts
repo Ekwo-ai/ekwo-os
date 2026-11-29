@@ -10,6 +10,7 @@
  */
 
 import { BooksError, type Backend, type Row } from '../books/backend.js';
+import { cutAt } from '../books/shared.js';
 
 /** The schema the module lives in, and the code of `public.modules`. */
 export const CONTRACTS_SCHEMA = 'contracts';
@@ -127,18 +128,22 @@ async function callOne(backend: Backend, fn: string, args: Record<string, unknow
 export async function contractsList(
   backend: Backend,
   args: ContractsListArgs,
-): Promise<{ contracts: Row[]; count: number; templates?: Row[] }> {
-  const contracts = await call(backend, 'list_contracts', {
-    p_company_id: args.company_id,
-    p_state: orNull(args.state),
-    p_direction: orNull(args.direction),
-    p_contact_id: orNull(args.contact_id),
-    p_query: orNull(args.query),
-    p_limit: args.limit ?? 50,
-  });
-  if (args.templates !== true) return { contracts, count: contracts.length };
+): Promise<{ contracts: Row[]; count: number; truncated: boolean; templates?: Row[] }> {
+  const limit = args.limit ?? 50;
+  const { rows: contracts, truncated } = cutAt(
+    await call(backend, 'list_contracts', {
+      p_company_id: args.company_id,
+      p_state: orNull(args.state),
+      p_direction: orNull(args.direction),
+      p_contact_id: orNull(args.contact_id),
+      p_query: orNull(args.query),
+      p_limit: limit + 1,
+    }),
+    limit,
+  );
+  if (args.templates !== true) return { contracts, count: contracts.length, truncated };
   const templates = await call(backend, 'list_templates', { p_company_id: args.company_id, p_include_inactive: false });
-  return { contracts, count: contracts.length, templates };
+  return { contracts, count: contracts.length, truncated, templates };
 }
 
 /** `contracts.card_of()`: one contract as one object, exactly as the function builds it. */

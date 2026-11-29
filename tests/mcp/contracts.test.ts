@@ -159,6 +159,15 @@ describe('the contracts toolset', () => {
     expect(made['contract']).toMatchObject({ number: 'CTR-2', state: 'draft' });
   });
 
+  it('says when the list of contracts was cut by its limit', async () => {
+    const all = await call('contracts_list', { company_id: companyId });
+    expect(all).toMatchObject({ count: 2, truncated: false });
+    const cut = await call('contracts_list', { company_id: companyId, limit: 1 });
+    expect(cut).toMatchObject({ count: 1, truncated: true });
+    expect((cut['contracts'] as { number: string }[]).map((c) => c.number)).toEqual(['CTR-1']);
+    expect(await call('contracts_list', { company_id: companyId, limit: 2 })).toMatchObject({ count: 2, truncated: false });
+  });
+
   it('hands the schema\'s refusals to the model under their own names', async () => {
     await expect(
       call('contracts_upsert', { company_id: companyId, number: 'CTR-1', patch: { colour: 'blue' } }),

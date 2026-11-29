@@ -215,24 +215,27 @@ the only place that decides what may be read or written.
 
 ## The tools
 
-Every write names its company explicitly.
+Every write names its company explicitly. A list reads at most its `limit`:
+`count` is the number of rows it returned, and `truncated` is true when more
+rows match — ask again with a higher limit or a narrower filter before reading
+`count` as a total.
 
 | Tool | What it does |
 |---|---|
 | `list_companies` | The companies you are a member of, with your role on each |
 | `get_company` | Financial years, lock dates, journals, default accounts |
 | `list_accounts` | The accounts a company works with, by code prefix, type or name. `include_all` for the whole chart |
-| `search_contacts` | Customers and suppliers, by name, type or VAT number |
+| `search_contacts` | Customers and suppliers, by name, type or VAT number. Merged contacts are in it, inactive, with `merged_into`; `include_merged: false` leaves them out |
 | `suggest_duplicate_contacts` | The contacts that are probably one party, strongest first, one row per contact to absorb — the rows of one kept contact being one party: the contact to keep, a score, the evidence (the same VAT or registration number, the same bank account, the words of the name weighed by how few contacts carry them) and the simplest name the group carries, proposed for the kept contact. Writes nothing; `merge_contacts` joins a pair the user confirms |
 | `contact_statement` | The statement of account of one contact over a period: the balance carried forward, each posted line of their receivable and payable accounts with its running balance and how far it is matched, and the closing balance |
 | `list_tax_certificates` | The certificates the buyers handed over — resale, exemption, declarations of intent — with the territory each was given under and the days it covers |
 | `search_products` | The catalogue: code, unit, price, account and tax of what is sold and bought |
-| `list_documents` | Invoices, credit notes and quotes, filtered — by type, state, contact, dates or number |
+| `list_documents` | Invoices, credit notes and quotes, filtered — by type (`doc_type`, or several with `doc_types`), state, contact, dates or number. Every type unless named: drafts include quotes and orders |
 | `get_document` | One document with its lines and the entry it produced |
 | `list_document_files` | The pieces recorded on a document: where each is stored, its name, type, size and SHA-256 |
 | `render_invoice_pdf` | The PDF of a sale invoice or credit note, as a PDF resource (base64) beside a JSON summary, rendered from the books by [`@ekwo-ai/invoice-pdf`](../formats/invoice-pdf/README.md). `factur_x` embeds the CII of a posted sale (Factur-X, EN 16931, PDF/A-3) and returns the rules it breaks; the words of the layout are in the document's language where a set exists for it, in English otherwise (`labels_language` says which), the words the law of the country names are the pack's (`pack_labels` lists them), and `labels` puts other words over them. The logo is fetched by the server from the company's `logo_url`, never from a local or private address. Records nothing |
 | `list_bank_accounts` | The bank accounts of a company, with the journal and ledger account behind each and the profile of its CSV statements (`statement_profile`) when one is kept |
-| `list_bank_transactions` | Statement lines, pending by default |
+| `list_bank_transactions` | Statement lines, pending by default, of every bank account; `include_inactive_accounts: false` keeps the active ones |
 | `trial_balance` | Opening, movements and closing per account |
 | `general_ledger` | Every posted line of an account, with a running balance; `contact_ids` keeps the lines of those contacts, each with its own balance carried forward and running balance |
 | `journal_book` | The book of one journal, or of all of them: every posted line of the period in the order a book is read, with the totals of each journal at the head |

@@ -394,6 +394,7 @@ describe('the electronic invoicing tools', () => {
     expect(status['state']).toBe('submitted');
     const listed = (await call(client, 'einvoicing_list', { company_id: s.companyId })) as { count: number; transmissions: { id: string }[] };
     expect(listed.transmissions.map((t) => t.id)).toEqual([issued.transmission.id]);
+    expect(listed).toMatchObject({ count: 1, truncated: false });
     await client.close();
   });
 

@@ -5,7 +5,7 @@
 import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Filter, type Row, type SocleBackend } from './backend.js';
 import * as columns from './columns.js';
 import { money, moneyFields } from './format.js';
-import { createdBefore, only } from './shared.js';
+import { createdBefore, cutAt, only } from './shared.js';
 import type { ContactType } from '../types.js';
 
 export const CONTACT_TYPES = ['customer', 'supplier', 'both', 'employee', 'other'] as const satisfies readonly ContactType[];
@@ -56,6 +56,13 @@ export interface SearchContactsArgs {
   query?: string | undefined;
   contact_type?: ContactType | undefined;
   vat_number?: string | undefined;
+  /**
+   * False leaves out the contacts merged into another one, as the contact
+   * list of the application does. Left out, they are returned, as they always
+   * were: inactive, each naming in `merged_into` the contact that took its
+   * history.
+   */
+  include_merged?: boolean | undefined;
   limit?: number | undefined;
 }
 
@@ -83,15 +90,22 @@ export async function searchContacts(
   if (args.query !== undefined) where.push({ column: 'name', op: 'ilike', value: `%${args.query}%` });
   if (args.contact_type !== undefined) where.push({ column: 'contact_type', op: 'eq', value: args.contact_type });
   if (args.vat_number !== undefined) where.push({ column: 'vat_number', op: 'eq', value: args.vat_number });
+  // `merged_into` is older than the oldest schema this package reads
+  // (`20261019090000`), so it is asked for on every installation.
+  if (args.include_merged === false) where.push({ column: 'merged_into', op: 'is', value: null });
 
-  const contacts = await backend.select<Row>({
-    table: 'contacts',
-    columns: columns.CONTACT,
-    where,
-    order: [{ column: 'name' }],
-    limit: args.limit ?? 50,
-  });
-  return { contacts, count: contacts.length };
+  const limit = args.limit ?? 50;
+  const { rows: contacts, truncated } = cutAt(
+    await backend.select<Row>({
+      table: 'contacts',
+      columns: [...columns.CONTACT, 'merged_into'],
+      where,
+      order: [{ column: 'name' }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
+  return { contacts, count: contacts.length, truncated };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

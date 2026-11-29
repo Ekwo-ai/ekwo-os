@@ -21,6 +21,7 @@ import {
   DOC_TYPES,
   REGISTRATION_INVITATION,
   columns,
+  cutAt,
   listApiKeys as listKeys,
   listBankAccounts as listCompanyBankAccounts,
   money,
@@ -63,6 +64,22 @@ export const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'a calendar date, as YYYY-MM-DD');
 
 export const companyId = uuid.describe('The company to work in. Ask list_companies if unsure.');
+
+/**
+ * The `limit` of a list tool, said the same way on every one: `count` is the
+ * number of rows returned, and `truncated` says whether more matched.
+ */
+export function listLimit(max: number, byDefault: number) {
+  return z
+    .number()
+    .int()
+    .min(1)
+    .max(max)
+    .optional()
+    .describe(
+      `At most this many rows, ${byDefault} by default. The answer's count is how many it returned, and truncated is true when more rows match: ask again with a higher limit or a narrower filter before reading count as a total.`,
+    );
+}
 
 // ---------------------------------------------------------------------------
 // Companies and their settings
@@ -123,7 +140,7 @@ export const ListAccountsInput = z.object({
     .boolean()
     .optional()
     .describe('Include deprecated accounts. A deprecated account is never in use, so this returns the whole chart.'),
-  limit: z.number().int().min(1).max(2000).optional(),
+  limit: listLimit(2000, 200),
 });
 
 /**
@@ -176,6 +193,7 @@ export async function listAccounts(
       return {
         accounts: [],
         count: 0,
+        truncated: false,
         scope,
         note: 'No account of this company is in use yet. Pass include_all to see the whole chart.',
       };
@@ -183,16 +201,21 @@ export async function listAccounts(
     where.push({ column: 'id', op: 'in', value: ids });
   }
 
-  const accounts = await backend.select<Row>({
-    table: 'accounts',
-    columns: columns.ACCOUNT,
-    where,
-    order: [{ column: 'code' }],
-    limit: args.limit ?? 200,
-  });
+  const limit = args.limit ?? 200;
+  const { rows: accounts, truncated } = cutAt(
+    await backend.select<Row>({
+      table: 'accounts',
+      columns: columns.ACCOUNT,
+      where,
+      order: [{ column: 'code' }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
   return {
     accounts,
     count: accounts.length,
+    truncated,
     scope,
     note:
       scope === 'in_use'
@@ -206,7 +229,13 @@ export const SearchContactsInput = z.object({
   query: z.string().min(1).optional().describe('Case-insensitive match on the contact name.'),
   contact_type: z.enum(['customer', 'supplier', 'both', 'employee', 'other']).optional(),
   vat_number: z.string().min(1).optional().describe('Exact match, e.g. BE0123456749.'),
-  limit: z.number().int().min(1).max(200).optional(),
+  include_merged: z
+    .boolean()
+    .optional()
+    .describe(
+      'Default true: a contact merged into another one is returned too, inactive, its merged_into naming the contact that holds its history. false leaves them out, as the contact list of the application does.',
+    ),
+  limit: listLimit(200, 50),
 });
 
 export const SuggestDuplicateContactsInput = z.object({
@@ -237,6 +266,13 @@ export const ContactStatementInput = z.object({
 export const ListDocumentsInput = z.object({
   company_id: companyId,
   doc_type: z.enum(DOC_TYPES).optional(),
+  doc_types: z
+    .array(z.enum(DOC_TYPES))
+    .min(1)
+    .optional()
+    .describe(
+      'Several types at once, e.g. ["sale_invoice", "sale_credit_note"]. Every type when absent, quotes and orders included.',
+    ),
   state: z.enum(['draft', 'posted', 'cancelled']).optional(),
   payment_state: z.enum(['not_paid', 'partially_paid', 'paid', 'overpaid', 'reversed']).optional(),
   contact_id: uuid.optional(),
@@ -248,7 +284,7 @@ export const ListDocumentsInput = z.object({
     .min(1)
     .optional()
     .describe('The document number, whole or in part, any case — "DEV-2025-0043", "2025-0043". A draft has no number yet.'),
-  limit: z.number().int().min(1).max(200).optional(),
+  limit: listLimit(200, 50),
 });
 
 export const GetDocumentInput = z.object({ document_id: uuid });
@@ -307,7 +343,13 @@ export const ListBankTransactionsInput = z.object({
   state: z.enum(['pending', 'reconciled', 'ignored', 'all']).optional().describe('Defaults to pending: what still has to be dealt with.'),
   from: isoDate.optional(),
   to: isoDate.optional(),
-  limit: z.number().int().min(1).max(200).optional(),
+  include_inactive_accounts: z
+    .boolean()
+    .optional()
+    .describe(
+      'Default true: the lines and the accounts of every bank account of the company, closed ones included. false keeps the active accounts only, as the bank screen of the application does.',
+    ),
+  limit: listLimit(200, 50),
 });
 
 export async function listBankTransactions(
@@ -321,23 +363,34 @@ export async function listBankTransactions(
   if (args.from !== undefined) where.push({ column: 'transaction_date', op: 'gte', value: args.from });
   if (args.to !== undefined) where.push({ column: 'transaction_date', op: 'lte', value: args.to });
 
-  const [transactions, bankAccounts] = await Promise.all([
-    backend.select<Row>({
+  const accountsWhere: Filter[] = [{ column: 'company_id', op: 'eq', value: args.company_id }];
+  const activeOnly = args.include_inactive_accounts === false;
+  if (activeOnly) accountsWhere.push({ column: 'active', op: 'eq', value: true });
+  const bankAccounts = await backend.select<Row>({
+    table: 'bank_accounts',
+    columns: columns.BANK_ACCOUNT,
+    where: accountsWhere,
+    order: [{ column: 'name' }],
+  });
+  if (activeOnly) {
+    const ids = bankAccounts.map((account) => account['id'] as string);
+    if (ids.length === 0) return { transactions: [], count: 0, truncated: false, bank_accounts: bankAccounts };
+    where.push({ column: 'bank_account_id', op: 'in', value: ids });
+  }
+
+  const limit = args.limit ?? 50;
+  const { rows: transactions, truncated } = cutAt(
+    await backend.select<Row>({
       table: 'bank_transactions',
       columns: columns.BANK_TRANSACTION,
       where,
       order: [{ column: 'transaction_date', ascending: false }],
-      limit: args.limit ?? 50,
+      limit: limit + 1,
     }),
-    backend.select<Row>({
-      table: 'bank_accounts',
-      columns: columns.BANK_ACCOUNT,
-      where: [{ column: 'company_id', op: 'eq', value: args.company_id }],
-      order: [{ column: 'name' }],
-    }),
-  ]);
+    limit,
+  );
 
-  return { transactions, count: transactions.length, bank_accounts: bankAccounts };
+  return { transactions, count: transactions.length, truncated, bank_accounts: bankAccounts };
 }
 
 // ---------------------------------------------------------------------------
@@ -353,7 +406,15 @@ export const SearchProductsInput = z.object({
   query: z.string().min(1).optional().describe('Matches the code, the name or the description.'),
   kind: z.enum(['service', 'goods']).optional(),
   include_inactive: z.boolean().optional().describe('Default false: a retired product is hidden.'),
-  limit: z.number().int().min(1).max(200).optional(),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'At most this many products are read, 100 by default, in the order of their codes, and query is matched among them. truncated is true when more products than that are in the company: a match may be among the ones not read, so ask again with a higher limit or with kind.',
+    ),
 });
 
 export async function searchProducts(
@@ -364,13 +425,17 @@ export async function searchProducts(
   if (args.kind !== undefined) where.push({ column: 'kind', op: 'eq', value: args.kind });
   if (args.include_inactive !== true) where.push({ column: 'active', op: 'eq', value: true });
 
-  const products = await backend.select<Row>({
-    table: 'products',
-    columns: columns.PRODUCT,
-    where,
-    order: [{ column: 'code' }],
-    limit: args.limit ?? 100,
-  });
+  const limit = args.limit ?? 100;
+  const { rows: products, truncated } = cutAt(
+    await backend.select<Row>({
+      table: 'products',
+      columns: columns.PRODUCT,
+      where,
+      order: [{ column: 'code' }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
 
   // The filter on the text is applied here rather than in three `ilike`
   // clauses, because neither backend offers an OR and a second round trip per
@@ -385,7 +450,7 @@ export async function searchProducts(
             .some((value) => value.toLowerCase().includes(needle)),
         );
 
-  return { products: matching };
+  return { products: matching, truncated };
 }
 
 export const ListBankAccountsInput = z.object({
@@ -1072,7 +1137,7 @@ export const ReadAuditLogInput = z.object({
   operation: z.enum(['insert', 'update', 'delete']).optional(),
   from: isoDate.optional().describe('Earliest date, inclusive.'),
   to: isoDate.optional().describe('Latest date, inclusive — the whole of that day.'),
-  limit: z.number().int().min(1).max(200).optional(),
+  limit: listLimit(200, 50),
 });
 
 export async function readAuditLog(
@@ -1092,17 +1157,22 @@ export async function readAuditLog(
     where.push({ column: 'occurred_at', op: 'lt', value: nextDay(args.to) });
   }
 
-  const entries = await backend.select<Row>({
-    table: 'audit_log',
-    columns: columns.AUDIT_LOG,
-    where,
-    order: [{ column: 'occurred_at', ascending: false }, { column: 'sequence', ascending: false }],
-    limit: args.limit ?? 50,
-  });
+  const limit = args.limit ?? 50;
+  const { rows: entries, truncated } = cutAt(
+    await backend.select<Row>({
+      table: 'audit_log',
+      columns: columns.AUDIT_LOG,
+      where,
+      order: [{ column: 'occurred_at', ascending: false }, { column: 'sequence', ascending: false }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
 
   return {
     changes: entries,
     count: entries.length,
+    truncated,
     note: 'Append-only for every client. Nothing writes this trail but the database itself, and no client removes a row from it: rows leave only through a dated purge by the operator, which leaves a line saying so.',
   };
 }

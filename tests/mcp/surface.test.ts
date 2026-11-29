@@ -240,6 +240,25 @@ describe('the tools a client is offered', () => {
     }
   });
 
+  it('say what a list holds that the screens leave out, and when it was cut', async () => {
+    const { tools } = await client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    const limitOf = (name: string): string =>
+      String((byName.get(name)?.inputSchema as { properties: Record<string, { description?: string }> }).properties['limit']?.description);
+
+    // The limit says the same thing on every list tool: what count is, and truncated.
+    for (const name of ['list_accounts', 'search_contacts', 'list_documents', 'list_bank_transactions', 'read_audit_log']) {
+      expect(limitOf(name), name).toContain('truncated is true when more rows match');
+    }
+    expect(limitOf('search_products')).toContain('truncated is true');
+
+    expect(byName.get('list_documents')?.description).toContain('doc_types');
+    expect(byName.get('list_documents')?.description).toContain('draft quotes and orders');
+    expect(byName.get('search_contacts')?.description).toContain('include_merged: false');
+    expect(byName.get('list_bank_transactions')?.description).toContain('include_inactive_accounts: false');
+    expect(byName.get('vat_return')?.description).toContain('read live from the ledger');
+  });
+
   it('say which of them only read, and which cannot be undone', async () => {
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));

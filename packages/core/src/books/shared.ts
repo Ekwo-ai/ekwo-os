@@ -33,6 +33,21 @@ export function onlyVisible<T>(rows: T[], what: string): T {
 }
 
 
+/**
+ * A list read one row past its limit, cut back to the limit.
+ *
+ * A list tool answers at most `limit` rows, and `count` is how many it
+ * returned — which alone cannot tell a company that has fifty documents from
+ * one that has five hundred. The reader asks for `limit + 1` rows and hands
+ * them here: `truncated` is true when that extra row came back, so more rows
+ * match than the answer holds. One row more is the whole cost; nothing is
+ * counted a second time.
+ */
+export function cutAt<T>(rows: T[], limit: number): { rows: T[]; truncated: boolean } {
+  return { rows: rows.length > limit ? rows.slice(0, limit) : rows, truncated: rows.length > limit };
+}
+
+
 /** `{ id: name }` for a set of rows, to put names next to foreign keys. */
 export async function namesOf(
   backend: Backend,

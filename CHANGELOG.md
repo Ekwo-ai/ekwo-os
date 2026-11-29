@@ -453,6 +453,32 @@ somewhere has already run it.
   it reads the same accounts with the opposite sign on a payable. Description
   text only; no tool, input or output changes.
 
+- **A list says when it was cut.** `list_accounts`, `search_contacts`,
+  `list_documents`, `list_bank_transactions`, `search_products`,
+  `read_audit_log`, `contracts_list`, `crm_search`, `crm_timeline` and
+  `einvoicing_list` read at most their `limit` and answered `count`, the
+  number of rows returned, with no sign that more existed. Each now reads one
+  row past its limit and adds `truncated: true` when that row came back, with
+  `cutAt()` of the core as the one way to do it; `count` keeps its meaning,
+  and the `limit` of every one of them says so. On `search_products`, whose
+  text is matched among the products read, `truncated` says the read stopped
+  at the limit. `ekwo doc list`, `ekwo contact list` and the module commands
+  read the same functions and carry the field in `--json`. Fields added
+  only; no default changes.
+
+- **A list filters as the screens do when asked.** `list_documents` takes
+  `doc_types`, several types at once, and says that with no type named a
+  draft list holds the quotes and orders and an unpaid list the credit notes,
+  where the application counts invoices and credit notes for drafts and
+  invoices for what is owed. `search_contacts` returns `merged_into` and takes
+  `include_merged: false` to leave the merged contacts out, as the contact
+  list of the application does; they stay in by default, as they always were.
+  `list_bank_transactions` takes `include_inactive_accounts: false` for the
+  active bank accounts only, as the bank screen does. `vat_return` says its
+  boxes are read live from the ledger and may differ from a declaration of the
+  period already prepared or filed. Optional inputs only; a call without them
+  returns what it returned before. `tests/mcp/lists_say_when_cut.test.ts`.
+
 - **The page of a contact no longer times out on its sure pairs.**
   `matchable_lines(company, contact)` named the party of every open line of
   the company to keep those of one: on a company with two thousand open

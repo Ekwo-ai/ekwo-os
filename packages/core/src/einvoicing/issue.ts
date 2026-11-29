@@ -28,7 +28,7 @@
 import { createHash } from 'node:crypto';
 import { BooksError, type Backend, type Row } from '../books/backend.js';
 import { addDecimals } from '../books/format.js';
-import { companyCurrency, onlyVisible } from '../books/shared.js';
+import { companyCurrency, cutAt, onlyVisible } from '../books/shared.js';
 import { fiscalRegime, generatedNow } from './fiscalisation.js';
 import { einvoiceFormat, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
 import {
@@ -568,14 +568,18 @@ export async function listEinvoiceTransmissions(backend: Backend, args: ListEinv
   const where: { column: string; op: 'eq'; value: string }[] = [{ column: 'company_id', op: 'eq', value: args.company_id }];
   if (args.document_id !== undefined) where.push({ column: 'document_id', op: 'eq', value: args.document_id });
   if (args.state !== undefined) where.push({ column: 'state', op: 'eq', value: args.state });
-  const transmissions = await backend.select<Row>({
-    schema: SCHEMA,
-    table: 'transmissions',
-    columns: TRANSMISSION,
-    where,
-    order: [{ column: 'prepared_at', ascending: false }, { column: 'sequence', ascending: false }],
-    limit: args.limit ?? 100,
-  });
+  const limit = args.limit ?? 100;
+  const { rows: transmissions, truncated } = cutAt(
+    await backend.select<Row>({
+      schema: SCHEMA,
+      table: 'transmissions',
+      columns: TRANSMISSION,
+      where,
+      order: [{ column: 'prepared_at', ascending: false }, { column: 'sequence', ascending: false }],
+      limit: limit + 1,
+    }),
+    limit,
+  );
   const issueIds = [...new Set(transmissions.map((t) => String(t['issue_id'])))];
   const documentIds = [...new Set(transmissions.map((t) => String(t['document_id'])))];
   const [issues, documents] = await Promise.all([
@@ -604,5 +608,6 @@ export async function listEinvoiceTransmissions(backend: Backend, args: ListEinv
       file: issueById.get(t['issue_id']) ?? null,
     })),
     count: transmissions.length,
+    truncated,
   };
 }

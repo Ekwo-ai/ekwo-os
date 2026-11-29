@@ -78,7 +78,7 @@ import {
   contractsSchedule,
   contractsUpsert,
 } from '@ekwo-ai/core';
-import { companyId, isoDate, uuid } from './read.js';
+import { companyId, isoDate, listLimit, uuid } from './read.js';
 import type { ToolEffect } from './effect.js';
 
 /** One module's tools, as the loader sees them. */
@@ -679,7 +679,7 @@ const EINVOICING: ModuleToolset = {
         company_id: companyId,
         document_id: uuid.optional().describe('Only the sendings of this document.'),
         state: z.enum(TRANSMISSION_STATES).optional().describe('Only the sendings in this state.'),
-        limit: z.number().int().min(1).max(500).optional().describe('At most this many. 100 by default.'),
+        limit: listLimit(500, 100),
       }),
       async run(backend, args) {
         return inSchema('einvoicing', () =>
@@ -1172,7 +1172,7 @@ const CRM: ModuleToolset = {
         no_outbound: z.boolean().optional().describe('true: only the contacts nobody may approach; false: only the others.'),
         active_since: timestamp.optional().describe('Something happened on or after this moment.'),
         inactive_since: timestamp.optional().describe('Nothing has happened since this moment, or ever.'),
-        limit: z.number().int().min(1).max(200).optional().describe('At most this many cards. 50 by default.'),
+        limit: listLimit(200, 50),
       }),
       async run(backend, args) {
         return inSchema('crm', () =>
@@ -1290,7 +1290,7 @@ const CRM: ModuleToolset = {
         deal_id: uuid.optional().describe('A deal. crm_board or crm_card gives its id.'),
         since: timestamp.optional(),
         kinds: z.array(activityKind).min(1).optional().describe(`Only these kinds of activity, each one of ${words(CRM_ACTIVITY_KINDS)}.`),
-        limit: z.number().int().min(1).max(200).optional().describe('At most this many. 50 by default.'),
+        limit: listLimit(200, 50),
       }),
       async run(backend, args) {
         return inSchema('crm', () =>
@@ -1576,7 +1576,7 @@ const CONTRACTS: ModuleToolset = {
         direction: contractDirection.optional().describe('sale or purchase.'),
         contact_id: uuid.optional().describe('The party. search_contacts finds it.'),
         query: z.string().optional().describe('A text found in the number, the name or the party\'s name.'),
-        limit: z.number().int().min(1).max(200).optional().describe('At most this many. 50 by default.'),
+        limit: listLimit(200, 50),
         templates: z.boolean().optional().describe('Also list the templates of the company.'),
       }),
       async run(backend, args) {
