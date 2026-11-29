@@ -236,6 +236,13 @@ export const SearchContactsInput = z.object({
       'Default true: a contact merged into another one is returned too, inactive, its merged_into naming the contact that holds its history. false leaves them out, as the contact list of the application does.',
     ),
   limit: listLimit(200, 50),
+  with_balance: z
+    .boolean()
+    .optional()
+    .describe(
+      'true adds to each contact balance — debit minus credit of its posted receivable and payable lines up to balance_at, positive when the contact owes the company, negative when the company owes them, the closing_balance contact_statement gives for that day — and open_items, its lines a matching has not settled yet. Left out, names only, as fast as ever.',
+    ),
+  balance_at: isoDate.optional().describe('The day the balance is read at. Defaults to today; given, it asks for the balance.'),
 });
 
 export const SuggestDuplicateContactsInput = z.object({

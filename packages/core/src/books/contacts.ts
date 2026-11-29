@@ -2,11 +2,12 @@
  * Contacts: the people and the companies the books name.
  */
 
-import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Filter, type Row, type SocleBackend } from './backend.js';
+import { BooksError, backendSupports, readWhole, schemaTooOldFor, type Backend, type Filter, type Row, type SocleBackend } from './backend.js';
 import * as columns from './columns.js';
-import { money, moneyFields } from './format.js';
-import { createdBefore, cutAt, only } from './shared.js';
+import { addDecimals, money, moneyFields } from './format.js';
+import { companyDecimals, createdBefore, cutAt, only } from './shared.js';
 import type { ContactType } from '../types.js';
+import { SCHEMA_FEATURES } from '../schema.js';
 
 export const CONTACT_TYPES = ['customer', 'supplier', 'both', 'employee', 'other'] as const satisfies readonly ContactType[];
 
@@ -64,6 +65,17 @@ export interface SearchContactsArgs {
    */
   include_merged?: boolean | undefined;
   limit?: number | undefined;
+  /**
+   * True adds to each contact returned where its account stands at
+   * `balance_at`: `balance`, debit minus credit of its posted lines on the
+   * receivable and payable accounts — the `closing_balance` of
+   * `contactStatement()` for a period ending that day — and `open_items`, the
+   * lines dated up to that day a matching has not settled today. Left out,
+   * the search reads the contacts and nothing else.
+   */
+  with_balance?: boolean | undefined;
+  /** The day the balance is read at, YYYY-MM-DD; today when left out. Given, it asks for the balance. */
+  balance_at?: string | undefined;
 }
 
 export async function createContact(
@@ -105,7 +117,68 @@ export async function searchContacts(
     }),
     limit,
   );
-  return { contacts, count: contacts.length, truncated };
+  if (args.with_balance !== true && args.balance_at === undefined) return { contacts, count: contacts.length, truncated };
+  return { ...(await withBalances(backend, args.company_id, contacts, args.balance_at)), count: contacts.length, truncated };
+}
+
+/**
+ * The contacts found, each with where its account stands at a date, read
+ * from `subledger()` — the function the subsidiary ledger is — once for the
+ * whole search, never once per contact.
+ *
+ * `subledger()` adds up, per control account and contact, the posted lines
+ * of the receivable and payable accounts dated up to `to`, the lines
+ * `contact_statement()` reads: read for the single day `at`, its
+ * `closing_balance` summed over a contact's accounts is the closing balance
+ * of the contact's statement on a period ending at `at`, and `open_items`
+ * counts the lines still open, as `aged_balance()` does. A contact without a
+ * row has nothing posted and nothing open: zero, at the decimals of the
+ * company's currency, as the statement writes it.
+ *
+ * Below the schema that has `subledger()` (0.26.0), the contacts come back
+ * as they always did, and `balance_note` says why no balance is beside them.
+ */
+async function withBalances(
+  backend: Backend,
+  company: string,
+  contacts: Row[],
+  balanceAt: string | undefined,
+): Promise<{ contacts: Row[]; balance_at: string; balance_note?: string }> {
+  const at = balanceAt ?? new Date().toISOString().slice(0, 10);
+  if (contacts.length === 0) return { contacts, balance_at: at };
+  if (!(await backendSupports(backend, 'subledger'))) {
+    return {
+      contacts,
+      balance_at: at,
+      balance_note: `No balance: it is read from subledger(), which this database has from schema ${SCHEMA_FEATURES.subledger.since} on. contact_statement gives one contact's.`,
+    };
+  }
+  const [ledger, decimals] = await Promise.all([
+    readWhole<Row>(backend, 'subledger', { p_company_id: company, p_from: at, p_to: at, p_account_ids: null }),
+    companyDecimals(backend, company),
+  ]);
+  const wanted = new Set(contacts.map((contact) => String(contact['id'])));
+  const rowsOf = new Map<string, Row[]>();
+  for (const row of ledger.rows) {
+    const id = String(row['contact_id']);
+    if (!wanted.has(id)) continue;
+    rowsOf.set(id, [...(rowsOf.get(id) ?? []), row]);
+  }
+  const zero = decimals === null || decimals === 0 ? '0' : `0.${'0'.repeat(decimals)}`;
+  return {
+    contacts: contacts.map((contact) => {
+      const mine = rowsOf.get(String(contact['id'])) ?? [];
+      // A subsidiary ledger cut by the ceiling of readWhole() cannot say a
+      // contact it did not reach has nothing: no figure rather than a zero.
+      if (mine.length === 0 && ledger.truncated) return { ...contact, balance: null, open_items: null };
+      return {
+        ...contact,
+        balance: addDecimals([zero, ...mine.map((row) => String(money(row['closing_balance']) ?? '0'))]),
+        open_items: mine.reduce((sum, row) => sum + Number(row['open_items'] ?? 0), 0),
+      };
+    }),
+    balance_at: at,
+  };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

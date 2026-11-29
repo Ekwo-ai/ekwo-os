@@ -32,7 +32,7 @@ import { setResult } from '../output.js';
 import { dim, heading, note, pairs, step, table } from '../ui.js';
 
 const ADD_FLAGS = [...CREATE_FLAGS, 'type', 'vat', 'email', 'country', 'territory', 'terms', 'aux', 'address', 'postal-code', 'city', 'account-scheme', 'account', 'bank-scheme', 'bank'] as const;
-const LIST_FLAGS = [...BOOKS_FLAGS, 'query', 'type', 'vat', 'limit'] as const;
+const LIST_FLAGS = [...BOOKS_FLAGS, 'query', 'type', 'vat', 'limit', 'balance', 'at'] as const;
 const MERGE_FLAGS = [...BOOKS_FLAGS] as const;
 const DUPLICATES_FLAGS = [...BOOKS_FLAGS] as const;
 const STATEMENT_FLAGS = [...BOOKS_FLAGS, 'from', 'to'] as const;
@@ -41,7 +41,7 @@ const CERTIFICATE_LIST_FLAGS = [...BOOKS_FLAGS] as const;
 const TERRITORY_FLAGS = [...BOOKS_FLAGS, 'clear'] as const;
 
 const USAGE =
-  'usage: ekwo contact add <name> [--type --vat --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --vat] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --note --ref] | ekwo contact certificate list [<name|id>]';
+  'usage: ekwo contact add <name> [--type --vat --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --vat --balance [--at <date>]] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --note --ref] | ekwo contact certificate list [<name|id>]';
 
 const ADD_FIELDS = [
   'name', 'contact_type', 'vat_number', 'registration_number', 'identifiers', 'email', 'phone', 'country', 'territory_code',
@@ -160,17 +160,34 @@ async function list(args: ParsedArgs, deps: BooksDeps): Promise<number> {
     contact_type: contactType(stringFlag(args, 'type')),
     vat_number: stringFlag(args, 'vat'),
     limit: numberFlag(args, 'limit'),
-  }))) as { contacts: Record<string, unknown>[]; count: number };
+    // The balance is asked for, never read on the way: a list of names stays one read.
+    with_balance: boolFlag(args, 'balance') || undefined,
+    balance_at: stringFlag(args, 'at') ?? (boolFlag(args, 'balance') ? today() : undefined),
+  }))) as { contacts: Record<string, unknown>[]; count: number; balance_at?: string; balance_note?: string };
   setResult(result);
 
-  heading(`Contacts of ${company.name}`);
+  const withBalance = result.balance_at !== undefined && result.balance_note === undefined;
+  heading(withBalance ? `Contacts of ${company.name}, balance at ${result.balance_at}` : `Contacts of ${company.name}`);
   if (result.contacts.length === 0) note(dim('None.'));
   else {
+    const figure = (value: unknown): string => (value === null || value === undefined ? dim('—') : String(value));
     table(
-      [{ title: 'name' }, { title: 'type' }, { title: 'vat' }, { title: 'id' }],
-      result.contacts.map((c) => [String(c['name']), String(c['contact_type']), String(c['vat_number'] ?? ''), dim(String(c['id']))]),
+      [
+        { title: 'name' }, { title: 'type' }, { title: 'vat' },
+        ...(withBalance ? [{ title: 'balance', align: 'right' as const }, { title: 'open', align: 'right' as const }] : []),
+        { title: 'id' },
+      ],
+      result.contacts.map((c) => [
+        String(c['name']), String(c['contact_type']), String(c['vat_number'] ?? ''),
+        ...(withBalance ? [figure(c['balance']), figure(c['open_items'])] : []),
+        dim(String(c['id'])),
+      ]),
     );
+    if (withBalance) {
+      note(dim('Debit minus credit of the receivable and payable accounts: positive when the contact owes the company. ekwo contact statement gives the lines.'));
+    }
   }
+  if (result.balance_note !== undefined) note(dim(result.balance_note));
   return 0;
 }
 

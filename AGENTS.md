@@ -189,6 +189,7 @@ reach and whether you may write; without that box ticked, you read.
 | Where a contact is below its country (a state, a province), which a tax that names a territory is judged on | `ekwo contact add … --territory <code>`, `ekwo contact territory "<name>" <code>` (`--clear` takes it back) | `create_contact` with `territory_code`, `set_contact_territory` |
 | The contacts that are probably one party | `ekwo contact duplicates` | `suggest_duplicate_contacts` |
 | One party created twice, joined | `ekwo contact merge <keep> <absorb>` | `merge_contacts` |
+| A contact and where its account stands, in one read | `ekwo contact list --query <name> --balance [--at <date>]` | `search_contacts` with `with_balance: true` |
 | What a customer owes, line by line | `ekwo contact statement "<name>" --from <date> --to <date>` | `contact_statement` |
 | A certificate a buyer handed over (resale, exemption), which a sale under a tax that applies on one needs | `ekwo contact certificate add "<name>" <reference> --from <date> [--territory <code>]`, `ekwo contact certificate list` | `record_tax_certificate`, `list_tax_certificates` |
 | Accounts and tax codes | the country's set-up page | `list_accounts`, `describe_pack` |

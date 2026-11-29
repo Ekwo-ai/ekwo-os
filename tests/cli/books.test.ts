@@ -386,6 +386,13 @@ describe('the verbs', () => {
     const before = await ekwo(['contact', 'statement', contactId, '--from', '2026-01-01', '--to', '2026-05-31']);
     expect(before.data).toMatchObject({ opening_balance: '0.00', closing_balance: '0.00', count: 0 });
 
+    // contact list --balance gives the same figure for the same day, with the line still open.
+    const listed = await ekwo(['contact', 'list', '--query', 'client', '--balance', '--at', '2026-12-31']);
+    expect(listed.exitCode).toBe(0);
+    expect(listed.data).toMatchObject({ balance_at: '2026-12-31', contacts: [{ id: contactId, balance: statement.closing_balance, open_items: 1 }] });
+    const earlier = await ekwo(['contact', 'list', '--query', 'client', '--at', '2026-05-31']);
+    expect(earlier.data).toMatchObject({ contacts: [{ id: contactId, balance: '0.00', open_items: 0 }] });
+
     const unnamed = await ekwo(['contact', 'statement', 'Client Example']);
     expect(unnamed.exitCode).toBe(EXIT_USAGE);
     expect(unnamed.error?.name).toBe('missing_argument');

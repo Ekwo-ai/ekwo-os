@@ -9,6 +9,25 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **Finding a contact can say where its account stands.** `search_contacts`
+  takes `with_balance: true` and an optional `balance_at`, today by default:
+  each contact returned then carries `balance`, debit minus credit of its
+  posted lines on the receivable and payable accounts up to that day —
+  positive when the contact owes the company, negative when the company owes
+  them, the `closing_balance` `contact_statement` gives for a period ending on
+  that day — and `open_items`, its lines a matching has not settled yet. The
+  figures are read from `subledger()`, once for the whole search over the
+  pages `readWhole()` asks of a server that caps its answers, and kept for the
+  contacts returned only. "Find this customer and what they owe" is one call
+  of the agent instead of two. Left out, the search reads the contacts and
+  nothing else, as before. Below schema 0.26.0, where `subledger()` is not
+  there yet, the contacts come back without a balance and `balance_note` says
+  why — never an error. `ekwo contact list --balance [--at <date>]` prints the
+  same two figures. No migration; `schemaMin` does not move.
+  `tests/mcp/search_contacts_balance.test.ts`.
+
 ## [0.28.0] — 2026-11-29
 
 ### Added

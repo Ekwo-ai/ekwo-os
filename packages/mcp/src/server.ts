@@ -301,7 +301,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Find a contact',
       description:
-        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id. A contact merged into another one is returned too, inactive, with merged_into naming the contact that holds its history — the contact to book against; include_merged: false leaves them out, as the contact list of the application does.',
+        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id. A contact merged into another one is returned too, inactive, with merged_into naming the contact that holds its history — the contact to book against; include_merged: false leaves them out, as the contact list of the application does. with_balance: true also says where each contact\'s account stands (balance, open_items) in the same call; read contact_statement instead when the user wants the lines behind the figure or a period.',
       inputSchema: read.SearchContactsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
