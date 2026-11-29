@@ -233,7 +233,7 @@ export async function countryFilingForms(
   territory?: string,
 ): Promise<FilingForm[]> {
   // The territory of a form is read through `to_jsonb`, so that a schema from
-  // before `20261128070000`, which has no such column, answers every form as
+  // before `20261129064500`, which has no such column, answers every form as
   // the whole country's — which is what each of them was there.
   const found = await db.query<{
     code: string;

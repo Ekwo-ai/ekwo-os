@@ -2230,8 +2230,8 @@ form says which territory inside the pack's country it is filed in:
 
 The seed writes `tax_report_templates.territory_code` only for a form that
 names one, so a pack whose forms are the whole country's loads on a schema from
-before `20261128070000`. A pack that names one declares `schema_min` of
-`20261128070000` or later.
+before `20261129064500`. A pack that names one declares `schema_min` of
+`20261129064500` or later.
 
 ## VAT schemes: `vat_schemes.json`
 

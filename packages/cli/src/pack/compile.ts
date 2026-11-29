@@ -741,7 +741,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
 
   // The territory the form is filed in, the same way again: only on a form
   // that names one, so that every other seed still loads on a schema from
-  // before `20261128070000`.
+  // before `20261129064500`.
   const territory = report.territory;
   const territoryColumns = territory === null ? '' : ', territory_code';
   const territoryValues = territory === null ? '' : `, ${text(territory)}`;

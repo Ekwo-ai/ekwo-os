@@ -86,7 +86,7 @@ somewhere has already run it.
   CDTFA-401-A names `US-CA`, so a company of Oregon or New York is no longer
   handed California's return; New York's ST-100 stays out, because its
   quarters begin on 1 March and the cadences of the core on 1 January.
-  Migration `20261128070000`, additive.
+  Migration `20261129064500`, additive.
 
 - **A declaration says when its tax is paid, where that is another day.** A
   form's `deadline` may carry `payment`, a second rule of the two that produce
