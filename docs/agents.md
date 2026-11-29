@@ -84,7 +84,9 @@ a repeated call return what the first one made. When the money moves,
 | `cancel_document`, `reverse_entry` | `ekwo cancel <doc>`, `ekwo reverse <entry>` |
 
 `vat_return` gives the boxes of a period with their names and amounts, summed
-from what was posted; a draft is in no box. It prepares figures, and filing
+from what was posted; a draft is in no box. Where a declaration of the period
+was already prepared or filed, its `filing` field gives the figures that were
+filed beside what the ledger says now. It prepares figures, and filing
 them is done by the person, on their administration's portal or through an
 operator they appoint ([`filing.md`](filing.md)). The prompt
 `prepare_vat_return` walks through checking the boxes against the ledger.

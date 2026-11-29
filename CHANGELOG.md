@@ -450,6 +450,22 @@ somewhere has already run it.
   be becomes 1.26.0; the chart's certification stays `community`. No
   migration.
 
+- **`vat_return` reads the declaration of its period.** The boxes are still
+  computed live from the ledger; where a declaration of the same company,
+  form and period was prepared or filed (the latest one not superseded),
+  an optional `filing` field gives its `state`, `due_date`, `prepared_at`,
+  `filed_at` and `reference`, `drifted`, and per box what was `filed`, what
+  the `ledger` says now and the `difference`, as `filing_drift()` computes it
+  — the figures the screens of the application show. `filingOf()` of the
+  core is the reader, and `ekwo vat --json` carries the field too. It is
+  absent when the period has no declaration, when the caller may not read
+  one, and when the read fails on an installation without the objects;
+  never an error in place of the live boxes. `tax_filings`,
+  `tax_filing_boxes` and `filing_drift()` are older than the schema floor,
+  so nothing is added to `SCHEMA_FEATURES`. The description of `vat_return`
+  says what to tell the person when the two differ.
+  `tests/mcp/vat_return_filing.test.ts`.
+
 ### Changed
 
 - **The MCP server opens an installation below the schema floor for

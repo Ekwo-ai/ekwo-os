@@ -38,7 +38,11 @@ and not to the date of the entry, where a country says the two differ.
 
 The answer is live: asked twice, it answers twice, and after an entry lands in
 the period it answers with the new figures. That is what you want while you
-prepare; once you file, step 2 keeps the figures you sent.
+prepare; once you file, step 2 keeps the figures you sent. The MCP tool
+`vat_return` and `vatReturn()` of the core answer both: the live boxes, and,
+where a declaration of the period exists, a `filing` field with its state, its
+dates, its reference and, box by box, what was filed, what the ledger says now
+and the difference, as `filing_drift()` computes it.
 
 ### 2. Freeze
 

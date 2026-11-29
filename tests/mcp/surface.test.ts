@@ -257,6 +257,7 @@ describe('the tools a client is offered', () => {
     expect(byName.get('search_contacts')?.description).toContain('include_merged: false');
     expect(byName.get('list_bank_transactions')?.description).toContain('include_inactive_accounts: false');
     expect(byName.get('vat_return')?.description).toContain('read live from the ledger');
+    expect(byName.get('vat_return')?.description).toContain('filing carries it');
   });
 
   it('say which of them only read, and which cannot be undone', async () => {
