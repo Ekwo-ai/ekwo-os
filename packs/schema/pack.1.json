@@ -1661,7 +1661,7 @@
           "description": "The form of this pack whose postings this one adds up, for a form that restates on other lines what another form's boxes received — an annual return over the boxes of the monthly one. Each base or tax box then says which boxes of that form it adds up, in `from`. Left out, the form reads the postings made for it, which is every form but such an annual return."
         },
         "period": {
-          "description": "Cadences this form is filed on. A list, because one set of boxes may be filed monthly, quarterly or annually depending on turnover. Each cadence is a whole number of months anchored on 1 January: a bimonth is January–February, March–April…, a four_month period starts in January, May or September, a half_year in January or July. The single string is what this field was before the list and is still read: `month_or_quarter` means the two cadences it names.",
+          "description": "Cadences this form is filed on. A list, because one set of boxes may be filed monthly, quarterly or annually depending on turnover. Each cadence is a whole number of months anchored on 1 January: a bimonth is January–February, March–April…, a four_month period starts in January, May or September, a half_year in January or July. A company whose periods start in another month — two-month periods that run December–January, a year that runs July to June — records that month in company_filing_periods.anchor_month. The single string is what this field was before the list and is still read: `month_or_quarter` means the two cadences it names.",
           "oneOf": [
             {
               "enum": [

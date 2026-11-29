@@ -83,9 +83,11 @@ form asks whole Namibia dollars and ignores cents; the pack reports cents.
 The due date is the 25th of the month after the end of the tax period
 (s. 24(1)). The tax period is two months, Category A (ending January, March,
 May…) or B (ending February, April, June…), as the Commissioner decides
-(s. 23). The pack's `bimonth` is anchored on January–February, which is
-Category B; Category A is not expressible by the format and a Category A
-taxpayer files by hand on the period of their own.
+(s. 23). The pack's `bimonth` runs January–February, March–April…, which is
+Category B, unless the company says otherwise: a Category A taxpayer records
+the month its periods start in on its cadence of the form,
+`company_filing_periods.anchor_month = 12`, and `upcoming_filings()` lists
+December–January, February–March….
 
 ## What this pack does not say yet, and why
 

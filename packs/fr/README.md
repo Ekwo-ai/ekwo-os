@@ -246,7 +246,7 @@ the year before, gets a plan whose base is unknown (`no_base`).
 | Section IV, the assimilated taxes, and the energy excise frame (X5, Y5, Z5, 54 to 56) | taxes of their own, not VAT |
 | Lines 50 to 52 and the refund frame | a decision of the filer on a credit, entered by hand |
 | The deadline, the second working day after 1 May | the closed vocabulary of deadline rules counts days in the month after the period, and a working-day shift needs a calendar; `upcoming_filings()` lists the CA12 without a date |
-| CA12E, for a financial year that is not the calendar year | a `year` cadence is anchored on 1 January |
+| The instalments of CA12E, for a financial year that is not the calendar year | the year of the return follows the financial year where the company records the month it starts in, `company_filing_periods.anchor_month`; the two instalments are still placed in July and December of the calendar year |
 | The franchise ceilings of lawyers, authors and performers (50 000 € and 35 000 €) | a ceiling per profession is not in the vocabulary of `activity` |
 | The goods and services split of a ceiling | the ledger does not split turnover by activity, so `vat_scheme_ceilings_crossed()` compares each ceiling with the whole turnover and can only over-warn |
 

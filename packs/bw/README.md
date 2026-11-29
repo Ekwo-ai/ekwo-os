@@ -64,9 +64,11 @@ charged VAT, less input tax credits.
 - **The return form's own box numbers.** The approved form (VAT 002.1) cannot be
   downloaded and its e-Services version needs a login, so the boxes are this
   pack's own, named after the components of the s. 55(1) formula.
-- **Category A periods.** They end in January, March, May…; Ekwo's `bimonth` is
-  anchored on January (January–February) and fits Category B only. No default
-  cadence is declared because it depends on the taxpayer.
+- **A default cadence.** None is declared, because it depends on the taxpayer:
+  `ekwo init` asks. A two-month period runs January–February (Category B)
+  unless the company says otherwise; a Category A taxpayer, whose periods end in
+  January, March, May…, records `company_filing_periods.anchor_month = 12` on
+  its cadence of the form.
 - **Medical services.** Private medical services are taxable under the Act, but
   BURS suspended the charging of VAT on them on 30 July 2026 pending
   consultation. The pack has no code for them; ask the accountant how to book

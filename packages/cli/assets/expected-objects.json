@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.28.0",
-  "migration": "20261129064500",
+  "migration": "20261129070000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -1172,6 +1172,10 @@
       {
         "name": "company_filing_periods",
         "columns": [
+          {
+            "name": "anchor_month",
+            "type": "smallint"
+          },
           {
             "name": "company_id",
             "type": "uuid"
@@ -5464,7 +5468,7 @@
       },
       {
         "name": "declaration_period_start",
-        "arguments": "p_period declaration_period, p_day date"
+        "arguments": "p_period declaration_period, p_day date, p_anchor_month smallint"
       },
       {
         "name": "declared_lines",
@@ -10868,7 +10872,7 @@
         },
         {
           "name": "declaration_period_start",
-          "arguments": "p_period declaration_period, p_day date",
+          "arguments": "p_period declaration_period, p_day date, p_anchor_month smallint",
           "anon": [],
           "authenticated": [
             "execute"

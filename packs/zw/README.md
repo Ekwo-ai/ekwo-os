@@ -164,10 +164,12 @@ interest, credit brought forward) and the whole of Part V (by currency, above).
 **Periods.** Section 27 of the Act: Category C files monthly (compulsory above
 US$240,000 of taxable supplies in twelve months, or on request); Categories A
 and B file every two months; Category D is for farmers. The pack declares
-`month` and `bimonth` and no default, so `ekwo init` asks. **Category A cannot
-be expressed**: the format's two-month period runs January–February, March–April
-(Category B), while Category A runs December–January, February–March. A
-Category A operator files on periods the socle does not yet build.
+`month` and `bimonth` and no default, so `ekwo init` asks. A two-month period
+runs January–February, March–April… (Category B) unless the company says
+otherwise; a **Category A** operator, whose periods run December–January,
+February–March…, records the month they start in on its cadence of the form,
+`company_filing_periods.anchor_month = 12`, and `upcoming_filings()` lists its
+periods from December.
 
 **Deadline.** The 10th of the month after the period for the return, the 15th
 for the payment (Statutory Instrument 81 of 2025, ZIMRA Public Notice No. 11 of
@@ -305,7 +307,6 @@ the revenue account 4050 stands for a foreign-currency service.
 - Part V of the VAT 7 (by currency) and the currency of payment rules of s. 38.
 - Fiscalisation (above).
 - The buyer's telephone on the invoice.
-- Category A tax periods.
 - The payment deadline (15th) beside the return deadline (10th).
 - Partial exemption: s. 16(1) apportions input tax by intended use (with the
   90 % de minimis); the pack has fully deductible and fully blocked codes.
