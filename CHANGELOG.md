@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-11-30
+
 ### Added
 
 - **A form names the month its periods start.** `tax_report.json` takes
@@ -44,9 +46,23 @@ somewhere has already run it.
   declares, the closing balance of the statement before it: a transaction the
   answer lacks shows as `balance_mismatch`, reported and never corrected. A
   first statement may ask for the opening its lines imply
-  (`openingBalance: 'implied'`), and says so. Fetching is the caller's: the
-  bricks read an answer, they make no request. No migration; `schemaMin` does
-  not move.
+  (`openingBalance: 'implied'`), and says so. A transaction id listed twice —
+  two pages that overlap — is one movement: the second occurrence is returned
+  with `duplicate_transaction`, status `INFO`, not booked and not counted, so
+  it is imported once. The statement is named and its period set the same
+  whatever order the lines come in, from the earliest to the latest of the
+  booked days and the balance day. Fetching is the caller's: the bricks read
+  an answer, they make no request. No migration; `schemaMin` does not move.
+  `tests/bank_api_statements.test.ts` imports their answers end to end.
+
+### Changed
+
+- **The schema is 0.30.0 (`20261130100000`); the floor of the packages stays
+  at 0.19.0.** The one migration of this release,
+  `20261130073112_a_form_names_the_month_its_periods_start`, is additive — a
+  column, a default and a not-null taken off a column no package reads, and
+  `upcoming_filings()` with the same arguments and the same answer — so the
+  floor does not move.
 
 ## [0.29.0] — 2026-11-30
 
