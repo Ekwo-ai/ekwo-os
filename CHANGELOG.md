@@ -48,6 +48,22 @@ somewhere has already run it.
   bricks read an answer, they make no request. No migration; `schemaMin` does
   not move.
 
+### Fixed
+
+- **A statement follows the one closed before it.** `bank_statement_continuity`
+  took for the previous statement the last one closed by this statement's
+  period start, so a nightly statement whose oldest new line the bank booked
+  before the previous balance day was compared with an older night and shown
+  `is_broken`, though nothing was missing. The previous statement is now the
+  one before it by closing day, then by the bank's number on a same day, then
+  by import, leaving out a statement that lists a line of this one — a
+  fortnight inside the month that restates it. Two statements closing the
+  same day now follow each other. Migration `20261130172932` replaces the
+  view in place, same columns, comment and grants; `import_bank_statement()`
+  reads it unchanged, and a project without it keeps the older choice. The
+  schema floor does not move. `tests/bank_statement_import.test.ts`,
+  `tests/bank_api_statements.test.ts`.
+
 ## [0.29.0] — 2026-11-30
 
 ### Added

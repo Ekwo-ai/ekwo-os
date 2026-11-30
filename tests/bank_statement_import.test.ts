@@ -191,6 +191,12 @@ describe('a fortnight, then the month that contains it, then the month again', (
     // They open on the same day. The previous statement is one that opened
     // before, and there is none: no break is reported.
     expect(month.warnings).toEqual([]);
+    const chain = await one<{ previous_statement_id: string | null; is_broken: boolean }>(
+      db,
+      `select previous_statement_id, is_broken from bank_statement_continuity where statement_id = $1`,
+      [month.statement_id],
+    );
+    expect(chain).toEqual({ previous_statement_id: null, is_broken: false });
   });
 
   it('replayed, creates nothing', async () => {
@@ -447,6 +453,13 @@ describe('what is signalled, and never refused', () => {
     expect(report!.warnings[0]!.message).toContain('closed at 1562.36');
     expect(report!.warnings[0]!.message).toContain('437.64 is unaccounted for');
     expect(report!.warnings[1]).toMatchObject({ missing_statements: 1 });
+    const chain = await one<{ previous_statement_ref: string; balance_gap: string; is_broken: boolean; missing_statements: string }>(
+      db,
+      `select previous_statement_ref, balance_gap::text, is_broken, missing_statements::text
+         from bank_statement_continuity where statement_id = $1`,
+      [report!.statement_id],
+    );
+    expect(chain).toEqual({ previous_statement_ref: 'STMT-2026-003', balance_gap: '437.64', is_broken: true, missing_statements: '1' });
   });
 
   it('is closed by importing the missing month, without anybody touching a row', async () => {
@@ -463,6 +476,55 @@ describe('what is signalled, and never refused', () => {
       { statement_ref: 'STMT-2026-003', previous_statement_ref: null, is_broken: false, missing_statements: null },
       { statement_ref: 'STMT-2026-004', previous_statement_ref: 'STMT-2026-003', is_broken: false, missing_statements: '0' },
       { statement_ref: 'STMT-2026-005', previous_statement_ref: 'STMT-2026-004', is_broken: false, missing_statements: '0' },
+    ]);
+  });
+});
+
+describe('the chain of statements read from files, imported in any order', () => {
+  // January and February share a day: February opens on the day January
+  // closes. Two statements close on 2 March, numbered 3 and 4. They are
+  // imported February, the fourth, January, the third.
+  const january = statement({ id: 'CHAIN-001', sequence: 1, opening: '0.00', closing: '100.00', from: '2026-01-01', to: '2026-01-31', entries: [{ amount: '100.00', date: '2026-01-15', reference: 'CHAIN-L1' }] });
+  const february = statement({ id: 'CHAIN-002', sequence: 2, opening: '100.00', closing: '150.00', from: '2026-01-31', to: '2026-02-28', entries: [{ amount: '50.00', date: '2026-02-10', reference: 'CHAIN-L2' }] });
+  const third = statement({ id: 'CHAIN-003', sequence: 3, opening: '150.00', closing: '160.00', from: '2026-03-02', to: '2026-03-02', entries: [{ amount: '10.00', date: '2026-03-02', reference: 'CHAIN-L3' }] });
+  const fourth = statement({ id: 'CHAIN-004', sequence: 4, opening: '160.00', closing: '185.00', from: '2026-03-02', to: '2026-03-02', entries: [{ amount: '25.00', date: '2026-03-02', reference: 'CHAIN-L4' }] });
+  let company: Fixture;
+
+  const chain = (): Promise<{ statement_ref: string; previous_statement_ref: string | null; balance_gap: string | null; is_broken: boolean; missing_statements: string | null }[]> =>
+    rows(
+      db,
+      `select statement_ref, previous_statement_ref, balance_gap::text, is_broken, missing_statements::text
+         from bank_statement_continuity where company_id = $1 order by statement_date, sequence_number`,
+      [company.companyId],
+    );
+
+  beforeAll(async () => {
+    company = await newCompany(db, { name: 'Chaîne Exemple' });
+    await bankAccount(company.companyId, ACCOUNT);
+  });
+
+  it('signals, at the time, what is not there yet', async () => {
+    const [first] = await importFile(company.companyId, readCamt053(february));
+    expect(first!.warnings).toEqual([]);
+    // The fourth arrives before the third: its predecessor is February, and
+    // one statement is missing — true until the third is imported.
+    const [early] = await importFile(company.companyId, readCamt053(fourth));
+    expect(early!.warnings.map((warning) => warning.code)).toEqual(['balance_chain_broken', 'statement_number_gap']);
+  });
+
+  it('chains every statement on the one closed before it once all are there, with nothing missing', async () => {
+    const [jan] = await importFile(company.companyId, readCamt053(january));
+    expect(jan!.warnings).toEqual([]);
+    const [day] = await importFile(company.companyId, readCamt053(third));
+    expect(day!.warnings).toEqual([]);
+    expect(await chain()).toEqual([
+      // The first statement of the account has none before it.
+      { statement_ref: 'CHAIN-001', previous_statement_ref: null, balance_gap: null, is_broken: false, missing_statements: null },
+      { statement_ref: 'CHAIN-002', previous_statement_ref: 'CHAIN-001', balance_gap: '0.00', is_broken: false, missing_statements: '0' },
+      // Two statements of the same day follow each other by their number,
+      // whatever order they were imported in.
+      { statement_ref: 'CHAIN-003', previous_statement_ref: 'CHAIN-002', balance_gap: '0.00', is_broken: false, missing_statements: '0' },
+      { statement_ref: 'CHAIN-004', previous_statement_ref: 'CHAIN-003', balance_gap: '0.00', is_broken: false, missing_statements: '0' },
     ]);
   });
 });
