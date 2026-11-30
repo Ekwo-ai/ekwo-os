@@ -70,6 +70,8 @@ field names, which is what `import_bank_statement()` takes:
 | [`coda`](coda/) | CODA |
 | [`cfonb120`](cfonb120/) | CFONB 120 |
 | [`csv-statement`](csv-statement/) | CSV, described by a column profile the caller gives: a bank, a payment service, a card |
+| [`ponto-transactions`](ponto-transactions/) | What the Ponto account information API answers for one account: the account and its transactions |
+| [`qonto-transactions`](qonto-transactions/) | What the Qonto API answers for one bank account, read with the company's own key |
 
 **Books kept elsewhere, read.** They return accounts, parties, entries and an
 opening balance under the same names, which is what `import_books()` takes once

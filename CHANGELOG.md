@@ -31,6 +31,22 @@ somewhere has already run it.
   and 16. Columns C and D are not carried: a sale gives its base to one form,
   and the base of a New York sale is on California's return as an interstate
   sale. `schema_min` 20261130073112.
+- **Two readers turn what a bank API answered into a statement.** New MIT
+  bricks, zero dependency, no database:
+  [`@ekwo-ai/ponto-transactions`](packages/formats/ponto-transactions/) reads
+  the account and the transactions the Ponto account information API returns
+  for one account; [`@ekwo-ai/qonto-transactions`](packages/formats/qonto-transactions/)
+  reads one bank account of a Qonto organisation and its transactions, as the
+  company's own key reads them. Each returns the shape every statement reader
+  returns, so the lines enter by `import_bank_statement()` like those of a
+  camt.053 — one way in, the same keys, the same matching. The statement
+  closes at the balance the API gives and opens at the balance the caller
+  declares, the closing balance of the statement before it: a transaction the
+  answer lacks shows as `balance_mismatch`, reported and never corrected. A
+  first statement may ask for the opening its lines imply
+  (`openingBalance: 'implied'`), and says so. Fetching is the caller's: the
+  bricks read an answer, they make no request. No migration; `schemaMin` does
+  not move.
 
 ## [0.29.0] — 2026-11-30
 

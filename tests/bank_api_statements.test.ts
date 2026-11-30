@@ -1,0 +1,158 @@
+import type { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readPontoTransactions, type PontoAccount, type PontoTransaction } from '@ekwo-ai/ponto-transactions';
+import { readQontoTransactions, type QontoTransaction } from '@ekwo-ai/qonto-transactions';
+import { expectError, freshDatabase, one, rows } from './helpers/db.js';
+import { newCompany, type Fixture } from './helpers/factory.js';
+
+/**
+ * What a bank API answered, read by its brick, into `import_bank_statement()`
+ * — the one way a bank line enters, whatever brought it.
+ *
+ * The nights below are what a nightly feed does: the first statement of an
+ * account opens at the balance its lines imply, each later one at the closing
+ * balance of the one before, with only the transactions not imported yet. A
+ * night replayed creates nothing; a night that lacks a transaction is
+ * refused whole. The answers are invented.
+ */
+
+const PONTO_IBAN = 'BE68539007547034';
+const QONTO_IBAN = 'FR7630006000011234567890189';
+
+interface Report {
+  statement_id: string;
+  already_imported: boolean;
+  lines_read: number;
+  lines_imported: number;
+  lines_known: number;
+  lines_not_booked: number;
+}
+
+let db: PGlite;
+let fx: Fixture;
+
+async function bankAccount(identifier: string): Promise<string> {
+  const row = await one<{ id: string }>(
+    db,
+    `insert into bank_accounts (company_id, name, currency_code, iban, journal_id)
+     values ($1, 'Account ' || $2, 'EUR', $2,
+             (select id from journals where company_id = $1 and journal_type = 'bank' order by code limit 1))
+     returning id`,
+    [fx.companyId, identifier],
+  );
+  return row.id;
+}
+
+async function importFile(file: unknown): Promise<Report> {
+  const [report] = await rows<Report>(db, `select * from import_bank_statement($1, $2::jsonb)`, [fx.companyId, JSON.stringify(file)]);
+  return report as Report;
+}
+
+async function lines(): Promise<number> {
+  return (await one<{ n: number }>(db, `select count(*)::int as n from bank_transactions where company_id = $1`, [fx.companyId])).n;
+}
+
+function pontoAccount(balance: number, day: string): PontoAccount {
+  return {
+    id: 'acc-1',
+    attributes: { reference: PONTO_IBAN, referenceType: 'IBAN', currency: 'EUR', currentBalance: balance, currentBalanceReferenceDate: `${day}T04:00:00.000Z` },
+  };
+}
+
+function ponto(id: string, amount: number, day: string): PontoTransaction {
+  return { id, attributes: { amount, currency: 'EUR', executionDate: `${day}T00:00:00.000Z`, counterpartName: `Party ${id}`, remittanceInformation: `Text ${id}` } };
+}
+
+beforeAll(async () => {
+  db = await freshDatabase();
+  fx = await newCompany(db);
+  await bankAccount(PONTO_IBAN);
+  await bankAccount(QONTO_IBAN);
+}, 300_000);
+
+afterAll(async () => {
+  await db?.close();
+});
+
+describe('a nightly feed of one account, night after night', () => {
+  const night1 = [ponto('t-2', -300, '2026-11-28'), ponto('t-1', 1000, '2026-11-27')];
+  let first: Report;
+
+  it('imports the first night, opening at the balance its lines imply', async () => {
+    const file = readPontoTransactions({ account: pontoAccount(1700, '2026-11-29'), transactions: night1 }, { openingBalance: 'implied' });
+    first = await importFile(file);
+    expect(first).toMatchObject({ already_imported: false, lines_read: 2, lines_imported: 2, lines_known: 0 });
+    const stored = await one<{ source_format: string; balance_start: string; balance_end_declared: string; is_consistent: boolean }>(
+      db,
+      `select source_format, balance_start::text, balance_end_declared::text, is_consistent from bank_statements where id = $1`,
+      [first.statement_id],
+    );
+    expect(stored).toEqual({ source_format: 'ponto-transactions', balance_start: '1000.00', balance_end_declared: '1700.00', is_consistent: true });
+    const line = await one<{ reference: string; state: string }>(db, `select reference, state from bank_transactions where reference = 't-1'`);
+    expect(line).toEqual({ reference: 't-1', state: 'pending' });
+  });
+
+  it('replays the same night and creates nothing', async () => {
+    const before = await lines();
+    const file = readPontoTransactions({ account: pontoAccount(1700, '2026-11-29'), transactions: night1 }, { openingBalance: 'implied' });
+    const again = await importFile(file);
+    expect(again).toMatchObject({ statement_id: first.statement_id, already_imported: true, lines_imported: 0, lines_known: 2 });
+    expect(await lines()).toBe(before);
+  });
+
+  it('chains the next night on the closing balance of the one before, with only the new transactions', async () => {
+    const before = await lines();
+    // The answer of the second night still lists the first night's transactions;
+    // those already imported are left out by their id, as the feed does.
+    const answer = [ponto('t-3', -50.5, '2026-11-29'), ...night1];
+    const known = new Set(['t-1', 't-2']);
+    const file = readPontoTransactions(
+      { account: pontoAccount(1649.5, '2026-11-30'), transactions: answer.filter((one) => !known.has(one.id)) },
+      { openingBalance: '1700.00' },
+    );
+    expect(file.statements[0]!.balanced).toBe(true);
+    const second = await importFile(file);
+    expect(second).toMatchObject({ already_imported: false, lines_imported: 1, lines_known: 0 });
+    expect(await lines()).toBe(before + 1);
+    const chain = await one<{ is_broken: boolean }>(db, `select is_broken from bank_statement_continuity where statement_id = $1`, [second.statement_id]);
+    expect(chain.is_broken).toBe(false);
+  });
+
+  it('refuses a night that lacks a transaction, and writes nothing', async () => {
+    const before = await lines();
+    const file = readPontoTransactions(
+      { account: pontoAccount(1749.5, '2026-12-01'), transactions: [ponto('t-5', 40, '2026-11-30')] },
+      { openingBalance: '1649.50' },
+    );
+    expect(file.violations.map((one) => one.code)).toEqual(['balance_mismatch']);
+    const error = await expectError(db, `select * from import_bank_statement($1, $2::jsonb)`, [fx.companyId, JSON.stringify(file)]);
+    expect(error).toContain('unbalanced_statement');
+    expect(await lines()).toBe(before);
+  });
+});
+
+describe('a Qonto account with a pending transaction', () => {
+  it('imports the settled lines and leaves the pending one out of the books', async () => {
+    const qonto = (id: string, amount: number, side: string, settled: string | null): QontoTransaction => ({
+      id,
+      amount,
+      side,
+      currency: 'EUR',
+      status: settled === null ? 'pending' : 'completed',
+      settled_at: settled,
+      emitted_at: settled ?? '2026-11-29T18:00:00.000Z',
+      label: `Party ${id}`,
+    });
+    const file = readQontoTransactions(
+      {
+        account: { iban: QONTO_IBAN, currency: 'EUR', balance: 450 },
+        transactions: [qonto('q-1', 500, 'credit', '2026-11-28T10:00:00.000Z'), qonto('q-2', 50, 'debit', '2026-11-29T10:00:00.000Z'), qonto('q-3', 9, 'debit', null)],
+      },
+      { openingBalance: '0', balanceDate: '2026-11-30' },
+    );
+    const report = await importFile(file);
+    expect(report).toMatchObject({ already_imported: false, lines_imported: 2, lines_not_booked: 1 });
+    const stored = await one<{ source_format: string }>(db, `select source_format from bank_statements where id = $1`, [report.statement_id]);
+    expect(stored.source_format).toBe('qonto-transactions');
+  });
+});

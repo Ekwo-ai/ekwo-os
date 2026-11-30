@@ -43,6 +43,8 @@ const ALLOWED_DEPENDENCIES: Record<string, readonly string[]> = {
   '@ekwo-ai/coda': [],
   '@ekwo-ai/cfonb120': [],
   '@ekwo-ai/csv-statement': [],
+  '@ekwo-ai/ponto-transactions': [],
+  '@ekwo-ai/qonto-transactions': [],
   '@ekwo-ai/trial-balance': [],
   '@ekwo-ai/journal-items': [],
   '@ekwo-ai/journal-report': [],

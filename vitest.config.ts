@@ -55,6 +55,12 @@ export default defineConfig({
       '@ekwo-ai/csv-statement': fileURLToPath(
         new URL('./packages/formats/csv-statement/src/index.ts', import.meta.url),
       ),
+      '@ekwo-ai/ponto-transactions': fileURLToPath(
+        new URL('./packages/formats/ponto-transactions/src/index.ts', import.meta.url),
+      ),
+      '@ekwo-ai/qonto-transactions': fileURLToPath(
+        new URL('./packages/formats/qonto-transactions/src/index.ts', import.meta.url),
+      ),
       '@ekwo-ai/trial-balance': fileURLToPath(
         new URL('./packages/formats/trial-balance/src/index.ts', import.meta.url),
       ),

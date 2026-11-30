@@ -473,7 +473,10 @@ core produces rows, and a library turns rows into a file, or a file into rows.
   as the same `ReceivedInvoice` and the same purchase draft.
 - **Bank statements, read:** [`camt053`](packages/formats/camt053/),
   [`coda`](packages/formats/coda/), [`cfonb120`](packages/formats/cfonb120/),
-  and CSV, described by a column profile: [`csv-statement`](packages/formats/csv-statement/).
+  and CSV, described by a column profile: [`csv-statement`](packages/formats/csv-statement/);
+  and what an API answers for one account, as a statement:
+  [`ponto-transactions`](packages/formats/ponto-transactions/),
+  [`qonto-transactions`](packages/formats/qonto-transactions/).
 - **Company data kept elsewhere, read:** [`trial-balance`](packages/formats/trial-balance/),
   [`journal-items`](packages/formats/journal-items/),
   [`journal-report`](packages/formats/journal-report/),
