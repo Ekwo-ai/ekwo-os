@@ -9,6 +9,29 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **A form names the month its periods start.** `tax_report.json` takes
+  `period_anchor_month` on a form, 2 to 12, where every filer's periods start
+  in another month than January, and the calendar counts every cadence of the
+  form from it. Migration `20261130073112`, additive:
+  `tax_report_templates.period_anchor_month`, default 1, held by a check, and
+  `company_filing_periods.anchor_month` loses its default and may be null —
+  null is the form's month, which every row written without one (`ekwo init`,
+  the mirror of `companies.vat_period`) now means; the rows already there keep
+  the month they hold. `upcoming_filings()` reads the company's month, then
+  the form's, then January. The seed writes the column only for a form that
+  names one, so every other pack still loads on an older schema.
+  `tests/filing_form_anchor.test.ts`.
+- **Pack us 0.15.0: New York's ST-100.** The second form of the pack,
+  `US-NY-ST-100`, filed in `US-NY` on quarters that start on 1 March (Tax
+  Bulletin ST-275, ST-100-I 3/26) and due on the 20th of the month after.
+  The New York City tax (`US-NY-S-8875`, 8⅞ %, code 8081) posts its tax to
+  Column F of its line, which box 14 totals and box 17 carries with boxes 15c
+  and 16. Columns C and D are not carried: a sale gives its base to one form,
+  and the base of a New York sale is on California's return as an interstate
+  sale. `schema_min` 20261130073112.
+
 ## [0.29.0] — 2026-11-30
 
 ### Added

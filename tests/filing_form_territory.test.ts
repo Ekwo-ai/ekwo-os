@@ -36,10 +36,16 @@ const form = territorial.reports.find((r) => r.role === 'periodic' && r.territor
 const country = territorial.manifest.country;
 const home = form.territory!;
 
-/** Another territory of the same country, one a tax of the pack names. */
+/** Another territory of the same country, one a tax of the pack names and no form of the pack is filed in. */
 const elsewhere = territorial.taxes
   .flatMap((t) => [t.applies_supply_territory, t.applies_buyer_territory, t.applies_seller_territory])
-  .find((code): code is string => code !== null && code !== home && code !== country)!;
+  .find(
+    (code): code is string =>
+      code !== null && code !== home && code !== country && !territorial.reports.some((r) => r.territory === code),
+  )!;
+
+/** The territories the pack's own periodic forms are filed in, in the order of the file. */
+const periodicTerritories = territorial.reports.filter((r) => r.role === 'periodic').map((r) => r.territory);
 
 /** A country another pack is keyed on, which no form of this one can be filed in. */
 const foreign = allPacks.find((p) => p.manifest.country !== country)!.manifest.country;
@@ -119,11 +125,17 @@ describe('the territory of a form, in the pack', () => {
   it('lets a pack carry one periodic return for each territory', async () => {
     const two = await copyWith(territorial, withSecond(() => {}));
     const read = await readPack(territorial.slug, two);
-    expect(read.reports.filter((r) => r.role === 'periodic').map((r) => r.territory)).toEqual([home, elsewhere]);
-    // The postings that name no form are for the first periodic one.
-    const named = read.taxes.flatMap((t) => Object.values(t.postings).flat()).filter((p) => p.boxes.length > 0);
+    expect(read.reports.filter((r) => r.role === 'periodic').map((r) => r.territory)).toEqual([...periodicTerritories, elsewhere]);
+    // The postings that name no form are for the first periodic one, and a
+    // second form of another territory takes none of them: every posting is
+    // on the form it was on in the checkout.
+    const boxed = (pack: Pack) =>
+      pack.taxes.flatMap((t) => Object.values(t.postings).flat()).filter((p) => p.boxes.length > 0);
+    const named = boxed(read);
     expect(named.length).toBeGreaterThan(0);
-    for (const posting of named) expect(posting.report).toBe(form.code);
+    expect(named.map((p) => p.report)).toEqual(boxed(territorial).map((p) => p.report));
+    expect(named.map((p) => p.report)).toContain(form.code);
+    expect(named.map((p) => p.report)).not.toContain(`${form.code}-2`);
   });
 
   it('refuses two periodic returns of one territory, and one of the whole country beside one of a territory', async () => {

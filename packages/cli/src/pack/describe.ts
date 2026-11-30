@@ -97,6 +97,8 @@ export interface DescribedDeclaration {
   shortName: string | null;
   /** The territory inside the country the form is filed in; null on a form of the whole country. */
   territory: string | null;
+  /** The month the form's periods start in for every filer, where it is not January; null otherwise. */
+  periodAnchorMonth: number | null;
   /** `periodic` for the return the transactions are for, `annual` for a form filed once a year under a scheme. */
   role: string;
   /** The cadences the form is filed on, from the shortest to the longest. */
@@ -348,6 +350,7 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
       name: report.name,
       shortName: report.short_name,
       territory: report.territory,
+      periodAnchorMonth: report.period_anchor_month,
       role: report.role,
       periods: report.periods,
       periodDefault: report.period_default,

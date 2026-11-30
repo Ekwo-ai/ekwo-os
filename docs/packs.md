@@ -1052,6 +1052,19 @@ no default for it. Six cadences exist, each a whole number of months anchored on
 and `year`. A form lists only the ones a text of its register allows, and a pack that
 names none is refused.
 
+**The month the periods start in**, where it is not January for anybody who
+files the form, is `period_anchor_month`, 2 to 12, and every cadence of the
+form is counted from it. New York's ST-100 says `3`: its quarters run March to
+May, June to August, September to November and December to February, for
+every filer (Tax Bulletin ST-275). Leave it out where the periods start on
+1 January, and where the month is a fact about the company rather than the
+form — Zimbabwe's Category A, a French CA12E on a financial year that is not
+the calendar year — which the company records on its cadence
+(`company_filing_periods.anchor_month`) and which wins over the form's. The
+seed writes `tax_report_templates.period_anchor_month` only for a form that
+names one; a pack that does declares `schema_min` of `20261130073112` or
+later.
+
 **What the form is filed on unless the company has asked for something else**
 is `period_default`, one of the cadences `period` lists. Declare it where the
 law of that country gives one answer **to everybody**, and say which text does

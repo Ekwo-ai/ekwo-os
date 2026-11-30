@@ -79,13 +79,18 @@ interface Box {
 }
 
 /** Every return of the golden periods, exactly as the database prints it. */
-async function returnsOf(db: PGlite, companyId: string, golden: PackGolden): Promise<Record<string, Box[]>> {
+/**
+ * The pack's periodic return is named: a pack that carries one per territory
+ * is several periodic forms to a schema from before `20261129064500`, which
+ * could only tell them apart by being told.
+ */
+async function returnsOf(db: PGlite, companyId: string, golden: PackGolden, form: string | null): Promise<Record<string, Box[]>> {
   const out: Record<string, Box[]> = {};
   for (const period of golden.periods) {
     out[period.code] = await rows<Box>(
       db,
-      `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date) order by sequence, box, kind`,
-      [companyId, period.from, period.to],
+      `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
+      [companyId, period.from, period.to, form],
     );
   }
   return out;
@@ -131,16 +136,17 @@ describe('an installation upgraded with books already in it', () => {
       });
       await replayScenario(db, companyId, golden);
       companies.set(pack.slug, companyId);
-      before.set(pack.slug, await returnsOf(db, companyId, golden));
+      before.set(pack.slug, await returnsOf(db, companyId, golden, pack.reportCode));
 
       // A declaration that has gone before the upgrade: what it froze has to
       // be what the ledger still says after it.
       const first = golden.periods[0];
       if (pack.report !== null && first !== undefined) {
-        const filing = await one<{ id: string }>(db, `select id from prepare_filing($1, $2::date, $3::date)`, [
+        const filing = await one<{ id: string }>(db, `select id from prepare_filing($1, $2::date, $3::date, $4)`, [
           companyId,
           first.from,
           first.to,
+          pack.reportCode,
         ]);
         await db.query(`select file_filing($1, $2)`, [filing.id, `UPGRADE-${pack.slug.toUpperCase()}`]);
         filings.set(pack.slug, {
@@ -178,7 +184,7 @@ describe('an installation upgraded with books already in it', () => {
     '%s returns the same declarations after the upgrade, to the cent',
     async (slug, pack) => {
       const companyId = companies.get(slug) as string;
-      expect(await returnsOf(db, companyId, pack.golden as PackGolden)).toEqual(before.get(slug));
+      expect(await returnsOf(db, companyId, pack.golden as PackGolden, pack.reportCode)).toEqual(before.get(slug));
 
       const filing = filings.get(slug);
       if (filing !== undefined) {

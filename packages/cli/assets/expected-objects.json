@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.28.0",
-  "migration": "20261129070000",
+  "migration": "20261130073112",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -4234,6 +4234,10 @@
           {
             "name": "payment_rule",
             "type": "filing_deadline_rule"
+          },
+          {
+            "name": "period_anchor_month",
+            "type": "smallint"
           },
           {
             "name": "period_default",

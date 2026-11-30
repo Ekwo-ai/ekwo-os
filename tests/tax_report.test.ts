@@ -506,12 +506,16 @@ describe('what `ekwo pack check` refuses in a formula', () => {
       // country's own answer — nine printed in the United Kingdom, a hundred
       // and fifty-six in Luxembourg — and a threshold here would be a country
       // nobody named.
-      const declared = new Set(pack.report!.boxes.map((box) => box.box));
+      // Each box on the form its posting names: a pack that files one form
+      // per territory posts to more than one.
+      const declared = new Set(pack.reports.flatMap((form) => form.boxes.map((box) => `${form.code} ${box.box}`)));
       // Every box of every posting, not just the one it is known by: a
       // posting may print its amount in more than one, and a box named only
       // second is a box the form still has to carry.
       const posted = new Set(
-        pack.taxes.flatMap((tax) => Object.values(tax.postings).flat()).flatMap((posting) => posting.boxes),
+        pack.taxes
+          .flatMap((tax) => Object.values(tax.postings).flat())
+          .flatMap((posting) => posting.boxes.map((box) => `${posting.report ?? pack.report!.code} ${box}`)),
       );
       expect([...posted].filter((box) => !declared.has(box)), pack.slug).toEqual([]);
       expect(posted.size, pack.slug).toBeGreaterThan(0);

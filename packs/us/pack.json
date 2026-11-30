@@ -2,10 +2,10 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "US",
   "name": "United States",
-  "version": "0.14.0",
-  "schema_min": "20261129064500",
+  "version": "0.15.0",
+  "schema_min": "20261130073112",
   "seed_sequence": 15,
-  "released_at": "2026-11-28",
+  "released_at": "2026-11-30",
   "certification": {
     "status": "community",
     "sources": [
@@ -142,7 +142,7 @@
         "title": "Publication 718 (2/25), New York State Sales and Use Tax Rates by Jurisdiction, effective 1 March 2025 — the combined rate and the reporting code of every county and city",
         "publisher": "New York State Department of Taxation and Finance",
         "url": "https://www.tax.ny.gov/pdf/publications/sales/pub718.pdf",
-        "consulted_on": "2026-09-16",
+        "consulted_on": "2026-11-30",
         "kind": "guidance"
       },
       {
@@ -150,7 +150,7 @@
         "title": "Tax Bulletin ST-275 (TB-ST-275), Filing Requirements for Sales and Use Tax Returns — quarterly, part-quarterly and annual filers, and the web filing mandate",
         "publisher": "New York State Department of Taxation and Finance",
         "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/filing_requirements_for_sales_and_use_tax_returns.htm",
-        "consulted_on": "2026-09-16",
+        "consulted_on": "2026-11-30",
         "kind": "guidance"
       },
       {
@@ -166,7 +166,7 @@
         "title": "Instructions for Form ST-100, New York State and Local Quarterly Sales and Use Tax Return, ST-100-I (3/26) — the first quarter tax period of the 2027 sales tax year, 1 March 2026 through 31 May 2026",
         "publisher": "New York State Department of Taxation and Finance",
         "url": "https://www.tax.ny.gov/forms/html-instructions/2027/st/st100i-127.htm",
-        "consulted_on": "2026-11-28",
+        "consulted_on": "2026-11-30",
         "kind": "guidance"
       },
       {

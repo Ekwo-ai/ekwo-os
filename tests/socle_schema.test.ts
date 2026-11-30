@@ -86,6 +86,9 @@ const PAYMENT_DAY = '20261127070000_a_declaration_says_when_its_tax_is_paid.sql'
 /** And the territory a form is filed in, which the seed of a pack whose forms name one writes. */
 const FORM_TERRITORY = '20261129064500_a_form_names_the_territory_it_is_filed_in.sql';
 
+/** And the month a form's periods start in, which the seed of a pack whose forms name one writes. */
+const FORM_ANCHOR = '20261130073112_a_form_names_the_month_its_periods_start.sql';
+
 /**
  * The command line's PostgREST client, signed in as `userId`, against a
  * stand-in for PostgREST that serves a schema by its profile header and
@@ -128,7 +131,7 @@ describe('an installation before the move: the socle in public, ekwo created and
       )
     ).flatMap((sql) => sql.match(/^alter table ekwo\.country_defaults[\s\S]*?;$/gm) ?? []);
     const formColumns = (
-      await Promise.all([PAYMENT_DAY, FORM_TERRITORY].map((file) => readFile(join(migrations, file), 'utf8')))
+      await Promise.all([PAYMENT_DAY, FORM_TERRITORY, FORM_ANCHOR].map((file) => readFile(join(migrations, file), 'utf8')))
     ).flatMap((sql) => sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []);
     const beforeSeeds = [await readFile(join(migrations, WORDS_OF_A_PACK), 'utf8'), ...columns, ...formColumns]
       .join('\n')

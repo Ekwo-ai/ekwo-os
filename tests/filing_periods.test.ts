@@ -175,6 +175,12 @@ describe('the deprecated column is a mirror and never a second answer', () => {
     for (const pack of allPacks) {
       if (pack.report === null) continue;
       const company = await newCompany(db, { country: pack.manifest.country, name: `Code ${pack.slug}` });
+      // A form filed in one territory is the periodic return of a company
+      // established there: one per territory is several to a company that
+      // names none.
+      if (pack.report.territory !== null) {
+        await db.query('update companies set territory_code = $2 where id = $1', [company.companyId, pack.report.territory]);
+      }
       expect(await one<{ code: string | null }>(
         db,
         'select periodic_return_code($1) as code',

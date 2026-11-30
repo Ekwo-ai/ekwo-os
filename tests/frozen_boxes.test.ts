@@ -61,17 +61,22 @@ interface Box {
   amount: string;
 }
 
-async function returnOf(db: PGlite, companyId: string, from: string, to: string): Promise<Box[]> {
+/**
+ * The pack's periodic return is named: a pack that carries one per territory
+ * is several periodic forms to a schema from before `20261129064500`, which
+ * could only tell them apart by being told.
+ */
+async function returnOf(db: PGlite, companyId: string, from: string, to: string, form: string | null = null): Promise<Box[]> {
   return rows<Box>(
     db,
-    `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date) order by sequence, box, kind`,
-    [companyId, from, to],
+    `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
+    [companyId, from, to, form],
   );
 }
 
-async function returnsOf(db: PGlite, companyId: string, golden: PackGolden): Promise<Record<string, Box[]>> {
+async function returnsOf(db: PGlite, companyId: string, golden: PackGolden, form: string | null): Promise<Record<string, Box[]>> {
   const out: Record<string, Box[]> = {};
-  for (const period of golden.periods) out[period.code] = await returnOf(db, companyId, period.from, period.to);
+  for (const period of golden.periods) out[period.code] = await returnOf(db, companyId, period.from, period.to, form);
   return out;
 }
 
@@ -96,7 +101,7 @@ describe('an installation upgraded with books already in it', () => {
       });
       await replayScenario(db, companyId, golden);
       companies.set(pack.slug, companyId);
-      before.set(pack.slug, await returnsOf(db, companyId, golden));
+      before.set(pack.slug, await returnsOf(db, companyId, golden, pack.reportCode));
     }
     touchedBefore = (
       await one<{ h: string }>(db, `select md5(string_agg(id::text || updated_at::text, ',' order by id)) as h from entry_lines`)
@@ -113,7 +118,7 @@ describe('an installation upgraded with books already in it', () => {
   it.each(withGolden.map((pack) => [pack.slug, pack] as const))(
     '%s returns the same declarations after the upgrade, to the cent',
     async (slug, pack) => {
-      expect(await returnsOf(db, companies.get(slug) as string, pack.golden as PackGolden)).toEqual(before.get(slug));
+      expect(await returnsOf(db, companies.get(slug) as string, pack.golden as PackGolden, pack.reportCode)).toEqual(before.get(slug));
     },
   );
 

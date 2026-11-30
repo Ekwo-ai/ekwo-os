@@ -102,7 +102,7 @@ shows and not for its size.
 | `US-CA-S-FOOD` | 0 % | an exemption that turns on what was sold |
 | `US-CA-S-GOV` | 0 % | an exemption that turns on who bought |
 | `US-CA-S-SHIPPED` | 0 % | an exemption that turns on where the goods went |
-| `US-NY-S-8875` | 8.875 % | a second state, whose return this pack does not carry |
+| `US-NY-S-8875` | 8.875 % | a second state, which combines the rate and declares it on its own return |
 | `US-OR-S-0` | 0 % | a state that levies no sales tax at all |
 | `US-CA-P-725` | 7.25 % | the buyer's side: the tax is a cost and never a claim |
 | `US-CA-P-USE-725` | 7.25 % | the buyer assesses the tax themselves, and it is still a cost |
@@ -227,20 +227,28 @@ return of a company established in California, and of nobody else — a company
 of Oregon or of New York is not handed California's form, and a Californian
 company with nexus elsewhere records that state's form beside it.
 
-New York's ST-100 is absent for a reason of its own. A pack carries one
-periodic return per territory, so the form has a place; its quarter does not.
-New York's sales tax quarters run from 1 March — March to May, June to August,
-September to November, December to February, as the instructions ST-100-I
-(3/26) print them for the first quarter of the 2027 sales tax year, 1 March to
-31 May 2026 — and a quarterly return is due 20 days after its quarter ends
-(TB-ST-275). The cadences of the core begin on 1 January, so a form declared
-`quarter` would be given January to March by the calendar, and a due date of
-20 April for a quarter that ends on 31 May. Until a cadence can begin in
-another month — the gap Zimbabwe's two-month periods of Category A have too
-([`docs/international.md`](../../docs/international.md#from-zimbabwe)) — the
-New York tax posts to the ledger and to no box.
+**New York's ST-100 is the second form**, `US-NY-ST-100`, naming `US-NY`.
+Its quarters run from 1 March — March to May, June to August, September to
+November, December to February, as Tax Bulletin ST-275 gives them and the
+instructions ST-100-I (3/26) print the first quarter of the 2027 sales tax year,
+1 March to 31 May 2026 — and the form says so once, with
+`"period_anchor_month": 3`: the calendar lists its quarters from March for
+every filer, and a quarterly return is due 20 days after its quarter ends,
+20 June for the quarter that ends on 31 May (TB-ST-275). It is offered on the
+quarter only: a monthly filer adds ST-809 and an annual filer files ST-101,
+two forms this pack does not carry.
 
-Four things about it are worth knowing before reading the file.
+It carries what the ledger can give it. The New York tax posts its tax to
+Column F of the New York City line (reporting code 8081, 8⅞ %, Publication
+718), which box 14 totals and box 17, taxes due, carries with boxes 15c and 16,
+the special taxes and the credits no posting of this pack writes. Columns C
+and D — the taxable sales and the purchases the tax is a rate of — are not
+carried: a sale gives its base to one form, and the base of a New York sale is
+on California's return, where a Californian seller reports it as an interstate
+sale. A sale reported on two states' returns is a core question, written up
+under "What this pack does not carry".
+
+California's form is described first; four things about it are worth knowing before reading the file.
 
 **Lines 13, 14 and 15 are a rate of line 12, and line 16 is not.** The form
 says: multiply line 12 by 0.06 for the state tax, by 0.0025 for the county tax,
@@ -449,12 +457,12 @@ document that is in both statements and in no return it files.
   other forty-five are not a gap in the pack, they are the next forty-five packs
   — or, more honestly, the thing that says an American localisation is a
   different shape of problem from a European one.
-- **Any other state's return.** New York's ST-100 is named in the register and
-  is not modelled; the New York tax posts to the ledger and to no box. It says
-  which state it belongs to and is refused on a Californian delivery, and a
-  pack can carry a form per state, each naming its territory. What is still
-  missing is a quarter that begins on 1 March, which New York's is (see "The
-  return").
+- **Any other state's return, and half of New York's.** ST-100 is carried for
+  its tax: Column F of the New York City line, and the totals that follow it.
+  Its Columns C and D, and its box 1 of gross sales, would need the base of a
+  New York sale on two forms at once — California's, as an interstate sale,
+  and New York's — where a tax gives its base to one form. The other New York
+  jurisdictions, ST-809 and ST-101 are not carried either.
 - **District rates by address.** One worked combination, and the rest is a feed.
 - **Local sales taxes below the state that are not California districts** —
   Alaska's boroughs, Colorado's home-rule cities, Louisiana's parishes, each

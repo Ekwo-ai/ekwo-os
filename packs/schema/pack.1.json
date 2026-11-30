@@ -1709,6 +1709,12 @@
           "$ref": "#/$defs/territory",
           "description": "The territory inside the country this form is filed in, where it is not the whole country's: a country with no national return and one per state names the state on each (`US-CA`, `US-NY`). A company's periodic return is the one of the territory it is established in, and a form of another territory is one it files where it records a cadence for it. Leave it out on a form of the whole country."
         },
+        "period_anchor_month": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12,
+          "description": "The month one of this form's periods starts in, for every filer, where it is not January: New York State's sales tax quarters run March to May, June to August, September to November and December to February, so its ST-100 says 3. Every cadence of the form is counted from it. Leave it out on a form whose periods start on 1 January, as most do; a company whose own periods start in another month records that on its cadence, not here."
+        },
         "period_default": {
           "enum": [
             "month",

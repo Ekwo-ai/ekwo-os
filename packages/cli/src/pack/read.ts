@@ -966,6 +966,12 @@ export interface PackReport {
    * country with no national one. Null on a form of the whole country.
    */
   territory: string | null;
+  /**
+   * The month one of the form's periods starts in for every filer, 1 to 12,
+   * where it is not January — New York's sales tax quarters run from March.
+   * Null on a form whose periods start on 1 January, as most do.
+   */
+  period_anchor_month: number | null;
   boxes: PackReportBox[];
 }
 
@@ -2798,6 +2804,7 @@ function normaliseReport(raw: Record<string, unknown>): PackReport {
     file_format: (raw['file_format'] as string | undefined) ?? null,
     short_name: (raw['short_name'] as string | undefined) ?? null,
     territory: (raw['territory'] as string | undefined) ?? null,
+    period_anchor_month: (raw['period_anchor_month'] as number | undefined) ?? null,
     boxes,
   };
 }
