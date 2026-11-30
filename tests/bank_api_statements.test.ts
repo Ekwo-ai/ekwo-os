@@ -186,28 +186,66 @@ describe('a transaction listed twice by two pages that overlap', () => {
 describe('a night whose oldest new line is dated before the previous balance day', () => {
   // Night 1 closes on 11-20, night 2 on 11-25. Night 3 brings a line the bank
   // booked late, executed on 11-24, and opens — rightly — at night 2's
-  // closing balance. Its period starts on 11-24, before night 2's balance day.
-  it('is chained by bank_statement_continuity to a statement before the one it follows', async () => {
-    const iban = 'BE14539007547036';
+  // closing balance. Where its period starts decides which statement
+  // bank_statement_continuity takes for the one before.
+  const nights = async (iban: string, from?: (previousDay: string) => string) => {
     await bankAccount(iban);
+    let previousDay: string | undefined;
     const night = async (balance: number, day: string, transactions: PontoTransaction[], opening: string): Promise<string> => {
       const file = readPontoTransactions({ account: pontoAccountOf(iban, balance, day), transactions }, { openingBalance: opening });
       expect(file.violations).toEqual([]);
+      // What the nightly job does for a chained night: the statement covers
+      // the window it read, from the day the statement before closed.
+      const statement = file.statements[0]!;
+      if (from !== undefined && previousDay !== undefined) statement.period = { from: from(previousDay), to: statement.period?.to ?? null };
+      previousDay = day;
       return (await importFile(file)).statement_id;
     };
-    const first = await night(100, '2026-11-20', [ponto('c-1', 100, '2026-11-20')], 'implied');
-    const second = await night(150, '2026-11-25', [ponto('c-2', 50, '2026-11-25')], '100.00');
-    const third = await night(165, '2026-11-26', [ponto('c-4', 5, '2026-11-26'), ponto('c-3', 10, '2026-11-24')], '150.00');
-    const chain = await one<{ previous_statement_id: string; balance_gap: string; is_broken: boolean }>(
+    const first = await night(100, '2026-11-20', [ponto(`${iban}-1`, 100, '2026-11-20')], 'implied');
+    const second = await night(150, '2026-11-25', [ponto(`${iban}-2`, 50, '2026-11-25')], '100.00');
+    return { first, second, night };
+  };
+  const chainOf = (statementId: string) =>
+    one<{ previous_statement_id: string; balance_gap: string; is_broken: boolean; period_start: string }>(
       db,
-      `select previous_statement_id, balance_gap::text, is_broken from bank_statement_continuity where statement_id = $1`,
-      [third],
+      `select c.previous_statement_id, c.balance_gap::text, c.is_broken, s.period_start::text
+         from bank_statement_continuity c join bank_statements s on s.id = c.statement_id
+        where c.statement_id = $1`,
+      [statementId],
     );
-    // What happens today: the predecessor is the statement closed on or before
-    // 11-24 — night 1, not night 2 — and the chain shows as broken by the
-    // amount night 2 brought, though nothing is missing. A false warning,
-    // described in the report; the view is not changed here.
-    expect(chain).toEqual({ previous_statement_id: first, balance_gap: '50.00', is_broken: true });
+
+  it('follows the night before when its period starts on that night\'s balance day', async () => {
+    const iban = 'BE14539007547036';
+    const { second, night } = await nights(iban, (previousDay) => previousDay);
+    const third = await night(165, '2026-11-26', [ponto(`${iban}-4`, 5, '2026-11-26'), ponto(`${iban}-3`, 10, '2026-11-24')], '150.00');
+    expect(await chainOf(third)).toEqual({ previous_statement_id: second, balance_gap: '0.00', is_broken: false, period_start: '2026-11-25' });
+    // The back-dated line is in the books, on the day the bank dated it.
+    const late = await one<{ transaction_date: string }>(
+      db,
+      `select transaction_date::text from bank_transactions where reference = $1`,
+      [`${iban}-3`],
+    );
+    expect(late.transaction_date).toBe('2026-11-24');
+  });
+
+  it('still shows the gap of a night that truly misses a line', async () => {
+    const iban = 'BE84539007547037';
+    const { second, night } = await nights(iban, (previousDay) => previousDay);
+    // The bank holds 175: a line of 10 the feed never got lies between night 2
+    // and these two, and the opening they imply is 160, not 150.
+    const third = await night(175, '2026-11-26', [ponto(`${iban}-4`, 5, '2026-11-26'), ponto(`${iban}-3`, 10, '2026-11-24')], 'implied');
+    expect(await chainOf(third)).toEqual({ previous_statement_id: second, balance_gap: '10.00', is_broken: true, period_start: '2026-11-25' });
+  });
+
+  it('is chained to a statement before the one it follows when its period starts at its oldest line', async () => {
+    const iban = 'BE57539007547038';
+    const { first, second, night } = await nights(iban);
+    const third = await night(165, '2026-11-26', [ponto(`${iban}-4`, 5, '2026-11-26'), ponto(`${iban}-3`, 10, '2026-11-24')], '150.00');
+    // The view takes the statement closed on or before the period start,
+    // 11-24 — night 1, not night 2 — and shows the chain broken by the amount
+    // night 2 brought, though nothing is missing. The nightly job therefore
+    // starts a chained night's period on the previous balance day.
+    expect(await chainOf(third)).toEqual({ previous_statement_id: first, balance_gap: '50.00', is_broken: true, period_start: '2026-11-24' });
     expect(second).not.toBe(first);
   });
 });
