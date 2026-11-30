@@ -48,9 +48,15 @@ An API gives a balance **now**, not a statement with two ends. So:
   it: the opening is the balance less the settled lines, `openingImplied` says
   so, and `balanced` stays `null`.
 
-A line's booking day is the day of `settled_at`, as written. The statement's
-`id` is the day of the balance and the id of the newest settled transaction:
-the same answer always makes the same one.
+A line's booking day is the day of `settled_at`, as written. Settled lines
+are ordered by the instant they settled, and the same instant by id. The
+statement's `id` is the day of the balance and the id of the newest settled
+transaction: the same transactions, in any order, always make the same one.
+
+The statement's `period` runs from the earliest to the latest of the settled
+days and the balance day, so it never ends before it starts. A line settled
+after `balanceDate` widens it to that line's day; the closing balance keeps
+its own day.
 
 ## Options
 
@@ -74,7 +80,7 @@ not a list), `too_large`, `invalid_option`.
 | `invalid_amount`, `invalid_date` | the line comes back with `null` there |
 | `unknown_side` | a `side` that is neither `credit` nor `debit`: the amount has no sign, and comes back `null` |
 | `other_currency` | a transaction in another currency than its account: kept, and an importer refuses it |
-| `duplicate_transaction` | the same id twice — two pages that overlap: both kept |
+| `duplicate_transaction` | the same id twice — two pages that overlap: the second is returned with status `INFO`, not booked and not counted in the balance, so it is imported once |
 
 ## What it does not do
 
@@ -84,6 +90,9 @@ not a list), `too_large`, `invalid_option`.
 - **It converts nothing**: the amount of an operation in another currency is
   kept beside the line (`instructedAmount`), never used for the balance.
 - **It moves no date to another time zone**: `settled_at` is read as written.
+  Qonto writes it in UTC, so the booking day is the UTC day — open point for
+  the caller: a transaction settled on 31 December at 23:30 UTC is booked on
+  31 December, though it is already 1 January in Paris.
 
 ## Not verified
 

@@ -136,10 +136,11 @@ describe('what does not add up is reported, never corrected', () => {
     expect(statement.balanced).toBeNull();
   });
 
-  it('reports a transaction listed twice, and keeps both', () => {
+  it('reports a transaction listed twice, returns both, and books it once', () => {
     const read = readPontoTransactions({ account, transactions: [...transactions, transactions[0]!] }, { openingBalance: '700.00' });
     expect(read.statements[0]!.lines).toHaveLength(4);
-    expect(read.violations.map((one) => one.code)).toEqual(['duplicate_transaction', 'balance_mismatch']);
+    expect(read.statements[0]!.balanced).toBe(true);
+    expect(read.violations.map((one) => one.code)).toEqual(['duplicate_transaction']);
   });
 
   it('returns an unreadable amount as null and checks nothing', () => {
@@ -160,6 +161,39 @@ describe('what does not add up is reported, never corrected', () => {
       ['invalid_date', 'd'],
       ['invalid_date', 'd'],
     ]);
+  });
+});
+
+describe('what a second look found', () => {
+  const at = (balance: number, day: string): PontoAccount => ({
+    ...account,
+    attributes: { ...account.attributes, currentBalance: balance, currentBalanceReferenceDate: `${day}T04:00:00.000Z` },
+  });
+
+  it('returns a transaction listed twice once booked, the second time not booked nor counted', () => {
+    const once = tx('t1', 100, '2026-11-29T00:00:00.000Z');
+    const read = readPontoTransactions({ account: at(100, '2026-11-30'), transactions: [once, once] }, { openingBalance: 'implied' });
+    const statement = read.statements[0]!;
+    expect(statement.lines.map((line) => [line.bankReference, line.booked, line.status])).toEqual([
+      ['t1', true, 'BOOK'],
+      ['t1', false, 'INFO'],
+    ]);
+    expect(statement.openingBalance?.amount).toBe('0.00');
+    expect(read.violations.map((one) => [one.code, one.line])).toEqual([['duplicate_transaction', 2]]);
+  });
+
+  it('names the statement the same whatever the order of the transactions of one day', () => {
+    const one = tx('t1', 10, '2026-11-29T00:00:00.000Z');
+    const two = tx('t2', 20, '2026-11-29T00:00:00.000Z');
+    const id = (list: PontoTransaction[]): string => readPontoTransactions({ account: at(30, '2026-11-30'), transactions: list }).statements[0]!.id;
+    expect(id([two, one])).toBe(id([one, two]));
+  });
+
+  it('never ends a period before it starts, when a line is executed after the balance day', () => {
+    const read = readPontoTransactions({ account: at(5, '2026-11-28'), transactions: [tx('late', 5, '2026-11-30T00:00:00.000Z')] });
+    const statement = read.statements[0]!;
+    expect(statement.period).toEqual({ from: '2026-11-28', to: '2026-11-30' });
+    expect(statement.closingBalance?.date).toBe('2026-11-28');
   });
 });
 

@@ -154,7 +154,7 @@ export interface StatementLine {
   entry: number;
   detail: number | null;
   detailCount: number | null;
-  /** `BOOK` for a settled transaction, `PDNG` for one pending, `RJCT` for one declined: only the first is booked. */
+  /** `BOOK` for a settled transaction, `PDNG` for one pending, `RJCT` for one declined: only the first is booked. `INFO` for a transaction listed again, which is not booked either. */
   status: string;
   booked: boolean;
   reversal: boolean;
@@ -197,6 +197,7 @@ export interface Statement {
   legalSequenceNumber: string | null;
   createdAt: string | null;
   /** From the oldest line to the day of the balance. */
+  /** From the earliest to the latest of the booked days and the balance day: it never ends before it starts. */
   period: { from: string | null; to: string | null } | null;
   page: { number: string; last: boolean } | null;
   account: StatementAccount;
@@ -236,7 +237,7 @@ export type ViolationCode =
   | 'unknown_side'
   /** A transaction in another currency than its account. Kept, and said: the importer refuses it. */
   | 'other_currency'
-  /** The same transaction id twice: two pages that overlap. Both are kept, and said. */
+  /** The same transaction id twice: two pages that overlap. The second is returned with status `INFO`, not booked and not counted in the balance. */
   | 'duplicate_transaction';
 
 export interface StatementFile {

@@ -151,6 +151,51 @@ describe('what does not add up is reported, never corrected', () => {
   });
 });
 
+describe('what a second look found', () => {
+  const holding = (balance: number): QontoBankAccount => ({ ...account, balance });
+
+  it('returns a transaction listed twice once booked, the second time not booked nor counted', () => {
+    const once = tx('t1', 100, 'credit', '2026-11-29T10:00:00.000Z');
+    const read = readQontoTransactions({ account: holding(100), transactions: [once, once] }, { openingBalance: 'implied' });
+    const statement = read.statements[0]!;
+    expect(statement.lines.map((line) => [line.bankReference, line.booked, line.status])).toEqual([
+      ['t1', true, 'BOOK'],
+      ['t1', false, 'INFO'],
+    ]);
+    expect(statement.openingBalance?.amount).toBe('0.00');
+    expect(read.violations.map((one) => [one.code, one.line])).toEqual([['duplicate_transaction', 2]]);
+  });
+
+  it('orders settled lines by the instant, not by how it is written, and the same instant by id', () => {
+    const order = (list: QontoTransaction[]): (string | null)[] =>
+      readQontoTransactions({ account: holding(4), transactions: list }).statements[0]!.lines.map((line) => line.bankReference);
+    const later = tx('a', 1, 'credit', '2026-11-29T10:00:00.500Z');
+    const earlier = tx('b', 1, 'credit', '2026-11-29T10:00:00Z');
+    const y = tx('y', 1, 'credit', '2026-11-29T11:00:00Z');
+    const z = tx('z', 1, 'credit', '2026-11-29T11:00:00.000Z');
+    expect(order([later, earlier, z, y])).toEqual(['b', 'a', 'y', 'z']);
+    expect(order([y, z, earlier, later])).toEqual(['b', 'a', 'y', 'z']);
+    const id = (list: QontoTransaction[]): string => readQontoTransactions({ account: holding(2), transactions: list }).statements[0]!.id;
+    expect(id([z, y])).toBe(id([y, z]));
+  });
+
+  it('reads a status only from its own list, never from what every object inherits', () => {
+    const odd = tx('o', 1, 'credit', '2026-11-29T10:00:00Z', { status: 'constructor' });
+    const line = readQontoTransactions({ account: holding(0), transactions: [odd] }).statements[0]!.lines[0]!;
+    expect([line.status, line.booked]).toEqual(['PDNG', false]);
+  });
+
+  it('never ends a period before it starts, when a line settled after the balance day', () => {
+    const read = readQontoTransactions(
+      { account: holding(5), transactions: [tx('late', 5, 'credit', '2026-11-30T10:00:00Z')] },
+      { balanceDate: '2026-11-28' },
+    );
+    const statement = read.statements[0]!;
+    expect(statement.period).toEqual({ from: '2026-11-28', to: '2026-11-30' });
+    expect(statement.closingBalance?.date).toBe('2026-11-28');
+  });
+});
+
 describe('what is not an answer is refused', () => {
   const refused = (run: () => unknown, code: string): void => {
     expect(run).toThrow(StatementFileError);

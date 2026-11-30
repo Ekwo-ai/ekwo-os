@@ -133,23 +133,34 @@ export function readQontoTransactions(response: QontoResponse, options: ReadOpti
     violations.push({ code, message, statement: 1, ...where });
   };
 
-  // 1. Every transaction, settled ones oldest first by the moment they
-  //    settled, then the others in the order the API gave them.
+  // 1. Every transaction, settled ones oldest first by the instant they
+  //    settled — the same instant by id — then the others in the order the
+  //    API gave them.
   interface Read {
     at: number;
     id: string | null;
-    settledAt: string | null;
+    settledAt: number | null;
     tx: QontoTransaction;
   }
+  const instantOf = (value: unknown): number | null => {
+    if (typeof dayOf(value) !== 'string') return null;
+    const instant = Date.parse(value as string);
+    return Number.isNaN(instant) ? null : instant;
+  };
   const read: Read[] = list.map((item, at) => {
     const tx = (isObject(item) ? item : {}) as QontoTransaction;
-    return { at, id: text(tx.id), settledAt: tx.status === 'completed' ? text(tx.settled_at) : null, tx };
+    return { at, id: text(tx.id), settledAt: tx.status === 'completed' ? instantOf(tx.settled_at) : null, tx };
   });
   read.sort((a, b) => {
     if (a.settledAt !== b.settledAt) {
       if (a.settledAt === null) return 1;
       if (b.settledAt === null) return -1;
-      return a.settledAt < b.settledAt ? -1 : 1;
+      return a.settledAt - b.settledAt;
+    }
+    if (a.settledAt !== null && a.id !== b.id) {
+      if (a.id === null) return 1;
+      if (b.id === null) return -1;
+      return a.id < b.id ? -1 : 1;
     }
     return a.at - b.at;
   });
@@ -163,11 +174,13 @@ export function readQontoTransactions(response: QontoResponse, options: ReadOpti
     const index = lines.length + 1;
     const name = item.id ?? `#${index}`;
     const where = { line: index, ...(item.id === null ? {} : { transaction: item.id }) };
-    if (item.id !== null) {
-      if (seen.has(item.id)) report('duplicate_transaction', `transaction ${item.id} is listed twice: two pages that overlap; both are kept`, where);
-      seen.add(item.id);
-    }
-    const status = STATUSES[String(tx.status)] ?? 'PDNG';
+    // The same id is the same movement: listed again, it is returned and
+    // said, and neither booked nor counted a second time.
+    const repeated = item.id !== null && seen.has(item.id);
+    if (repeated) report('duplicate_transaction', `transaction ${item.id} is listed twice: two pages that overlap; the second is returned, not booked`, where);
+    if (item.id !== null) seen.add(item.id);
+    const said = String(tx.status);
+    const status = repeated ? 'INFO' : Object.hasOwn(STATUSES, said) ? (STATUSES[said] as string) : 'PDNG';
     const booked = status === 'BOOK';
 
     const magnitude = parseAmount(tx.amount);
@@ -236,9 +249,14 @@ export function readQontoTransactions(response: QontoResponse, options: ReadOpti
 
   // 2. The balances: the closing one the account gives; the opening one the
   //    caller declares, checked, or works out on its request, said.
+  //    The period runs from the earliest to the latest of the settled days and
+  //    the balance day: a line settled after the balance day widens it, and
+  //    the closing balance keeps its own day.
   const days = lines.filter((line) => line.booked).map((line) => line.bookingDate).filter((day): day is string => day !== null);
-  const to = givenDay ?? days[days.length - 1] ?? null;
-  const from = days[0] ?? to;
+  const closedOn = givenDay ?? days[days.length - 1] ?? null;
+  const span = [...days, ...(closedOn === null ? [] : [closedOn])].sort();
+  const from = span[0] ?? null;
+  const to = span[span.length - 1] ?? null;
   let opening: bigint | null = null;
   let balanced: boolean | null = null;
   if (declared === 'implied') {
@@ -256,13 +274,13 @@ export function readQontoTransactions(response: QontoResponse, options: ReadOpti
     }
   }
   const balanceOf = (type: 'OPBD' | 'CLBD', amount: bigint | null): StatementBalance | null =>
-    amount === null ? null : { type, amount: formatAmount(amount), currency, date: type === 'CLBD' ? to : null };
+    amount === null ? null : { type, amount: formatAmount(amount), currency, date: type === 'CLBD' ? closedOn : null };
   const openingBalance = balanceOf('OPBD', opening);
   const closingBalance = balanceOf('CLBD', closing as bigint);
   const newest = [...lines].reverse().find((line) => line.booked && line.bankReference !== null)?.bankReference ?? '-';
 
   const statement: Statement = {
-    id: `${to ?? '…'}/${newest}`,
+    id: `${closedOn ?? '…'}/${newest}`,
     electronicSequenceNumber: null,
     legalSequenceNumber: null,
     createdAt: null,

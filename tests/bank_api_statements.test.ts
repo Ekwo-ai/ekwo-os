@@ -156,3 +156,29 @@ describe('a Qonto account with a pending transaction', () => {
     expect(stored.source_format).toBe('qonto-transactions');
   });
 });
+
+function pontoAccountOf(reference: string, balance: number, day: string): PontoAccount {
+  const base = pontoAccount(balance, day);
+  return { ...base, attributes: { ...base.attributes, reference } };
+}
+
+describe('a transaction listed twice by two pages that overlap', () => {
+  it('is imported once, and the statement opens where its lines imply', async () => {
+    const iban = 'BE41539007547035';
+    const accountId = await bankAccount(iban);
+    const once = ponto('dup-1', 100, '2026-11-29');
+    const file = readPontoTransactions({ account: pontoAccountOf(iban, 100, '2026-11-30'), transactions: [once, once] }, { openingBalance: 'implied' });
+    expect(file.violations.map((one) => one.code)).toEqual(['duplicate_transaction']);
+    const report = await importFile(file);
+    expect(report).toMatchObject({ already_imported: false, lines_read: 1, lines_imported: 1, lines_not_booked: 1 });
+    const stored = await one<{ balance_start: string; n: number }>(
+      db,
+      `select s.balance_start::text, (select count(*)::int from bank_transactions t where t.bank_account_id = $1) as n
+         from bank_statements s where s.id = $2`,
+      [accountId, report.statement_id],
+    );
+    expect(stored).toEqual({ balance_start: '0.00', n: 1 });
+    const again = await importFile(file);
+    expect(again).toMatchObject({ statement_id: report.statement_id, already_imported: true, lines_imported: 0 });
+  });
+});

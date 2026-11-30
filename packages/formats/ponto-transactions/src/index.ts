@@ -164,15 +164,16 @@ export function readPontoTransactions(response: PontoResponse, options: ReadOpti
     const where = { line: index, ...(item.id === null ? {} : { transaction: item.id }) };
     const resource = item.resource;
     const tx = (isObject(resource) && isObject(resource.attributes) ? resource.attributes : {}) as PontoTransaction['attributes'];
-    if (item.id !== null) {
-      if (seen.has(item.id)) report('duplicate_transaction', `transaction ${item.id} is listed twice: two pages that overlap; both are kept`, where);
-      seen.add(item.id);
-    }
+    // The same id is the same movement: listed again, it is returned and
+    // said, and neither booked nor counted a second time.
+    const repeated = item.id !== null && seen.has(item.id);
+    if (repeated) report('duplicate_transaction', `transaction ${item.id} is listed twice: two pages that overlap; the second is returned, not booked`, where);
+    if (item.id !== null) seen.add(item.id);
     const amount = parseAmount(tx.amount);
     if (amount === null) {
-      unreadable = true;
+      if (!repeated) unreadable = true;
       report('invalid_amount', `transaction ${item.id ?? `#${index}`}: the amount ${JSON.stringify(tx.amount)} is not an amount`, where);
-    } else total += amount;
+    } else if (!repeated) total += amount;
     if (item.bookingDate === null) {
       report('invalid_date', `transaction ${item.id ?? `#${index}`}: the executionDate ${JSON.stringify(tx.executionDate)} is not a day`, where);
     }
@@ -195,8 +196,8 @@ export function readPontoTransactions(response: PontoResponse, options: ReadOpti
       entry: index,
       detail: null,
       detailCount: null,
-      status: 'BOOK',
-      booked: true,
+      status: repeated ? 'INFO' : 'BOOK',
+      booked: !repeated,
       reversal: false,
       bookingDate: item.bookingDate,
       valueDate: valueDate ?? null,
@@ -226,9 +227,14 @@ export function readPontoTransactions(response: PontoResponse, options: ReadOpti
 
   // 2. The balances: the closing one the account gives; the opening one the
   //    caller declares, checked, or works out on its request, said.
-  const days = lines.map((line) => line.bookingDate).filter((day): day is string => day !== null);
-  const from = days[0] ?? balanceDate ?? null;
-  const to = balanceDate ?? days[days.length - 1] ?? null;
+  //    The period runs from the earliest to the latest of the booked days and
+  //    the balance day: a line executed after the balance day widens it, and
+  //    the closing balance keeps its own day.
+  const booked = lines.filter((line) => line.booked);
+  const days = [...booked.map((line) => line.bookingDate), balanceDate ?? null].filter((day): day is string => day !== null).sort();
+  const from = days[0] ?? null;
+  const to = days[days.length - 1] ?? null;
+  const closedOn = balanceDate ?? to;
   let opening: bigint | null = null;
   let balanced: boolean | null = null;
   if (declared === 'implied') {
@@ -246,13 +252,24 @@ export function readPontoTransactions(response: PontoResponse, options: ReadOpti
     }
   }
   const balanceOf = (type: 'OPBD' | 'CLBD', amount: bigint | null): StatementBalance | null =>
-    amount === null ? null : { type, amount: formatAmount(amount), currency, date: type === 'CLBD' ? to : null };
+    amount === null ? null : { type, amount: formatAmount(amount), currency, date: type === 'CLBD' ? closedOn : null };
   const openingBalance = balanceOf('OPBD', opening);
   const closingBalance = balanceOf('CLBD', closing as bigint);
-  const newest = [...lines].reverse().find((line) => line.bankReference !== null)?.bankReference ?? '-';
+  // The newest booked transaction: the latest day, and on that day the
+  // greatest id — the same set of transactions in any order names it alike.
+  let newest = '-';
+  let newestDay = '';
+  for (const line of booked) {
+    if (line.bankReference === null) continue;
+    const day = line.bookingDate ?? '';
+    if (newest === '-' || day > newestDay || (day === newestDay && line.bankReference > newest)) {
+      newest = line.bankReference;
+      newestDay = day;
+    }
+  }
 
   const statement: Statement = {
-    id: `${to ?? '…'}/${newest}`,
+    id: `${closedOn ?? '…'}/${newest}`,
     electronicSequenceNumber: null,
     legalSequenceNumber: null,
     createdAt: null,

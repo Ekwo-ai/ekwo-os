@@ -51,8 +51,14 @@ An API gives a balance **now**, not a statement with two ends. So:
   nothing about them.
 
 The statement's `id` is the day of the balance and the id of the newest
-transaction, `2026-11-30/t-3`: the same answer always makes the same one, so an
-importer that keys statements recognises a replay.
+booked transaction — the latest day, and on that day the greatest id —
+`2026-11-30/t-3`: the same transactions, in any order, always make the same
+one, so an importer that keys statements recognises a replay.
+
+The statement's `period` runs from the earliest to the latest of the booked
+days and the balance day, so it never ends before it starts. A line executed
+after the balance day widens it to that line's day; the closing balance keeps
+its own day.
 
 ## Options
 
@@ -75,7 +81,7 @@ are not a list), `too_large`, `invalid_option`.
 | `balance_mismatch` | the declared opening plus the lines is not the current balance |
 | `invalid_amount`, `invalid_date` | the line comes back with `null` there; an amount with an exponent is refused rather than read |
 | `other_currency` | a transaction in another currency than its account: kept, and an importer refuses it |
-| `duplicate_transaction` | the same id twice — two pages that overlap: both kept |
+| `duplicate_transaction` | the same id twice — two pages that overlap: the second is returned with status `INFO`, not booked and not counted in the balance, so it is imported once |
 
 ## What it does not do
 
