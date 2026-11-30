@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-11-30
+
 ### Added
 
 - **Finding a contact can say where its account stands.** `search_contacts`
@@ -27,6 +29,12 @@ somewhere has already run it.
   why — never an error. `ekwo contact list --balance [--at <date>]` prints the
   same two figures. No migration; `schemaMin` does not move.
   `tests/mcp/search_contacts_balance.test.ts`.
+
+### Changed
+
+- **The schema is 0.28.0 (`20261120100100`); the floor of the packages stays
+  at 0.19.0.** This release adds no migration: the schema version does not
+  move, and an installation at 0.28.0 has nothing to run.
 
 ## [0.28.0] — 2026-11-29
 
