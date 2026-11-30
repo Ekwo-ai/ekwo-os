@@ -182,3 +182,32 @@ describe('a transaction listed twice by two pages that overlap', () => {
     expect(again).toMatchObject({ statement_id: report.statement_id, already_imported: true, lines_imported: 0 });
   });
 });
+
+describe('a night whose oldest new line is dated before the previous balance day', () => {
+  // Night 1 closes on 11-20, night 2 on 11-25. Night 3 brings a line the bank
+  // booked late, executed on 11-24, and opens — rightly — at night 2's
+  // closing balance. Its period starts on 11-24, before night 2's balance day.
+  it('is chained by bank_statement_continuity to a statement before the one it follows', async () => {
+    const iban = 'BE14539007547036';
+    await bankAccount(iban);
+    const night = async (balance: number, day: string, transactions: PontoTransaction[], opening: string): Promise<string> => {
+      const file = readPontoTransactions({ account: pontoAccountOf(iban, balance, day), transactions }, { openingBalance: opening });
+      expect(file.violations).toEqual([]);
+      return (await importFile(file)).statement_id;
+    };
+    const first = await night(100, '2026-11-20', [ponto('c-1', 100, '2026-11-20')], 'implied');
+    const second = await night(150, '2026-11-25', [ponto('c-2', 50, '2026-11-25')], '100.00');
+    const third = await night(165, '2026-11-26', [ponto('c-4', 5, '2026-11-26'), ponto('c-3', 10, '2026-11-24')], '150.00');
+    const chain = await one<{ previous_statement_id: string; balance_gap: string; is_broken: boolean }>(
+      db,
+      `select previous_statement_id, balance_gap::text, is_broken from bank_statement_continuity where statement_id = $1`,
+      [third],
+    );
+    // What happens today: the predecessor is the statement closed on or before
+    // 11-24 — night 1, not night 2 — and the chain shows as broken by the
+    // amount night 2 brought, though nothing is missing. A false warning,
+    // described in the report; the view is not changed here.
+    expect(chain).toEqual({ previous_statement_id: first, balance_gap: '50.00', is_broken: true });
+    expect(second).not.toBe(first);
+  });
+});
