@@ -87,10 +87,21 @@ not a list), `too_large`, `invalid_option`.
 
 ## Not verified
 
-The answers in the tests are invented, shaped on Qonto's documentation. That
-`balance` counts the settled transactions and nothing else, that a settled
-transaction keeps its `settled_at`, and which counterparty fields a transfer
-carries (`transfer`, `income`) are known only once real answers are read.
+The answers in the tests are invented, shaped on Qonto's documentation.
+
+**Read in Qonto's sandbox** (30/11/2026, one account, three settled incoming
+transfers, fetched over two pages): the reader returns three booked lines and
+no violation; an opening balance of `0.00` plus the lines is the account's
+`balance`, and a wrong opening comes back as `balance_mismatch`; every settled
+transaction carries `settled_at`; `GET /v2/transactions` answers the same
+transactions by `iban` and by `bank_account_id`; an incoming transfer carries
+its counterparty under `income`.
+
+**Still not verified**: that `balance` leaves out a transaction that is not
+settled yet — the sandbox account had none, so the sum is the same either way
+(the account also carries an `authorized_balance`, which the reader does not
+use); the counterparty fields of an outgoing transfer (`transfer`), of a card
+payment and of a direct debit; and an account with months of history.
 
 ## Licence
 
