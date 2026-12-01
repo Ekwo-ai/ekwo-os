@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **An address names its country.** `PostalAddress.country` is required: an
+  address or an administrator without one is refused with
+  `<path>.country: missing_country`, by the validation and by the generator
+  alike, where it used to be taken for Belgian. Pass `country: 'BE'` where
+  the party is in Belgium.
+
 ## [0.2.0] — 2026-09-14
 
 Released with Ekwo OS `v0.2.0`, the first tagged release of the repository this

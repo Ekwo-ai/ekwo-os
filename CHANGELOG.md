@@ -46,6 +46,12 @@ somewhere has already run it.
   (`period_locked`), no longer the SQLSTATE. `ekwo.backend` hands any other
   function of the core the same connection. The README examples are run as
   written by `tests/readme_client.test.ts`.
+- **A missing value is refused by name.** `@ekwo-ai/xbrl-cbso` no longer
+  takes an address without a country for Belgian: `PostalAddress.country` is
+  required, and its absence is `missing_country` at the path of the field.
+  `describe_pack` no longer swallows a failed read of the charts or of the
+  fiscalisation regime: both are older than the schema floor, so a failure is
+  an error, and it surfaces.
 
 ## [0.30.0] — 2026-11-30
 

@@ -988,44 +988,34 @@ export async function describePack(
     };
   }
 
-  // The fiscalisation regime the socle compiled beside each pack, where it
-  // holds the column: a socle older than the column answers without it.
-  let fiscalisation = new Map<unknown, unknown>();
-  try {
-    const regimes = await backend.select<Row>({
-      table: 'country_defaults',
-      columns: ['country', 'einvoice_fiscalisation'],
-      where: [{ column: 'country', op: 'in', value: packs.map((pack) => String(pack['country'])) }],
-    });
-    fiscalisation = new Map(regimes.map((row) => [row['country'], row['einvoice_fiscalisation'] ?? null]));
-  } catch {
-    // No column, nothing to say: the pack is described as before.
-  }
+  // The fiscalisation regime the socle compiled beside each pack, and the
+  // charts of accounts each country offers, default first. Both are older
+  // than `SCHEMA_MIN`, so every schema this server reads holds them, and
+  // `SCHEMA_FEATURES` has nothing to say about them: a read that fails is an
+  // error, and it surfaces.
+  const countries = packs.map((pack) => String(pack['country']));
+  const regimes = await backend.select<Row>({
+    table: 'country_defaults',
+    columns: ['country', 'einvoice_fiscalisation'],
+    where: [{ column: 'country', op: 'in', value: countries }],
+  });
+  const fiscalisation = new Map(regimes.map((row) => [row['country'], row['einvoice_fiscalisation'] ?? null]));
 
-  // The charts of accounts each country offers, default first. A schema that
-  // lacks the table or one of its columns answers without `charts`, never
-  // with an error.
-  let charts: Map<unknown, Row[]> | null = null;
-  try {
-    const rows = await backend.select<Row>({
-      table: 'chart_templates',
-      columns: columns.CHART_TEMPLATE,
-      where: [{ column: 'country', op: 'in', value: packs.map((pack) => String(pack['country'])) }],
-      order: [{ column: 'is_default', ascending: false }, { column: 'code' }],
-    });
-    charts = new Map();
-    for (const { country, ...chart } of rows) {
-      charts.set(country, [...(charts.get(country) ?? []), chart]);
-    }
-  } catch {
-    // No table, nothing to say: the pack is described without its charts.
+  const charts = new Map<unknown, Row[]>();
+  for (const { country, ...chart } of await backend.select<Row>({
+    table: 'chart_templates',
+    columns: columns.CHART_TEMPLATE,
+    where: [{ column: 'country', op: 'in', value: countries }],
+    order: [{ column: 'is_default', ascending: false }, { column: 'code' }],
+  })) {
+    charts.set(country, [...(charts.get(country) ?? []), chart]);
   }
 
   return {
     packs: packs.map((pack) => ({
       ...pack,
       einvoicing_fiscalisation: fiscalisation.get(pack['country']) ?? null,
-      ...(charts === null ? {} : { charts: charts.get(pack['country']) ?? [] }),
+      charts: charts.get(pack['country']) ?? [],
     })),
     count: packs.length,
     note:

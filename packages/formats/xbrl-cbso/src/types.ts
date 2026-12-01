@@ -25,11 +25,12 @@ export interface PostalAddress {
   postalCode: string;
   city: string;
   /**
-   * ISO 3166-1 alpha-2 country code. Defaults to `"BE"`.
+   * ISO 3166-1 alpha-2 country code. Required: a missing one is refused
+   * (`missing_country`), never taken to be Belgium.
    * A Belgian address is encoded with the taxonomy's postal-code enumeration;
    * a foreign address carries postal code and city as free text.
    */
-  country?: string;
+  country: string;
 }
 
 /** A natural person sitting on the board. */

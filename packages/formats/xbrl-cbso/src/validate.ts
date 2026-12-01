@@ -10,6 +10,17 @@ function requireText(value: unknown, path: string): void {
   }
 }
 
+/**
+ * The country of an address or an entity, upper case. A filing says where
+ * each party is, and none is assumed: a missing one is refused by name.
+ */
+export function countryOf(value: string | undefined, path: string): string {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new CbsoInputError('missing_country: give the ISO 3166-1 alpha-2 code; none is assumed', path);
+  }
+  return value.trim().toUpperCase();
+}
+
 function requireDate(value: unknown, path: string): void {
   if (typeof value !== 'string' || !ISO_DATE.test(value)) {
     throw new CbsoInputError('must be an ISO date (YYYY-MM-DD)', path);
@@ -21,7 +32,7 @@ function validateAddress(address: PostalAddress, path: string): void {
   requireText(address.number, `${path}.number`);
   requireText(address.postalCode, `${path}.postalCode`);
   requireText(address.city, `${path}.city`);
-  const country = (address.country ?? 'BE').toUpperCase();
+  const country = countryOf(address.country, `${path}.country`);
   if (!/^[A-Z]{2}$/.test(country)) {
     throw new CbsoInputError('must be an ISO 3166-1 alpha-2 code', `${path}.country`);
   }
@@ -78,7 +89,7 @@ export function validateInput(input: CbsoInput): void {
         requireText(admin.representative.lastName, `${path}.representative.lastName`);
         requireText(admin.representative.firstName, `${path}.representative.firstName`);
       }
-      const country = (admin.country ?? 'BE').toUpperCase();
+      const country = countryOf(admin.country, `${path}.country`);
       if (country === 'BE' && admin.enterpriseNumber && !isValidEnterpriseNumber(admin.enterpriseNumber)) {
         throw new CbsoInputError('invalid Belgian enterprise number (check digits)', `${path}.enterpriseNumber`);
       }

@@ -141,6 +141,21 @@ describe('input validation', () => {
     ).toThrow(/address\.postalCode/);
   });
 
+  it('refuses an address without a country by name, rather than taking it to be Belgian', () => {
+    const { country: _country, ...address } = exampleInput.address;
+    const input = { ...exampleInput, address } as unknown as typeof exampleInput;
+    expect(() => generateCbsoXbrl(input)).toThrow(/address\.country: missing_country/);
+    expect(() => generateCbsoXbrl(input, { validate: false })).toThrow(/address\.country: missing_country/);
+  });
+
+  it('refuses an administrator without a country by name', () => {
+    const [first, ...rest] = exampleInput.administrators ?? [];
+    const { country: _country, ...administrator } = first!;
+    const input = { ...exampleInput, administrators: [administrator, ...rest] } as unknown as typeof exampleInput;
+    expect(() => generateCbsoXbrl(input)).toThrow(/administrators\[0\]\.country: missing_country/);
+    expect(() => generateCbsoXbrl(input, { validate: false })).toThrow(/administrators\[0\]\.country: missing_country/);
+  });
+
   it('can be switched off', () => {
     expect(() => generateCbsoXbrl({ ...exampleInput, entityNumber: '0123456748' }, { validate: false })).not.toThrow();
   });

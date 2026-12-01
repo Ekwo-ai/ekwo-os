@@ -14,7 +14,7 @@ import { NAMESPACES, CBSO_26_M01F } from './taxonomy/index.js';
 import { valuesFromFactKeys } from './fact-keys.js';
 import { CbsoInputError } from './errors.js';
 import { normalizeEnterpriseNumber } from './enterprise-number.js';
-import { validateInput } from './validate.js';
+import { countryOf, validateInput } from './validate.js';
 import type {
   Administrator,
   CbsoInput,
@@ -207,7 +207,7 @@ export class XbrlCbso {
     return [
       { elem: 'lgf-enum:list2', dims: { 'dim:bas': 'bas:m30', ...entity }, typed: [], period: INSTANT_N, value: this.input.legalForm },
       { elem: 'cct-enum:list1', dims: { 'dim:bas': 'bas:m32', 'dim:part': 'part:m2' }, typed: [], period: INSTANT_N, value: this.input.court },
-      ...this.addressEnumFacts(entity, [], this.input.address),
+      ...this.addressEnumFacts(entity, [], this.input.address, 'address'),
     ];
   }
 
@@ -219,8 +219,9 @@ export class XbrlCbso {
     dims: Record<string, string>,
     typed: readonly TypedDimension[],
     address: PostalAddress,
+    path: string,
   ): Fact[] {
-    const country = (address.country ?? 'BE').toUpperCase();
+    const country = countryOf(address.country, `${path}.country`);
     const out: Fact[] = [];
     if (country === 'BE') {
       out.push({
@@ -258,7 +259,8 @@ export class XbrlCbso {
     const out: Fact[] = [];
     const person = (psn: string) => ({ 'dim:part': 'part:m2', 'dim:psn': psn });
 
-    const addressFacts = (psn: string, typed: readonly TypedDimension[], address: PostalAddress) => {
+    const addressFacts = (psn: string, typed: readonly TypedDimension[], address: Administrator) => {
+      const path = `administrators[${this.administrators.indexOf(address)}]`;
       for (const [ctc, value] of [
         ['ctc:m1', address.street],
         ['ctc:m2', address.number],
@@ -267,7 +269,7 @@ export class XbrlCbso {
         if (!value) continue;
         out.push({ elem: 'met:str2', dims: { 'dim:bas': 'bas:m31', 'dim:ctc': ctc, ...person(psn) }, typed, period: INSTANT_N, value });
       }
-      out.push(...this.addressEnumFacts(person(psn), typed, address));
+      out.push(...this.addressEnumFacts(person(psn), typed, address, path));
       out.push({
         elem: 'atc-enum:list1',
         dims: { 'dim:bas': 'bas:m31', 'dim:dcl': 'dcl:m7', ...person(psn) },
@@ -298,7 +300,7 @@ export class XbrlCbso {
         } else {
           out.push({ elem: 'nmt-enum:list1', dims: typeDims, typed, period: INSTANT_N, value: 'nmt:m1' });
         }
-        const number = (admin.country ?? 'BE').toUpperCase() === 'BE'
+        const number = countryOf(admin.country, `administrators[${this.administrators.indexOf(admin)}].country`) === 'BE'
           ? normalizeEnterpriseNumber(admin.enterpriseNumber)
           : admin.enterpriseNumber;
         out.push({

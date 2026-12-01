@@ -45,6 +45,19 @@ afterAll(async () => {
 });
 
 describe('describe_pack', () => {
+  it('surfaces a read that fails, rather than answering without the charts or the regime', async () => {
+    // Both reads are older than the floor, so no schema this server reads
+    // lacks them: a failure is an error, never a shorter answer.
+    for (const table of ['chart_templates', 'country_defaults']) {
+      const failing: Backend = {
+        ...member,
+        select: (query) =>
+          query.table === table ? Promise.reject(new Error(`permission denied for table ${table}`)) : member.select(query),
+      };
+      await expect(readTools.describePack(failing, {})).rejects.toThrow(`permission denied for table ${table}`);
+    }
+  });
+
   it('gives back every pack this installation holds, with its register', async () => {
     const answer = record(await readTools.describePack(member, {}));
     expect(answer['count']).toBe(allPacks.length);
@@ -143,23 +156,6 @@ describe('describe_pack', () => {
       ]);
     }
     expect(String(answer['note'])).toMatch(/chart_code/);
-  });
-
-  it('describes the pack without charts where the charts cannot be read', async () => {
-    // An installation whose schema lacks the table, or one of its columns,
-    // still answers: the read of the charts fails, and the pack is described
-    // as before, never with an error.
-    const older: Backend = Object.assign(Object.create(member) as Backend, {
-      select: (query: Parameters<Backend['select']>[0]) =>
-        query.table === 'chart_templates'
-          ? Promise.reject(new Error('relation "chart_templates" does not exist'))
-          : member.select(query),
-    });
-    const answer = record(await readTools.describePack(older, { country: somePack.manifest.country }));
-    expect(answer['count']).toBe(1);
-    const row = list(answer['packs'])[0]!;
-    expect(row['name']).toBe(somePack.manifest.name);
-    expect('charts' in row).toBe(false);
   });
 
   it('is read under the policy of the table, not as the owner of the database', async () => {

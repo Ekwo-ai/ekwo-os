@@ -78,7 +78,7 @@ export const exampleInput: CbsoInput = {
   denomination: 'Exemple Conseil',
   legalForm: LegalForm.SA_NV,
   court: EnterpriseCourt.BRUSSELS_FR,
-  address: { street: "Rue de l'Exemple", number: '1', postalCode: '1000', city: 'Bruxelles' },
+  address: { street: "Rue de l'Exemple", number: '1', postalCode: '1000', city: 'Bruxelles', country: 'BE' },
   periodStart: '2025-01-01',
   periodEnd: '2025-12-31',
   prevPeriodStart: '2024-01-01',
@@ -96,6 +96,7 @@ export const exampleInput: CbsoInput = {
       box: 'B',
       postalCode: '1180',
       city: 'Uccle',
+      country: 'BE',
     },
     {
       kind: 'company',
@@ -105,6 +106,7 @@ export const exampleInput: CbsoInput = {
       number: '7',
       postalCode: '9000',
       city: 'Gent',
+      country: 'BE',
       representative: { lastName: 'Janssens', firstName: 'Pieter' },
     },
     {

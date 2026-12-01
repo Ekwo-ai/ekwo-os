@@ -35,7 +35,7 @@ const input = {
   denomination: 'Exemple Conseil',
   legalForm: LegalForm.SA_NV,          // 'lgf:m014'
   court: EnterpriseCourt.BRUSSELS_FR,  // 'cct:m31'
-  address: { street: "Rue de l'Exemple", number: '1', postalCode: '1000', city: 'Bruxelles' },
+  address: { street: "Rue de l'Exemple", number: '1', postalCode: '1000', city: 'Bruxelles', country: 'BE' },
   periodStart: '2025-01-01',
   periodEnd: '2025-12-31',
   prevPeriodStart: '2024-01-01',
@@ -51,9 +51,9 @@ const input = {
   },
   administrators: [
     { kind: 'person', lastName: 'Dupont', firstName: 'Marie',
-      street: 'Avenue des Tilleuls', number: '12', postalCode: '1180', city: 'Uccle' },
+      street: 'Avenue des Tilleuls', number: '12', postalCode: '1180', city: 'Uccle', country: 'BE' },
     { kind: 'company', name: 'Gestion Exemple', enterpriseNumber: '0400.000.086',
-      street: 'Kerkstraat', number: '7', postalCode: '9000', city: 'Gent',
+      street: 'Kerkstraat', number: '7', postalCode: '9000', city: 'Gent', country: 'BE',
       representative: { lastName: 'Janssens', firstName: 'Pieter' } },
   ],
 };

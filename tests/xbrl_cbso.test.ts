@@ -100,9 +100,10 @@ beforeAll(async () => {
     address_line1: string;
     postal_code: string;
     city: string;
+    country: string;
   }>(
     db,
-    `select legal_name, registration_number, address_line1, postal_code, city
+    `select legal_name, registration_number, address_line1, postal_code, city, country
        from companies where id = $1`,
     [demo],
   );
@@ -116,7 +117,7 @@ beforeAll(async () => {
     ...IDENTIFICATION,
     entityNumber: company.registration_number,
     denomination: company.legal_name,
-    address: { street, number, postalCode: company.postal_code, city: company.city },
+    address: { street, number, postalCode: company.postal_code, city: company.city, country: company.country },
     lines,
   };
 }, 120_000);
