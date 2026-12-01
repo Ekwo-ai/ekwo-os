@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PackError, readPack, resolveBoxRef, type Pack } from '../packages/cli/src/index.js';
+import { otherFormOf, PackError, readPack, resolveBoxRef, type Pack } from '../packages/cli/src/index.js';
 import { asUser, expectError, freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import {
   allPacks,
@@ -515,7 +515,13 @@ describe('what `ekwo pack check` refuses in a formula', () => {
       const posted = new Set(
         pack.taxes
           .flatMap((tax) => Object.values(tax.postings).flat())
-          .flatMap((posting) => posting.boxes.map((box) => `${posting.report ?? pack.report!.code} ${box}`)),
+          .flatMap((posting) =>
+            posting.boxes.map((box) => {
+              // A box of another form is named with the form in front.
+              const other = otherFormOf(box);
+              return other === null ? `${posting.report ?? pack.report!.code} ${box}` : `${other.form} ${other.box}`;
+            }),
+          ),
       );
       expect([...posted].filter((box) => !declared.has(box)), pack.slug).toEqual([]);
       expect(posted.size, pack.slug).toBeGreaterThan(0);

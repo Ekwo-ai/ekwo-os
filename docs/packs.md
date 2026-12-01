@@ -848,6 +848,22 @@ and `box_factor` applies to each. `ekwo pack check` refuses an empty list, a box
 named twice, a box the form does not carry, and a box the form declares a
 `total`.
 
+**On a second form**, when one sale is reported on two returns of the same
+pack — a country with no national return files one per state, and a sale
+delivered in another state is an interstate sale on the seller's own return and
+a taxable sale on that state's. The base posting names the other form's box
+with the form in front, `<form>/<box>`, after its own boxes:
+
+```json
+{ "type": "base", "box": ["1", "36", "US-NY-ST-100/8081C"] }
+```
+
+The line is booked once and printed on both returns: on its own form in its
+bare boxes, on the other form in that one box. `ekwo pack check` allows the
+prefix on a base posting only — a tax is owed to one administration and
+settled on one form — never first in the list, never naming the posting's own
+form, and holds the box to the form it names.
+
 **When you meet it**, ask whether the second place is a sum. If it is — the
 turnover line above a rate breakdown, the box that adds the four boxes printed
 under it — declare a `total` naming what the postings wrote. If it is not,

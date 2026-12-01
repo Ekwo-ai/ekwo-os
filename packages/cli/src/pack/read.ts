@@ -1738,6 +1738,24 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
             message: `report names ${posting.report}, which is not a form of tax_report.json`,
           });
         }
+        // A box of another form, `<form>/<box>`: the same amount printed on a
+        // second form, which a sale reported to two states needs. Only the
+        // base travels — a tax is owed to one administration and settled on
+        // one form — and the box the posting is known by stays its own.
+        for (const [position, box] of posting.boxes.entries()) {
+          const other = otherFormOf(box);
+          if (other === null) continue;
+          const where = `taxes.json ${tax.code}.${kind}`;
+          if (posting.type !== 'base') {
+            issues.push({ path: where, message: `box ${box} names another form; only a base posting prints on a second form` });
+          } else if (position === 0) {
+            issues.push({ path: where, message: `box ${box} names another form, and the first box is the one the posting is known by, on its own form` });
+          } else if (other.form === posting.report) {
+            issues.push({ path: where, message: `box ${box} names the posting's own form; write it ${other.box}` });
+          } else if (!reports.some((form) => form.code === other.form)) {
+            issues.push({ path: where, message: `box ${box} names ${other.form}, which is not a form of tax_report.json` });
+          }
+        }
       }
     }
   }
@@ -2672,6 +2690,16 @@ async function filesUnder(dir: string, prefix = ''): Promise<string[]> {
  * the box the posting is known by and a pack that reorders its list is saying
  * something.
  */
+/**
+ * The form and the box a posting names with `<form>/<box>`, or null for a box
+ * of the posting's own form. A box identifier has no `/`, so the first one
+ * splits the two.
+ */
+export function otherFormOf(box: string): { form: string; box: string } | null {
+  const at = box.indexOf('/');
+  return at < 0 ? null : { form: box.slice(0, at), box: box.slice(at + 1) };
+}
+
 function postingBoxes(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map((b) => String(b));
   if (typeof raw === 'string') return [raw];
@@ -4504,9 +4532,15 @@ function reportReferences(report: PackReport | null, taxes: PackTax[]): Issue[] 
   for (const tax of taxes) {
     for (const [kind, postings] of Object.entries(tax.postings)) {
       for (const posting of postings) {
-        if (posting.report !== report.code) continue;
+        const own = posting.report === report.code;
         const seen = new Set<string>();
-        for (const box of posting.boxes) {
+        for (const named of posting.boxes) {
+          // On its own form a posting names a box bare; on another, with the
+          // form in front (`US-NY-ST-100/8081C`). Each is held here to the
+          // form it is on, and to nothing else.
+          const other = otherFormOf(named);
+          if (other === null ? !own : other.form !== report.code || own) continue;
+          const box = other === null ? named : other.box;
           if (seen.has(box)) {
             issues.push({
               path: `taxes.json ${tax.code}.${kind}`,

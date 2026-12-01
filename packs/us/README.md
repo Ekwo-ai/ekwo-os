@@ -241,12 +241,14 @@ two forms this pack does not carry.
 It carries what the ledger can give it. The New York tax posts its tax to
 Column F of the New York City line (reporting code 8081, 8⅞ %, Publication
 718), which box 14 totals and box 17, taxes due, carries with boxes 15c and 16,
-the special taxes and the credits no posting of this pack writes. Columns C
-and D — the taxable sales and the purchases the tax is a rate of — are not
-carried: a sale gives its base to one form, and the base of a New York sale is
-on California's return, where a Californian seller reports it as an interstate
-sale. A sale reported on two states' returns is a core question, written up
-under "What this pack does not carry".
+the special taxes and the credits no posting of this pack writes. The base of
+the same sale is Column C of that line, `8081C`, which box 12 totals. It is
+one base on two returns: California's, where a Californian seller reports the
+sale as an interstate one on lines 1 and 36, and New York's. The base posting
+of `US-NY-S-8875` names all three boxes, the last one with its form in front,
+`US-NY-ST-100/8081C`, so the sale is booked once and printed on both. Column
+D, the purchases subject to tax, is not carried: no purchase code of this pack
+is New York's.
 
 California's form is described first; four things about it are worth knowing before reading the file.
 
@@ -457,12 +459,10 @@ document that is in both statements and in no return it files.
   other forty-five are not a gap in the pack, they are the next forty-five packs
   — or, more honestly, the thing that says an American localisation is a
   different shape of problem from a European one.
-- **Any other state's return, and half of New York's.** ST-100 is carried for
-  its tax: Column F of the New York City line, and the totals that follow it.
-  Its Columns C and D, and its box 1 of gross sales, would need the base of a
-  New York sale on two forms at once — California's, as an interstate sale,
-  and New York's — where a tax gives its base to one form. The other New York
-  jurisdictions, ST-809 and ST-101 are not carried either.
+- **Any other state's return, and part of New York's.** ST-100 is carried for
+  the New York City line: Column C, its base, and Column F, its tax, with the
+  totals that follow them. Column D, Step 1 with box 1 of gross sales, the
+  other New York jurisdictions, ST-809 and ST-101 are not carried.
 - **District rates by address.** One worked combination, and the rest is a feed.
 - **Local sales taxes below the state that are not California districts** —
   Alaska's boroughs, Colorado's home-rule cities, Louisiana's parishes, each

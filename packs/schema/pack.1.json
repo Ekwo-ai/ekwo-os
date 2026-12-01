@@ -316,7 +316,7 @@
       "description": "Identifier of a box on a declaration form. Immutable inside a form version."
     },
     "posting_boxes": {
-      "description": "Box or boxes of the periodic return this amount lands in. One string is one box, which is what almost every posting needs. A list is for a form that prints the same amount in boxes that cannot be worked out from one another: the Estonian KMD reports an intra-Community acquisition in box 6.1, in box 6 around it and in box 1 around that, and the British VAT Return prints a service received from a supplier established abroad in box 6, which is outputs, and in box 7, which is inputs. A box that is the sum of others stays a total and is never named here. The first of the list is the box the posting is known by — `ekwo pack check` refuses an empty list, a box named twice and a box the form declares a total.",
+      "description": "Box or boxes of the periodic return this amount lands in. One string is one box, which is what almost every posting needs. A list is for a form that prints the same amount in boxes that cannot be worked out from one another: the Estonian KMD reports an intra-Community acquisition in box 6.1, in box 6 around it and in box 1 around that, and the British VAT Return prints a service received from a supplier established abroad in box 6, which is outputs, and in box 7, which is inputs. A box that is the sum of others stays a total and is never named here. The first of the list is the box the posting is known by — `ekwo pack check` refuses an empty list, a box named twice and a box the form declares a total. A box of another form of the pack is written `<form>/<box>`, on a base posting and after the posting's own boxes.",
       "oneOf": [
         {
           "type": "null"
@@ -329,7 +329,16 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/box"
+            "oneOf": [
+              {
+                "$ref": "#/$defs/box"
+              },
+              {
+                "type": "string",
+                "pattern": "^[^/]{1,40}/[0-9A-Za-z]{1,8}$",
+                "description": "A box of another form of the pack, written `<form>/<box>`: the same base printed on a second return, as a sale delivered in New York City is on California's CDTFA-401-A as an interstate sale and in Column C of New York's ST-100. Only on a base posting, never first in the list, never the posting's own form."
+              }
+            ]
           }
         }
       ]

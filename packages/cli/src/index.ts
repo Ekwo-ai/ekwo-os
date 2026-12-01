@@ -88,6 +88,7 @@ export {
   readPack,
   readSchema,
   repoRootDir,
+  otherFormOf,
   resolveBoxRef,
   seedOutputDir,
   sourcesOf,

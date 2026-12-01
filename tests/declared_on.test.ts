@@ -51,6 +51,8 @@ const LATER = [
   '20261022110100_the_return_reads_the_vat_scheme.sql',
   // Replaces it again, choosing the form of the company's territory.
   FORM_TERRITORY,
+  // And again, reading a box of another form named on a base posting.
+  '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
 ];
 
 /**
@@ -96,6 +98,11 @@ async function returnsOf(db: PGlite, companyId: string, golden: PackGolden, form
   return out;
 }
 
+/** The rows of each return that are a box of its own form. */
+function ownBoxes(returns: Record<string, Box[]>): Record<string, Box[]> {
+  return Object.fromEntries(Object.entries(returns).map(([code, boxes]) => [code, boxes.filter((b) => !b.box.includes('/'))]));
+}
+
 /** Lines whose `declared_on` is not the rule's answer — none, ever. */
 async function offTheRule(db: PGlite, companyId?: string): Promise<number> {
   return (
@@ -136,7 +143,11 @@ describe('an installation upgraded with books already in it', () => {
       });
       await replayScenario(db, companyId, golden);
       companies.set(pack.slug, companyId);
-      before.set(pack.slug, await returnsOf(db, companyId, golden, pack.reportCode));
+      // A return read before `20261201070000` takes a box of another form,
+      // `<form>/<box>`, for a box of its own and prints it as one. The pack
+      // that names such a box requires that migration (`schema_min`), so no
+      // installation reads it that way; it is set aside here.
+      before.set(pack.slug, ownBoxes(await returnsOf(db, companyId, golden, pack.reportCode)));
 
       // A declaration that has gone before the upgrade: what it froze has to
       // be what the ledger still says after it.
@@ -188,7 +199,13 @@ describe('an installation upgraded with books already in it', () => {
 
       const filing = filings.get(slug);
       if (filing !== undefined) {
-        expect(await rows(db, `select * from filing_drift($1)`, [filing.id]), `${slug} drifts`).toEqual([]);
+        // What the filing froze before the upgrade holds the box of another
+        // form an old return printed as its own (see `ownBoxes`); it is the
+        // only difference, and it is set aside the same way.
+        expect(
+          (await rows<{ box: string }>(db, `select * from filing_drift($1)`, [filing.id])).filter((d) => !d.box.includes('/')),
+          `${slug} drifts`,
+        ).toEqual([]);
         expect(
           await rows(db, `select account_id, balance::text from filing_tax_movements($1) order by 1`, [filing.id]),
         ).toEqual(filing.movements);

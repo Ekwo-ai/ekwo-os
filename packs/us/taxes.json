@@ -331,7 +331,7 @@
       "supply_in": "US-NY"
     },
     "recoverable": false,
-    "legal_reference": "Tax Bulletin ST-825 of the New York State Department of Taxation and Finance — the combined rate equals the state rate, currently 4 per cent, plus any local rate imposed by a city, county or school district, plus an additional three eighths of one per cent within the Metropolitan Commuter Transportation District, which New York City is in. Publication 718, effective 1 March 2025, gives New York City a combined rate of 8⅞ per cent under reporting code 8081, against 4 per cent for New York State only under code 0021. Whether this code is charged at all turns on economic nexus: since South Dakota v. Wayfair, Inc. (No. 17-494, 21 June 2018) overruled the physical presence rule, a State may require a seller with no establishment in it to register and collect, and Assembly Bill 147 sets California's own threshold at 500,000 dollars of sales into the State in the preceding or current calendar year. `conditions` records that the answer is a running total the seller crossed — `seller_threshold` — and records no total and no figure: there is nowhere in the core to keep a rolling sum per territory, and docs/international.md keeps that on the list. New York adds the local share to the state share as one combined rate reported against a jurisdiction code, where California prints the state, county, local and district shares on four separate lines of one form: two states, two ways of adding the same kind of tax, and one pack. The tax is declared on New York's ST-100, in Column F of the New York City line, quarter by quarter from 1 March (March to May, June to August, September to November, December to February); the base is on the California return as an interstate sale, because a sale gives its base to one form. That gap is written up in this pack's README.",
+    "legal_reference": "Tax Bulletin ST-825 of the New York State Department of Taxation and Finance — the combined rate equals the state rate, currently 4 per cent, plus any local rate imposed by a city, county or school district, plus an additional three eighths of one per cent within the Metropolitan Commuter Transportation District, which New York City is in. Publication 718, effective 1 March 2025, gives New York City a combined rate of 8⅞ per cent under reporting code 8081, against 4 per cent for New York State only under code 0021. Whether this code is charged at all turns on economic nexus: since South Dakota v. Wayfair, Inc. (No. 17-494, 21 June 2018) overruled the physical presence rule, a State may require a seller with no establishment in it to register and collect, and Assembly Bill 147 sets California's own threshold at 500,000 dollars of sales into the State in the preceding or current calendar year. `conditions` records that the answer is a running total the seller crossed — `seller_threshold` — and records no total and no figure: there is nowhere in the core to keep a rolling sum per territory, and docs/international.md keeps that on the list. New York adds the local share to the state share as one combined rate reported against a jurisdiction code, where California prints the state, county, local and district shares on four separate lines of one form: two states, two ways of adding the same kind of tax, and one pack. The tax is declared on New York's ST-100, in Column F of the New York City line, quarter by quarter from 1 March (March to May, June to August, September to November, December to February); the base is on the California return as an interstate sale, on lines 1 and 36, and on the ST-100 in Column C of the same line: one base posting names both forms' boxes, US-NY-ST-100/8081C for New York's.",
     "source": "ny-pub-718",
     "vat_category": "S",
     "postings": {
@@ -340,7 +340,8 @@
           "type": "base",
           "box": [
             "1",
-            "36"
+            "36",
+            "US-NY-ST-100/8081C"
           ]
         },
         {
@@ -355,7 +356,8 @@
           "type": "base",
           "box": [
             "1",
-            "36"
+            "36",
+            "US-NY-ST-100/8081C"
           ],
           "box_factor": -100
         },

@@ -9,6 +9,22 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **A sale gives its base to two forms.** A base posting may name a box of
+  another form of its pack, `<form>/<box>`, after its own boxes: the line is
+  booked once and printed on both returns. Migration `20261201070000`
+  redefines `vat_return()` only — no table, no column, `post_document()`
+  untouched; every list written before carries no `/` and every return reads
+  what it read. `ekwo pack check` allows the prefix on a base posting only,
+  never first, never on the posting's own form, and holds the box to the form
+  it names. `tests/posting_on_two_forms.test.ts`.
+- **Pack us 0.16.0: Column C of New York's ST-100.** `US-NY-S-8875` prints its
+  base on California's return as an interstate sale (lines 1 and 36) and in
+  Column C of the New York City line, `US-NY-ST-100/8081C`, which box 12
+  totals. Column D is not carried: no purchase code of the pack is New
+  York's. `schema_min` 20261201070000.
+
 ## [0.30.0] — 2026-11-30
 
 ### Added

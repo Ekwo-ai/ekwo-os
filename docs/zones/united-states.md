@@ -31,9 +31,10 @@ thirty-nine lines, computed by `vat_return()` from the posted ledger. There is
 no national return and none is invented. The form names its territory,
 `US-CA`: it is the periodic return of a company established in California, and
 a company of another state is not handed it. A pack carries one return per
-state: New York's ST-100 is the second, for the tax of the New York City line,
-on quarters that begin on 1 March because the form says so
-(`period_anchor_month`).
+state: New York's ST-100 is the second, for the New York City line — its tax
+in Column F and its base in Column C, the same base California's return
+reports as an interstate sale, booked once and printed on both — on quarters
+that begin on 1 March because the form says so (`period_anchor_month`).
 
 **Books.** The United States prescribes no chart of accounts; the pack's chart
 is a convention. The balance sheet and income statement follow Regulation S-X

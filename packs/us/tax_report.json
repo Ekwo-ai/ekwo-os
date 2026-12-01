@@ -465,11 +465,30 @@
     },
     "boxes": [
       {
+        "box": "8081C",
+        "kind": "base",
+        "name": "New York City/State combined tax (8081) — taxable sales and services, Column C",
+        "sequence": 5,
+        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081, and ST-100-I (3/26), Column C, taxable sales and services — the amount Column F is the tax rate of, with Column D. Summed here from the base of this pack's New York City code, the same base California's return reports as an interstate sale: the posting names this box as US-NY-ST-100/8081C beside its boxes 1 and 36, so one sale is printed on both returns and booked once.",
+        "source": "ny-st-100-i"
+      },
+      {
         "box": "8081F",
         "kind": "tax",
         "name": "New York City/State combined tax (8081) — sales and use tax, Column F",
         "sequence": 10,
-        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081 at the combined rate of 8 7/8 per cent that Publication 718 gives it, and ST-100-I (3/26), Column F — for each jurisdiction where you reported sales, purchases or credits, add Columns C and D and multiply the total by the tax rate in Column E. Summed here from the tax this pack's New York City code posts, which is that product line by line; the instructions add that the vendor remits the total it collected as tax even where it is more than the tax due. Columns C (taxable sales and services) and D (purchases subject to tax) are not carried: a sale gives its base to one form, and this pack's base of a New York sale is on California's return, as an interstate sale. See the README.",
+        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081 at the combined rate of 8 7/8 per cent that Publication 718 gives it, and ST-100-I (3/26), Column F — for each jurisdiction where you reported sales, purchases or credits, add Columns C and D and multiply the total by the tax rate in Column E. Summed here from the tax this pack's New York City code posts, which is that product line by line; the instructions add that the vendor remits the total it collected as tax even where it is more than the tax due. Column C is box 8081C, the base of the same sales. Column D (purchases subject to tax) is not carried: no purchase code of this pack is New York's. See the README.",
+        "source": "ny-st-100-i"
+      },
+      {
+        "box": "12",
+        "kind": "total",
+        "name": "Column totals — taxable sales and services (Column C)",
+        "sequence": 15,
+        "plus": [
+          "8081C"
+        ],
+        "legal_reference": "ST-100-I (3/26), Step 3, Column totals — on page 3, separately total Column C (box 12), Column D (box 13) and Column F (box 14), including the column subtotals from page 2. This pack carries one jurisdiction line, so the total of Column C is that line.",
         "source": "ny-st-100-i"
       },
       {

@@ -41,6 +41,8 @@ const LATER = [
   '20261022110100_the_return_reads_the_vat_scheme.sql',
   // Replaces it again, choosing the form of the company's territory.
   FORM_TERRITORY,
+  // And again, reading a box of another form named on a base posting.
+  '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
 ];
 
 /**
@@ -80,6 +82,11 @@ async function returnsOf(db: PGlite, companyId: string, golden: PackGolden, form
   return out;
 }
 
+/** The rows of each return that are a box of its own form. */
+function ownBoxes(returns: Record<string, Box[]>): Record<string, Box[]> {
+  return Object.fromEntries(Object.entries(returns).map(([code, boxes]) => [code, boxes.filter((b) => !b.box.includes('/'))]));
+}
+
 describe('an installation upgraded with books already in it', () => {
   let db: PGlite;
   const companies = new Map<string, string>();
@@ -101,7 +108,11 @@ describe('an installation upgraded with books already in it', () => {
       });
       await replayScenario(db, companyId, golden);
       companies.set(pack.slug, companyId);
-      before.set(pack.slug, await returnsOf(db, companyId, golden, pack.reportCode));
+      // A return read before `20261201070000` takes a box of another form,
+      // `<form>/<box>`, for a box of its own and prints it as one. The pack
+      // that names such a box requires that migration (`schema_min`), so no
+      // installation reads it that way; it is set aside here.
+      before.set(pack.slug, ownBoxes(await returnsOf(db, companyId, golden, pack.reportCode)));
     }
     touchedBefore = (
       await one<{ h: string }>(db, `select md5(string_agg(id::text || updated_at::text, ',' order by id)) as h from entry_lines`)
