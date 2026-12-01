@@ -115,7 +115,7 @@ describe('the crm toolset', () => {
   it('is offered where ekwo.modules carries crm, under its prefix, and not otherwise', async () => {
     expect(await installedModules(backend)).toContain('crm');
     const names = (await client.listTools()).tools.map((tool) => tool.name);
-    expect(names.filter((name) => name.startsWith('crm_')).length).toBe(15);
+    expect(names.filter((name) => name.startsWith('crm_')).length).toBe(19);
     expect(names.filter((name) => name.startsWith('crm_') === false && /^crm/.test(name))).toEqual([]);
     expect((await client.listPrompts()).prompts.map((p) => p.name)).toContain('crm_morning_review');
 
@@ -426,6 +426,82 @@ describe('crm_log_activity by e-mail', () => {
         `alter function crm.log_activity_by_email_hidden(uuid, text, crm.activity_kind, text, text, uuid, text, timestamptz, text, jsonb, text, text, text) rename to log_activity_by_email`,
       );
     }
+  });
+});
+
+describe('a prospecting agent of a sales team', () => {
+  // The session an agent of prospecting runs, through the protocol only: its
+  // team and the conversation it reports to, the contacts it reads and adds,
+  // the card it owns for the team, what it logs, and the deals it reads.
+  it('finds its team and its conversation, reads and adds contacts, logs, and reads the deals', async () => {
+    const team = record(
+      (
+        await call('crm_upsert_team', {
+          company_id: companyId,
+          slug: 'prospecting',
+          patch: { name: 'Prospecting', channel_kind: 'nous', channel_ref: 'sales-group' },
+        })
+      )['team'],
+    );
+    await call('crm_join_team', { company_id: companyId, team_id: team['id'], handle: 'prospect-agent', is_agent: true });
+    await call('crm_join_team', { company_id: companyId, team_id: team['id'], handle: 'sales-lead' });
+
+    // 1. Who am I working with, and where do I report?
+    const mine = await call('crm_teams', { company_id: companyId, member: 'prospect-agent' });
+    expect(mine['count']).toBe(1);
+    expect((mine['teams'] as Record<string, unknown>[])[0]).toMatchObject({
+      slug: 'prospecting',
+      channel_kind: 'nous',
+      channel_ref: 'sales-group',
+      members: [
+        { handle: 'sales-lead', is_agent: false },
+        { handle: 'prospect-agent', is_agent: true },
+      ],
+    });
+
+    // 2. search_contacts, then create_contact only when nobody matches.
+    const found = JSON.stringify(await call('search_contacts', { company_id: companyId, query: 'Ada' }));
+    expect(found).toContain(personId);
+    const created = await call('create_contact', {
+      company_id: companyId,
+      name: 'Linus Prospect',
+      contact_type: 'other',
+      email: 'linus@prospect.example',
+      client_ref: 'prospect-linus',
+    });
+    const linusId = String(record(created['contact'] ?? created)['id']);
+
+    // 3. The card, owned by the team, and the contact read whole.
+    await call('crm_upsert_card', { company_id: companyId, contact_id: linusId, patch: { owner: 'prospecting', status: 'new' } });
+    const card = await call('crm_card', { company_id: companyId, contact_id: linusId });
+    expect(record(card['card'])).toMatchObject({ owner: 'prospecting' });
+
+    // 4. What happened, logged under the agent's handle.
+    const logged = await call('crm_log_activity', {
+      company_id: companyId,
+      contact_id: linusId,
+      kind: 'email_out',
+      subject: 'First approach',
+      actor: 'prospect-agent',
+    });
+    expect(record(logged['activity'])).toMatchObject({ actor: 'prospect-agent', kind: 'email_out' });
+
+    // 5. The opportunities, stage by stage; and the team's own cards.
+    const board = await call('crm_board', { company_id: companyId });
+    expect(JSON.stringify(board)).toContain(pipelineId);
+    const owned = await call('crm_search', { company_id: companyId, owner: 'prospecting' });
+    expect((owned['cards'] as Record<string, unknown>[]).map((c) => c['contact_id'])).toEqual([linusId]);
+    const after = await call('crm_teams', { company_id: companyId, member: 'prospect-agent' });
+    expect((after['teams'] as Record<string, unknown>[])[0]).toMatchObject({ cards: 1 });
+  });
+
+  it('hands the team refusals to the model under their own names', async () => {
+    await expect(
+      call('crm_upsert_team', { company_id: companyId, slug: 'prospecting', patch: { channel_ref: null } }),
+    ).rejects.toThrow(/crm_bad_channel/);
+    await expect(
+      call('crm_leave_team', { company_id: companyId, team_id: crypto.randomUUID(), handle: 'nobody' }),
+    ).rejects.toThrow(/crm_not_a_member/);
   });
 });
 

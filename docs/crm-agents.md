@@ -88,6 +88,48 @@ A refusal names what is missing — `crm_not_allowed: … needs contacts.write`,
 `crm_module_not_enabled` — and an agent hands that sentence to the user
 rather than working round it.
 
+## A sales team, and the conversation it keeps
+
+People and agents who prospect together form a **team** (`crm.teams`): a slug
+that is the handle the team owns cards and deals by, its members — each a
+handle, a person or an agent (`is_agent`) — and the conversation the team
+keeps elsewhere, named by `channel_kind` (the service) and `channel_ref` (the
+group there). One team, one conversation: the agents of the team report in it,
+and the people of the team answer there.
+
+Set it up once, with the user:
+
+1. `crm_upsert_team` with the slug and the conversation — for a group of the
+   Nous application, `{"name": "Benelux desk", "channel_kind": "nous",
+   "channel_ref": "<the group's id>"}`.
+2. `crm_join_team` for each member: the people by the handle they use as
+   owner, each agent by its own handle with `is_agent: true`.
+3. Give the team its work: `crm_upsert_card` with `owner` the team's slug, on
+   the cards it is to prospect.
+
+Membership decides nothing about access: every member still reads and writes
+with the capabilities of its own membership of the company (above). The
+server never writes to the conversation; an agent posts there with the tools
+of that service.
+
+### A prospecting session
+
+The tools a prospecting agent uses, in the order of a session — each name is
+the server's own:
+
+| Step | Tool | What it gives |
+|---|---|---|
+| Who it works with, and where it reports | `crm_teams` with `member` its handle | its team, the members, `channel_kind` and `channel_ref` |
+| The team's work | `crm_search` with `owner` the team's slug | the cards to prospect, most recently active first |
+| Find a contact | `search_contacts`, or `crm_search` with `query` | the contacts of the books, the cards of the module |
+| Read a contact | `crm_card` | the contact, its organisation, card, segments, open deals and latest activities |
+| Add a contact | `create_contact` (only when nobody matches), then `crm_upsert_card` | the contact in the books, and its card owned by the team |
+| Log what happened | `crm_log_activity` with `actor` its handle — by `email` for a message read from a mailbox | the activity, once per `source` and `source_ref` |
+| The opportunities | `crm_board`, `crm_timeline` | the deals stage by stage, the history of a contact or a deal |
+
+`tests/mcp/crm.test.ts` (*a prospecting agent of a sales team*) runs that
+session through the protocol against the real schema.
+
 ## The mailbox agent, step by step
 
 The agent that reads a mailbox is the one that fills the CRM. For each

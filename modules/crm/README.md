@@ -11,8 +11,9 @@ prospects and become `customer` the day a deal is won, so an invoice is issued
 to the very row the relationship was built on. Duplicates are merged by the
 socle's `merge_contacts()`, which moves every row of this schema with the rest.
 
-The module knows nothing about who works the relationship — that is an agent's
-business, outside. It holds cards, segments, pipelines, deals and activities,
+Who works a relationship is a handle — a person, an agent, a team — and a
+sales team is a row of its own: its members, people and agents, and the
+conversation it keeps elsewhere ([Sales teams](#sales-teams)). It holds cards, segments, pipelines, deals and activities,
 and exposes them as functions an agent or a screen calls. An e-mail is enough
 to start one: an activity named by an address finds or creates its contact,
 then the organisation of its domain ([Cards from e-mail](#cards-from-e-mail)).
@@ -31,6 +32,8 @@ and `ekwo crm` ([From the terminal](#from-the-terminal)).
 | `crm.deals` | A piece of business with one contact, moving through one pipeline. Closed with its date and outcome at a `won` or `lost` stage. |
 | `crm.deal_documents` | The documents a deal carries — the versions of a quote, an order, the invoices of its phases. A document belongs to one deal at most, of the same company. |
 | `crm.activities` | Everything that happened: a note, an e-mail, a call, a meeting, a signal, a deal moving. The one source of a card's interactions. |
+| `crm.teams` | A sales team: a slug — the handle a card or a deal it owns carries as `owner` — a name, and the conversation it keeps elsewhere, `channel_kind` and `channel_ref` (a group of a messaging application, a chat channel). |
+| `crm.team_members` | A person or an agent in a team, as a handle, with `is_agent`. Leaving sets `left_at` and keeps the row; joining again clears it. |
 | `crm.generic_email_domains` | The e-mail domains that never name an organisation — personal mailboxes, tools that send on somebody's behalf, providers hosting many organisations. The module ships its rows (`shipped`); the installation adds rows without a company, a company adds its own. A sub-domain of a listed domain is generic too. |
 
 | Function | What it does |
@@ -53,6 +56,9 @@ and `ekwo crm` ([From the terminal](#from-the-terminal)).
 | `crm.segment_tree(company)` | Every segment as a tree — parent, depth, path of slugs — with how many contacts are in it now. |
 | `crm.board(company, pipeline, include_closed)` | One pipeline, or all of them: the stages in order, the deals at each with the documents they carry, the totals by currency per stage and per pipeline. |
 | `crm.timeline(company, contact, deal, since, kinds, limit)` | The activities of a contact or of a deal, latest first. |
+| `crm.upsert_team(company, slug, patch)` | Creates or changes the team of a slug: `name`, `description`, `channel_kind` and `channel_ref` (both or neither, `crm_bad_channel`). An unknown key is refused, `crm_unknown_field`. |
+| `crm.join_team(company, team, handle, is_agent)` / `crm.leave_team(company, team, handle)` | In and out of a team, with the membership remembered. |
+| `crm.team_list(company, member)` | The teams — or those a handle is in now — with their members now, their conversation, and how many cards and open deals their handles own. |
 
 ```sql
 -- An organisation and one of its people, both prospects.
@@ -194,6 +200,34 @@ Where `crm.log_activity_by_email()` is absent, `crmLogActivity()` with an
 `contact_id` works as it always did; `crm.card_of()` simply has no
 interaction fields there. `ekwo module migrate crm` brings them.
 
+## Sales teams
+
+A team works relationships together: people and AI agents of prospecting,
+each a member of the company with its own access, and a conversation they
+share elsewhere — a group of a messaging application, a chat channel. The
+module keeps the team, its members and where that conversation is; it never
+opens the conversation and never writes to it.
+
+```sql
+select crm.upsert_team(:company, 'benelux-desk',
+  '{"name": "Benelux desk", "channel_kind": "nous", "channel_ref": "<group id>"}');
+select crm.join_team(:company, :team, 'marie');                   -- a person
+select crm.join_team(:company, :team, 'prospect-agent', true);    -- an agent
+select crm.upsert_card(:company, :ada, '{"owner": "benelux-desk"}');  -- the team's card
+select * from crm.team_list(:company, 'prospect-agent');          -- the teams an agent is in
+```
+
+- **A team is a handle.** Its slug is what a card or a deal it owns carries as
+  `owner`; `crm.search_cards()` with that owner gives its work, and
+  `crm.team_list()` counts the cards and open deals owned by the slug or by a
+  member's handle.
+- **A member is a handle too**, the word it writes as `actor` and `owner`, with
+  `is_agent` saying whether it is an agent. Membership decides nothing about
+  access: the capabilities of each one's membership of the company do.
+- **The conversation is data.** `channel_kind` names the service in a
+  lower-case word, `channel_ref` the group there; both, or neither. An agent
+  reads them with `crm_teams` and reports there with the tools of that service.
+
 ## The first pipeline
 
 None is created for a company: a pipeline is a decision of the company, and it
@@ -214,7 +248,7 @@ insert into crm.stages (company_id, pipeline_id, name, position, outcome) values
 
 ## From an agent
 
-Once `public.modules` carries `crm`, the MCP server offers fifteen tools, each
+Once `public.modules` carries `crm`, the MCP server offers nineteen tools, each
 a function of the schema called through `@ekwo-ai/core` — the very function
 `ekwo crm` calls. The list below is the server's own — its `tools/list`, name
 and title — and `tests/mcp/crm.test.ts` holds this table to it.
@@ -226,6 +260,7 @@ and title — and `tests/mcp/crm.test.ts` holds this table to it.
 | `crm_contact_vcard` | One contact, as a vCard | `crm.contact_vcard()` | reads |
 | `crm_segments` | The segments | `crm.segment_tree()` | reads |
 | `crm_board` | A pipeline, stage by stage | `crm.board()` | reads |
+| `crm_teams` | The sales teams | `crm.team_list()` | reads |
 | `crm_deal_of_document` | The deal a document belongs to | `crm.deal_of_document()`, as `{ deal, available }` | reads |
 | `crm_timeline` | What happened | `crm.timeline()` | reads |
 | `crm_upsert_card` | Write a card | `crm.upsert_card()` | adds, idempotent |
@@ -236,6 +271,9 @@ and title — and `tests/mcp/crm.test.ts` holds this table to it.
 | `crm_move_deal` | Move a deal | `crm.move_deal()` | adds, idempotent |
 | `crm_attach_document` | Attach a quote to a deal | `crm.attach_document()` | adds, idempotent |
 | `crm_detach_document` | Take a document off its deal | `crm.detach_document()` | destroys the link |
+| `crm_upsert_team` | Write a sales team | `crm.upsert_team()` | adds, idempotent |
+| `crm_join_team` | Put a member in a sales team | `crm.join_team()` | adds, idempotent |
+| `crm_leave_team` | Take a member out of a sales team | `crm.leave_team()` | adds |
 
 and one prompt, `crm_morning_review`: the cards that went quiet, the deals
 past their expected date, and what to suggest — written only once the user

@@ -9,6 +9,22 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **A sales team works relationships together, and names its conversation.**
+  Module `crm`, migration `20261201090000`, additive: `crm.teams` — a slug,
+  the handle a card or a deal it owns carries as `owner`, a name, and the
+  conversation the team keeps elsewhere (`channel_kind`, `channel_ref`, such
+  as a group of the Nous application) — and `crm.team_members`, each member a
+  handle, a person or an agent (`is_agent`), remembered when it leaves.
+  `crm.upsert_team()`, `crm.join_team()`, `crm.leave_team()` and
+  `crm.team_list()`, which counts the cards and open deals the team's handles
+  own; four MCP tools, `crm_teams`, `crm_upsert_team`, `crm_join_team`,
+  `crm_leave_team`. Both tables travel in the archive of a company. The
+  session of a prospecting agent — its team, `search_contacts`, `crm_card`,
+  `create_contact`, `crm_log_activity`, `crm_board` — is in
+  `docs/crm-agents.md` and run by `tests/mcp/crm.test.ts`.
+
 ## [0.30.0] — 2026-11-30
 
 ### Added

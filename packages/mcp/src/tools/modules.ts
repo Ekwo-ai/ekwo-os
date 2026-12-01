@@ -58,8 +58,12 @@ import {
   crmOpenDeal,
   crmSearch,
   crmSegments,
+  crmTeams,
   crmTimeline,
   crmUpsertCard,
+  crmUpsertTeam,
+  crmJoinTeam,
+  crmLeaveTeam,
   CONTRACT_AMENDMENT_KINDS,
   CONTRACT_DEADLINE_KINDS,
   CONTRACT_DIRECTIONS,
@@ -1237,6 +1241,22 @@ const CRM: ModuleToolset = {
       },
     },
     {
+      verb: 'teams',
+      title: 'The sales teams',
+      effect: 'read',
+      description:
+        'The teams that work the relationships of the company — people and agents together — each with its slug (the handle a card or a deal it owns carries as owner), its members now (each a handle, is_agent true for an AI agent), the conversation it keeps elsewhere (channel_kind: the service, such as a group of a messaging application; channel_ref: its identifier there; both null when it keeps none), and how many cards and open deals are owned by its slug or by one of its members. With member, only the teams that handle is in now: an agent starts a session with its own handle here, to know its team, where to report, and which cards to work (crm_search with owner). This server never writes to that conversation.',
+      input: z.object({
+        company_id: companyId,
+        member: z.string().min(1).optional().describe('A handle — a person or an agent. Only the teams it is in now.'),
+      }),
+      async run(backend, args) {
+        return inSchema('crm', () =>
+          crmTeams(backend, { company_id: args['company_id'] as unknown as string, member: args['member'] }),
+        );
+      },
+    },
+    {
       verb: 'board',
       title: 'A pipeline, stage by stage',
       effect: 'read',
@@ -1417,6 +1437,73 @@ const CRM: ModuleToolset = {
             company_id: args['company_id'] as unknown as string,
             segment_id: args['segment_id'] as unknown as string,
             contact_id: args['contact_id'] as unknown as string,
+          }),
+        );
+      },
+    },
+    {
+      verb: 'upsert_team',
+      title: 'Write a sales team',
+      effect: 'additive',
+      idempotent: true,
+      description:
+        'Creates the team of a slug, or changes it: each field the patch names takes its value, every other one keeps its own. The slug is lower case, digits, hyphens and underscores, and is the handle the team owns cards and deals by. The fields are name (the slug when a new team has none), description, channel_kind and channel_ref — the conversation the team keeps elsewhere, such as a group of a messaging application, named by both or by neither (crm_bad_channel otherwise). Any other key is refused, crm_unknown_field. Ask the user before creating a team or changing its conversation.',
+      input: z.object({
+        company_id: companyId,
+        slug: z.string().min(1).describe('The team\'s handle, lower case: sales-desk, benelux, inbound.'),
+        patch: z.record(z.string(), z.unknown()).describe('The fields to set: name, description, channel_kind, channel_ref.'),
+      }),
+      async run(backend, args) {
+        return inSchema('crm', () =>
+          crmUpsertTeam(backend, {
+            company_id: args['company_id'] as unknown as string,
+            slug: args['slug'] as unknown as string,
+            patch: args['patch'] as unknown as Record<string, unknown>,
+          }),
+        );
+      },
+    },
+    {
+      verb: 'join_team',
+      title: 'Put a member in a sales team',
+      effect: 'additive',
+      idempotent: true,
+      description:
+        'Puts a handle — a person, or an AI agent with is_agent true — in a team of the company, or back in it on the same membership. The handle is the word the member writes as actor on an activity and as owner on a card. A team of another company is refused, crm_unknown_team. Membership decides nothing about access: each member reads and writes with the capabilities of its own membership of the company.',
+      input: z.object({
+        company_id: companyId,
+        team_id: uuid.describe('The team. crm_teams lists them.'),
+        handle: z.string().min(1).describe('The member\'s handle.'),
+        is_agent: z.boolean().optional().describe('True for an AI agent. False when left out.'),
+      }),
+      async run(backend, args) {
+        return inSchema('crm', () =>
+          crmJoinTeam(backend, {
+            company_id: args['company_id'] as unknown as string,
+            team_id: args['team_id'] as unknown as string,
+            handle: args['handle'] as unknown as string,
+            is_agent: args['is_agent'],
+          }),
+        );
+      },
+    },
+    {
+      verb: 'leave_team',
+      title: 'Take a member out of a sales team',
+      effect: 'additive',
+      description:
+        'Takes a handle out of a team. The membership is kept with the moment it ended, so crm_join_team can put it back. A handle that was never in the team is refused, crm_not_a_member.',
+      input: z.object({
+        company_id: companyId,
+        team_id: uuid.describe('The team. crm_teams lists them.'),
+        handle: z.string().min(1).describe('The member\'s handle.'),
+      }),
+      async run(backend, args) {
+        return inSchema('crm', () =>
+          crmLeaveTeam(backend, {
+            company_id: args['company_id'] as unknown as string,
+            team_id: args['team_id'] as unknown as string,
+            handle: args['handle'] as unknown as string,
           }),
         );
       },

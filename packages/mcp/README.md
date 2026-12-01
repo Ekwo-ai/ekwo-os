@@ -332,9 +332,10 @@ startup to know which: `fixed_assets_list`, `fixed_assets_create`,
 `einvoicing_fiscalisation_status`, `einvoicing_clearance`, `tax_estimate`, `tax_parameters`,
 `tax_declare_parameter`, `tax_adjustments`, `tax_declare_adjustment`,
 `tax_losses`, `tax_record_computation`, `tax_computations`, `crm_search`,
-`crm_card`, `crm_contact_vcard`, `crm_segments`, `crm_board`, `crm_deal_of_document`, `crm_timeline`, `crm_upsert_card`,
+`crm_card`, `crm_contact_vcard`, `crm_segments`, `crm_board`, `crm_teams`, `crm_deal_of_document`, `crm_timeline`, `crm_upsert_card`,
 `crm_log_activity`, `crm_join_segment`, `crm_leave_segment`, `crm_open_deal`,
-`crm_move_deal`, `crm_attach_document`, `crm_detach_document`, `contracts_list`, `contracts_card`, `contracts_upsert`,
+`crm_move_deal`, `crm_attach_document`, `crm_detach_document`, `crm_upsert_team`,
+`crm_join_team`, `crm_leave_team`, `contracts_list`, `contracts_card`, `contracts_upsert`,
 `contracts_schedule`, `contracts_issue_due`, `contracts_deadlines`,
 `contracts_amend`, `contracts_from_template`. A module may offer prompts too, under the same prefix:
 `tax_review_year`, `crm_morning_review`. A module that is

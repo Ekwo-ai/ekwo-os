@@ -143,14 +143,18 @@ describe('the loader', () => {
       'crm_deal_of_document',
       'crm_detach_document',
       'crm_join_segment',
+      'crm_join_team',
       'crm_leave_segment',
+      'crm_leave_team',
       'crm_log_activity',
       'crm_move_deal',
       'crm_open_deal',
       'crm_search',
       'crm_segments',
+      'crm_teams',
       'crm_timeline',
       'crm_upsert_card',
+      'crm_upsert_team',
     ]);
     expect(names.filter((name) => name.startsWith('contracts_')).sort()).toEqual([
       'contracts_amend',

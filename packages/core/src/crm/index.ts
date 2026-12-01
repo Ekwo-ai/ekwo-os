@@ -335,6 +335,69 @@ export async function crmLeaveSegment(
   return { membership };
 }
 
+/** The keys `crm.upsert_team()` accepts in its patch. The function refuses any other, by name. */
+export interface CrmTeamPatch {
+  name?: string;
+  description?: string | null;
+  /** The service the team's conversation is kept on, a lower-case word. With `channel_ref`, or neither. */
+  channel_kind?: string | null;
+  /** The identifier of the conversation on that service. */
+  channel_ref?: string | null;
+}
+
+/**
+ * `crm.team_list()`: the teams of a company — or those a handle is in now —
+ * each with its members now, its conversation, and how many cards and open
+ * deals its handles own.
+ */
+export async function crmTeams(
+  backend: Backend,
+  args: { company_id: string; member?: string | undefined },
+): Promise<{ teams: Row[]; count: number }> {
+  const teams = await call(backend, 'team_list', { p_company_id: args.company_id, p_member: orNull(args.member) });
+  return { teams, count: teams.length };
+}
+
+/** `crm.upsert_team()`: the team of a slug, created or changed field by field. */
+export async function crmUpsertTeam(
+  backend: Backend,
+  args: { company_id: string; slug: string; patch: CrmTeamPatch | Record<string, unknown> },
+): Promise<{ team: Row }> {
+  const team = await callOne(backend, 'upsert_team', {
+    p_company_id: args.company_id,
+    p_slug: args.slug,
+    p_patch: args.patch,
+  });
+  return { team };
+}
+
+/** `crm.join_team()`: a person or an agent in, or back in, a team. */
+export async function crmJoinTeam(
+  backend: Backend,
+  args: { company_id: string; team_id: string; handle: string; is_agent?: boolean | undefined },
+): Promise<{ membership: Row }> {
+  const membership = await callOne(backend, 'join_team', {
+    p_company_id: args.company_id,
+    p_team_id: args.team_id,
+    p_handle: args.handle,
+    p_is_agent: args.is_agent ?? false,
+  });
+  return { membership };
+}
+
+/** `crm.leave_team()`: out, the membership kept with the day it ended. */
+export async function crmLeaveTeam(
+  backend: Backend,
+  args: { company_id: string; team_id: string; handle: string },
+): Promise<{ membership: Row }> {
+  const membership = await callOne(backend, 'leave_team', {
+    p_company_id: args.company_id,
+    p_team_id: args.team_id,
+    p_handle: args.handle,
+  });
+  return { membership };
+}
+
 /** `crm.open_deal()`: a deal at the first open stage of its pipeline. */
 export async function crmOpenDeal(backend: Backend, args: CrmOpenDealArgs): Promise<{ deal: Row }> {
   const row = await callOne(backend, 'open_deal', {
