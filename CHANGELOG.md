@@ -74,6 +74,10 @@ somewhere has already run it.
   returns the file; the new `EkwoClient.fec()` gives the whole answer, the
   lines that break a rule of the format (`checkFec()`) and the file's name
   included. The MCP tools answer as before.
+- **The README and `AGENTS.md` say what Ekwo is in plain words**: one place
+  for your whole company — sales, purchases, bank, customers and tax — kept
+  up to date by AI agents, owned by you. "World model" is the manifesto's
+  word only. Headings and table rows are unchanged.
 
 ## [0.30.0] — 2026-11-30
 

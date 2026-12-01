@@ -6,8 +6,8 @@ it without guessing. Humans are welcome to read it too.
 
 ## What Ekwo OS is
 
-Ekwo OS is the world model of the user's company: ERP, CRM and Finance in one
-memory, run by AI agents like you and owned by the user. It is **open source
+Ekwo OS is one place for the user's whole company — sales, purchases, bank,
+customers and tax — kept up to date by AI agents like you, owned by the user. It is **open source
 software** and runs in a Postgres database the user owns, on their own
 [Supabase](https://supabase.com) project. It holds the schema, the double-entry
 recording rules and the reports, plus one **country pack** per country — chart
