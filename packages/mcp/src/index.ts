@@ -35,6 +35,8 @@ export {
   INSTRUCTIONS,
   SERVER_NAME,
   SERVER_VERSION,
+  STATEMENT_IS,
+  TAX_RETURN_IS,
   buildServer,
   instructionsFor,
   type RegisterTool,

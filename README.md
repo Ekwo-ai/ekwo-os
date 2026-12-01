@@ -580,6 +580,9 @@ Each country pack under [`packs/`](packs/) has its own README. Where the project
 [`docs/road-to-1.0.md`](docs/road-to-1.0.md). A few names are renamed before
 1.0, each with an alias for at least one minor release:
 [the names that change before 1.0](docs/releasing.md#names-that-change-before-10).
+Which word means what — a bank statement, a financial statement and a
+statement of account; a tax return, its form and its filing — is in
+[`docs/glossary.md`](docs/glossary.md).
 
 ## Development
 

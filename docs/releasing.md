@@ -264,6 +264,28 @@ The arguments, the result and what the function computes stay as they are.
 | `document_lines.vat_rate` | `tax_rate` | column: the percentage frozen on the line when it is posted |
 | `vatBalance`, type `DescribedVatBalance` | `taxBalance`, `DescribedTaxBalance` | `ekwo pack describe --json`, the command line's library |
 
+### Words with one meaning
+
+"Statement" names three things, and the periodic tax return goes by four
+names ([`glossary.md`](glossary.md)). Each name below takes the word the
+glossary gives the thing; the arguments, the results and what each computes
+stay as they are.
+
+| Today | Becomes | Where |
+|---|---|---|
+| `list_statements` | `list_financial_statements` | MCP tool |
+| `ekwo statement` | `ekwo financial-statement` | command line |
+| `contact_statement(company, contact, from, to)` | `statement_of_account(company, contact, from, to)` | SQL function, and the REST call `/rpc/contact_statement` |
+| `contact_statement` | `statement_of_account` | MCP tool |
+| `EkwoClient.contactStatement()`, type `ContactStatementRow` | `EkwoClient.statementOfAccount()`, `StatementOfAccountRow` | `@ekwo-ai/core` |
+| `settle_from_statement(…)` | `settle_from_bank_statement(…)` | SQL function, and the REST call `/rpc/settle_from_statement` |
+| `settle_from_statement` | `settle_from_bank_statement` | MCP tool |
+| `tax_report_templates`, `tax_report_box_templates` | `tax_return_forms`, `tax_return_form_boxes` | tables: the forms of a tax return a pack declares |
+
+`vat_return` becomes `tax_return`, above. `bank_statements`,
+`import_bank_statement`, `financial_statement` and `tax_filings` already say
+which thing they are, and stay.
+
 ### Former names already superseded
 
 Two columns and one pack field have had a successor since 0.4.0 and are still

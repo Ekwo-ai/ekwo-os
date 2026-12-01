@@ -14,7 +14,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ENV, MODULE_TOOLSETS, SERVER_NAME, SERVER_VERSION, buildServer, effectOf, type Backend } from '../../packages/mcp/src/index.js';
+import { ENV, MODULE_TOOLSETS, SERVER_NAME, SERVER_VERSION, STATEMENT_IS, TAX_RETURN_IS, buildServer, effectOf, type Backend } from '../../packages/mcp/src/index.js';
 import { freshDatabase, repoRoot } from '../helpers/db.js';
 import { newCompany, type Fixture } from '../helpers/factory.js';
 import { backendFor } from './helpers.js';
@@ -224,6 +224,26 @@ describe('the tools a client is offered', () => {
   it('are the ones this release ships, and nothing else', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([...READ_TOOLS, ...WRITE_TOOLS].sort());
+  });
+
+  it('say which statement and which return they mean, in the words of the glossary', async () => {
+    const { tools } = await client.listTools();
+    const said = (name: string): string => tools.find((tool) => tool.name === name)?.description ?? '';
+    for (const [name, sentence] of [
+      ['list_statements', STATEMENT_IS.financial],
+      ['financial_statement', STATEMENT_IS.financial],
+      ['contact_statement', STATEMENT_IS.account],
+      ['import_bank_statement', STATEMENT_IS.bank],
+      ['settle_from_statement', STATEMENT_IS.bank],
+      ['vat_return', TAX_RETURN_IS],
+    ] as const) {
+      expect(said(name), name).toContain(sentence);
+    }
+    const glossary = await readFile(join(repoRoot, 'docs', 'glossary.md'), 'utf8');
+    for (const word of ['bank statement', 'financial statement', 'statement of account', 'tax return', 'form', 'filing']) {
+      expect(glossary, word).toContain(`**${word}**`);
+    }
+    expect(await readFile(join(repoRoot, 'README.md'), 'utf8')).toContain('(docs/glossary.md)');
   });
 
   it('each carry a JSON Schema a model can fill in', async () => {

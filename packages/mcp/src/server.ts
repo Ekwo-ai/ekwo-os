@@ -125,6 +125,23 @@ export interface ServerOptions {
 }
 
 /**
+ * The three things called a statement, said the same way on every tool that
+ * names one (`docs/glossary.md`).
+ */
+export const STATEMENT_IS = {
+  financial:
+    'A statement here is a financial statement — a balance sheet or an income statement; the lines of one contact are contact_statement, the file a bank sends is import_bank_statement.',
+  account:
+    'A statement here is a statement of account — the lines of one contact; a balance sheet or an income statement is financial_statement, the file a bank sends is import_bank_statement.',
+  bank:
+    'A statement here is a bank statement — the file a bank sends and its lines; a balance sheet or an income statement is financial_statement, the lines of one contact are contact_statement.',
+} as const;
+
+/** What a tax return is beside its form and its filing, said once (`docs/glossary.md`). */
+export const TAX_RETURN_IS =
+  'A tax return here is the periodic declaration of every country — VAT, GST or sales tax — computed from what was posted; its form is what the pack declares (tax_report_templates), and a filing is one return of one period once prepared or filed (tax_filings).';
+
+/**
  * The period a report of the ledger reads, said once for every tool that takes
  * `from` and `to`: the same figure asked two ways is the same answer, and the
  * screens of the books read a year in progress up to today.
@@ -325,7 +342,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Statement of a contact',
       description:
-        'The statement of account of one customer or supplier over a period: the balance carried forward from before it, then every posted line of their receivable and payable accounts — date, journal, entry, the document it books, debit, credit and running balance — and the balance the period ends on. Debit minus credit, in the company currency: positive is what the contact owes the company, negative what the company owes them. Each line says how far a matching has settled it today (matching_state open, partial or matched, and open_amount). Drafts are not in it. It is the ledger read for one contact, on the accounts aged_balance reads, with the opposite sign on a payable: aged_balance gives what is still open as a positive amount on either side, one side at a time.',
+        'The statement of account of one customer or supplier over a period: the balance carried forward from before it, then every posted line of their receivable and payable accounts — date, journal, entry, the document it books, debit, credit and running balance — and the balance the period ends on. Debit minus credit, in the company currency: positive is what the contact owes the company, negative what the company owes them. Each line says how far a matching has settled it today (matching_state open, partial or matched, and open_amount). Drafts are not in it. It is the ledger read for one contact, on the accounts aged_balance reads, with the opposite sign on a payable: aged_balance gives what is still open as a positive amount on either side, one side at a time.' +
+        ` ${STATEMENT_IS.account}`,
       inputSchema: read.ContactStatementInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -585,7 +603,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'VAT return',
       description:
-        'The boxes of the VAT return for a period, with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing. The boxes are read live from the ledger at the moment of the call. Where a declaration of the period was already prepared or filed, filing carries it — its state, dates and reference, and per box what was filed, what the ledger says now and the difference — and when drifted is true, tell the person that the filed figures are the ones the administration holds, that something was booked in the period since, and that changing a declaration that has gone takes a corrective.',
+        'The boxes of the VAT return for a period, with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing. The boxes are read live from the ledger at the moment of the call. Where a declaration of the period was already prepared or filed, filing carries it — its state, dates and reference, and per box what was filed, what the ledger says now and the difference — and when drifted is true, tell the person that the filed figures are the ones the administration holds, that something was booked in the period since, and that changing a declaration that has gone takes a corrective.' +
+        ` ${TAX_RETURN_IS}`,
       inputSchema: read.VatReturnInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -657,7 +676,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'List financial statements',
       description:
-        'The schemes this company can be presented on: those of its country and of its chart of accounts, plus the generic framework by account type that fits any chart. Ask this before financial_statement rather than guessing a code.',
+        'The schemes this company can be presented on: those of its country and of its chart of accounts, plus the generic framework by account type that fits any chart. Ask this before financial_statement rather than guessing a code.' +
+        ` ${STATEMENT_IS.financial}`,
       inputSchema: read.ListStatementsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -670,7 +690,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
       title: 'Financial statement',
       description:
         'A balance sheet or an income statement for a period, on the scheme the country pack declares — the Belgian abbreviated model, the French liasse — or on the generic framework by account type. Each line is summed from the accounts its rules catch and the totals are derived from the lines; no country rule lives in this tool. It also returns the accounts no line catches: if that list is not empty, say so instead of presenting a statement that does not tie out. It prepares figures; it files nothing.' +
-        ` ${PERIOD_READ}`,
+        ` ${PERIOD_READ}` +
+        ` ${STATEMENT_IS.financial}`,
       inputSchema: read.FinancialStatementInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -1063,7 +1084,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Settle a bank statement line',
       description:
-        'Books a pending statement line as the payment it is and matches it against the documents or open items named, in one entry: the bank, the customer or supplier account, and the extra lines the money is net of — the fee a payment provider kept from a payout, the charges of a bank, each on the account and with the tax the user names. A payout of 97.00 for an invoice of 100.00 settles the invoice in full with an extra line of 3.00 on a fee account. amounts says how much settles each item; left out, oldest first. The line has to balance to the cent (settlement_unbalanced otherwise, with the difference). Extra lines alone settle a bank charge. One counterparty per line. The entry cannot be unposted. Ask the user before calling it, and for the fee account and its tax.',
+        'Books a pending statement line as the payment it is and matches it against the documents or open items named, in one entry: the bank, the customer or supplier account, and the extra lines the money is net of — the fee a payment provider kept from a payout, the charges of a bank, each on the account and with the tax the user names. A payout of 97.00 for an invoice of 100.00 settles the invoice in full with an extra line of 3.00 on a fee account. amounts says how much settles each item; left out, oldest first. The line has to balance to the cent (settlement_unbalanced otherwise, with the difference). Extra lines alone settle a bank charge. One counterparty per line. The entry cannot be unposted. Ask the user before calling it, and for the fee account and its tax.' +
+        ` ${STATEMENT_IS.bank}`,
       inputSchema: write.SettleFromStatementInput.shape,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -1123,7 +1145,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Import a bank statement',
       description:
-        'Reads a bank statement file and writes its statements and lines. `format` says what the file is — `camt.053` (the ISO 20022 XML statement), `coda`, `cfonb120`, or `csv` with the account it is of (`bank_account_id`) and the profile of its columns (`csv_profile`, kept on the account once an import with it succeeds, and read from there when left out), which are the ones this server reads today — and `content` is the file as text. It is never guessed from the content. It books nothing: every line waits as pending, to be settled afterwards. Safe to repeat: the same file imported twice creates nothing the second time, and a statement overlapping an earlier one imports only the new lines. Refused by name, with nothing written: an account the company does not have (create it first with create_bank_account — an import never creates one), a statement whose opening balance plus lines is not its closing balance, a line in another currency. Signalled in `warnings`, not refused: an opening balance that is not the previous closing one, which means a statement is missing.',
+        'Reads a bank statement file and writes its statements and lines. `format` says what the file is — `camt.053` (the ISO 20022 XML statement), `coda`, `cfonb120`, or `csv` with the account it is of (`bank_account_id`) and the profile of its columns (`csv_profile`, kept on the account once an import with it succeeds, and read from there when left out), which are the ones this server reads today — and `content` is the file as text. It is never guessed from the content. It books nothing: every line waits as pending, to be settled afterwards. Safe to repeat: the same file imported twice creates nothing the second time, and a statement overlapping an earlier one imports only the new lines. Refused by name, with nothing written: an account the company does not have (create it first with create_bank_account — an import never creates one), a statement whose opening balance plus lines is not its closing balance, a line in another currency. Signalled in `warnings`, not refused: an opening balance that is not the previous closing one, which means a statement is missing.' +
+        ` ${STATEMENT_IS.bank}`,
       inputSchema: write.ImportBankStatementInput.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
