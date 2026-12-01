@@ -34,3 +34,4 @@ export * from './archive.js';
 export * from './attachments.js';
 export * from './supabase.js';
 export * from './period.js';
+export * from './fec.js';

@@ -19,6 +19,7 @@ import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fecFileName } from '../packages/formats/fec/src/index.js';
 import { EkwoClient } from '../packages/core/src/index.js';
+import { readTools } from '../packages/mcp/src/index.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase, type FakeSupabase } from './cli/fake-supabase.js';
 import { freshDatabase, one, repoRoot, socleSchemaOf } from './helpers/db.js';
 import { newCompany, newContact, newDocument, newUser, type Fixture } from './helpers/factory.js';
@@ -164,6 +165,24 @@ describe('the EkwoClient of the READMEs, run as written', () => {
     expect(aged.some((row) => row.contact_id === contact)).toBe(true);
     expect(written).toHaveLength(1);
     expect(written[0]![1].split('\n').length).toBeGreaterThan(2);
+  });
+
+  it('answers the analysis and the FEC as the MCP server does', async () => {
+    const supabase = createClient(FAKE_URL, ANON_KEY, { global: { fetch: instance.fetchImpl }, auth: { persistSession: false, autoRefreshToken: false } });
+    await supabase.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
+    const ekwo = new EkwoClient(supabase);
+    const range = { companyId: fx.companyId, from: '2026-01-01', to: '2026-12-31' };
+    const args = { company_id: fx.companyId, from: range.from, to: range.to };
+
+    const analysis = await ekwo.financialAnalysis(range);
+    const tool = (await readTools.financialAnalysis(ekwo.backend, args)) as { aggregates: unknown[] };
+    expect([...analysis]).toEqual(tool.aggregates);
+    expect(analysis.period).toEqual({ from: range.from, to: range.to });
+
+    const fec = await ekwo.fec(range);
+    expect(fec).toEqual(await readTools.generateFec(ekwo.backend, args));
+    expect(fec.violations).toEqual([]);
+    expect(await ekwo.generateFec(range)).toBe(fec.file);
   });
 
   it('accepts a supabase-js client as its type says', () => {

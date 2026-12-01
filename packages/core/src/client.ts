@@ -18,10 +18,12 @@
  * package keeps zero runtime dependency on it.
  */
 
-import { fromQueryRow, generateFec, type FecOptions, type FecQueryRow } from '@ekwo-ai/fec';
+import type { FecOptions, FecViolation } from '@ekwo-ai/fec';
 import { BooksError, type Backend, type Row } from './books/backend.js';
 import { contactStatementAnswer, contactStatementRows } from './books/contacts.js';
 import { vatReturn } from './books/declarations.js';
+import { generateFec } from './books/fec.js';
+import { financialAnalysis } from './books/financial-statements.js';
 import { postDocument } from './books/documents.js';
 import { reconcile } from './books/payments.js';
 import { agedBalance, subledger, trialBalance } from './books/reports.js';
@@ -34,6 +36,7 @@ import type {
   Entry,
   EntryLine,
   FinancialAnalysisRow,
+  FinancialAnalysisSource,
   Instance,
   InstanceEdition,
   InstanceAdmin,
@@ -98,6 +101,21 @@ export type ContactStatement = RowsWith<
   ContactStatementRow,
   { contact_id: Uuid; period: Period; opening_balance: Decimal | null; closing_balance: Decimal | null; lines: Omit<ContactStatementRow, 'row_kind'>[]; count: number }
 >;
+export type FinancialAnalysis = RowsWith<
+  FinancialAnalysisRow,
+  { period: Period; source: FinancialAnalysisSource | null; aggregates: FinancialAnalysisRow[]; note: string }
+>;
+export interface FecExport {
+  period: Period;
+  /** How many lines the file holds. */
+  lines: number;
+  /** The lines that break a rule of the format; empty when the file is clean. */
+  violations: FecViolation[];
+  /** The name the file takes, or null where the company has no nine-digit SIREN. */
+  filename: string | null;
+  filename_note: string | null;
+  file: string;
+}
 export type Subledger = RowsWith<SubledgerRow, { period: Period; rows: SubledgerRow[]; control: unknown[]; count: number }>;
 
 /** `rows`, with the fields of `answer` on it. */
@@ -179,16 +197,14 @@ export class EkwoClient {
    * The aggregates an analysis of the books is computed from — revenue, net
    * result, equity, total and current assets, cash, receivables, payables… —
    * as the company's pack defines them, each with the accounts that make it.
-   * Empty for a company whose pack says nothing about an analysis.
+   * Empty for a company whose pack says nothing about an analysis. `source`
+   * and `note` say whose reading it is and how each amount is signed.
    */
-  async financialAnalysis(range: PeriodRange): Promise<FinancialAnalysisRow[]> {
-    return this.answer('financial_analysis', () =>
-      this.backend.rpc<FinancialAnalysisRow>('financial_analysis', {
-        p_company_id: range.companyId,
-        p_from: range.from,
-        p_to: range.to,
-      }),
-    );
+  async financialAnalysis(range: PeriodRange): Promise<FinancialAnalysis> {
+    return this.answer('financial_analysis', async () => {
+      const read = (await financialAnalysis(this.backend, { company_id: range.companyId, from: range.from, to: range.to })) as FinancialAnalysis;
+      return rowsWith(read.aggregates, read);
+    });
   }
 
   /** The boxes of the periodic tax return of the period, and the declaration filed for it, if any. */
@@ -246,16 +262,21 @@ export class EkwoClient {
     });
   }
 
-  /** The French FEC for a period, ready to be written to disk. */
+  /** The French FEC for a period, ready to be written to disk. `fec()` adds the lines that break a rule of the format. */
   async generateFec(range: PeriodRange, options?: FecOptions): Promise<string> {
-    return this.answer('fec_lines', async () => {
-      const rows = await this.backend.rpc<FecQueryRow>('fec_lines', {
-        p_company_id: range.companyId,
-        p_from: range.from,
-        p_to: range.to,
-      });
-      return generateFec(rows.map(fromQueryRow), options);
-    });
+    return (await this.fec(range, options)).file;
+  }
+
+  /**
+   * The French FEC for a period, as the command line and the MCP server give
+   * it: the file, its count of lines, the lines that break a rule of the
+   * format (`violations`, empty when the file is clean) and its name, where
+   * the company has a nine-digit SIREN.
+   */
+  async fec(range: PeriodRange, options?: FecOptions): Promise<FecExport> {
+    return this.answer('fec_lines', async () =>
+      (await generateFec(this.backend, { company_id: range.companyId, from: range.from, to: range.to, format: options })) as FecExport,
+    );
   }
 
   /**

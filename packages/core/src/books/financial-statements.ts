@@ -1,6 +1,7 @@
 /**
  * The financial statements read back: which schemes a company can be
- * presented on, and a balance sheet or an income statement on one of them.
+ * presented on, a balance sheet or an income statement on one of them, and
+ * the aggregates an analysis of the books is computed from.
  *
  * Each is one function of the schema — `available_statements()`, then
  * `financial_statement()` with `unmapped_accounts()` — and the scheme, its
@@ -8,7 +9,9 @@
  * pack data, or the generic framework by account type; nothing of a country
  * is here. They lived in the MCP server until the command line printed the
  * same statements, as `ekwo statement`. They prepare figures; they file
- * nothing.
+ * nothing. `financialAnalysis()` reads `financial_analysis()`; it lived in
+ * the MCP server, and a second copy in `EkwoClient`, until both called it
+ * here.
  */
 
 import { type Backend, type Row } from './backend.js';
@@ -75,5 +78,44 @@ export async function financialStatement(backend: Backend, args: FinancialStatem
       (unmapped.length === 0
         ? 'No account of this company falls outside the scheme, so it ties out.'
         : 'unmapped_accounts lists accounts this scheme catches on no line — say so rather than presenting a statement that does not tie out.'),
+  };
+}
+
+export type FinancialAnalysisArgs = PeriodArgs;
+
+/**
+ * The aggregates an analysis of the books is computed from — revenue, net
+ * result, equity, total and current assets, cash, receivables, payables… —
+ * as the company's pack defines them, or the framework by account type where
+ * it defines none, each with the accounts that make it.
+ */
+export async function financialAnalysis(
+  backend: Backend,
+  args: FinancialAnalysisArgs,
+): Promise<unknown> {
+  const rows = await backend.rpc<Record<string, unknown>>('financial_analysis', {
+    p_company_id: args.company_id,
+    p_from: args.from,
+    p_to: args.to,
+  });
+  const aggregates = moneyFields(rows, ['amount']).map((row) => ({
+    ...row,
+    accounts: moneyFields((row['accounts'] ?? []) as Record<string, unknown>[], ['amount']),
+  }));
+
+  const signs =
+    'Each amount is signed as its aggregate is named: revenue, other income and equity positive, net_result positive for a profit, financial_result for a gain, income_tax for a charge, every balance positive. Movements are those of the period; balances are at its last day, and equity includes the result of the years not closed yet. accounts says where each figure comes from.';
+  const source = rows[0]?.['source'] ?? null;
+
+  return {
+    period: { from: args.from, to: args.to },
+    source,
+    aggregates,
+    note:
+      aggregates.length === 0
+        ? 'Neither the country pack of this company nor a framework says which of its accounts make an analysis, so there is nothing to read: say so rather than working the figures out from account codes.'
+        : source === 'framework'
+          ? `This company's country pack defines no analysis, so these figures are read by account type through the generic framework (source: framework). Staff costs, the financial result and income tax are not among them, because no account type tells them apart: say they are not read, never that they are zero. ${signs}`
+          : signs,
   };
 }

@@ -89,9 +89,11 @@ by name: `unknown_company` for a company that does not exist or that the
 caller cannot see, `not_allowed` for a member without `entries.read`, and
 `invalid_period` for a period that ends before it starts.
 
-The same call is `EkwoClient.financialAnalysis({ companyId, from, to })` in
-`@ekwo-ai/core`, typed `FinancialAnalysisRow[]`, and the tool
-`financial_analysis` of `@ekwo-ai/mcp`.
+The same call is `financialAnalysis()` of `@ekwo-ai/core`, which the tool
+`financial_analysis` of `@ekwo-ai/mcp` and
+`EkwoClient.financialAnalysis({ companyId, from, to })` both answer through:
+the aggregates as `FinancialAnalysisRow[]`, amounts as decimal strings, with
+the period, the source and the note beside them.
 
 ## When the pack says nothing
 

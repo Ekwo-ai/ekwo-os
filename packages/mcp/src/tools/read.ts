@@ -8,13 +8,6 @@
  * second implementation of a balance is a second answer to the same question.
  */
 
-import {
-  checkFec,
-  fecFileName,
-  fromQueryRow,
-  generateFec as renderFec,
-  type FecQueryRow,
-} from '@ekwo-ai/fec';
 import { z } from 'zod';
 import { type Backend, type Filter, type Row, type SessionPosting } from '../backend.js';
 import {
@@ -40,6 +33,8 @@ import {
 // from here under the names they always had.
 export {
   agedBalance,
+  financialAnalysis,
+  generateFec,
   currencyRevaluation,
   analyticReport,
   contactStatement,
@@ -876,37 +871,6 @@ export const FinancialAnalysisInput = z.object({
   to: periodTo('Last day of the period, and the day the balances are read at: equity, assets, debts, cash.'),
 });
 
-export async function financialAnalysis(
-  backend: Backend,
-  args: z.infer<typeof FinancialAnalysisInput> & { from: string; to: string },
-): Promise<unknown> {
-  const rows = await backend.rpc<Record<string, unknown>>('financial_analysis', {
-    p_company_id: args.company_id,
-    p_from: args.from,
-    p_to: args.to,
-  });
-  const aggregates = moneyFields(rows, ['amount']).map((row) => ({
-    ...row,
-    accounts: moneyFields((row['accounts'] ?? []) as Record<string, unknown>[], ['amount']),
-  }));
-
-  const signs =
-    'Each amount is signed as its aggregate is named: revenue, other income and equity positive, net_result positive for a profit, financial_result for a gain, income_tax for a charge, every balance positive. Movements are those of the period; balances are at its last day, and equity includes the result of the years not closed yet. accounts says where each figure comes from.';
-  const source = rows[0]?.['source'] ?? null;
-
-  return {
-    period: { from: args.from, to: args.to },
-    source,
-    aggregates,
-    note:
-      aggregates.length === 0
-        ? 'Neither the country pack of this company nor a framework says which of its accounts make an analysis, so there is nothing to read: say so rather than working the figures out from account codes.'
-        : source === 'framework'
-          ? `This company's country pack defines no analysis, so these figures are read by account type through the generic framework (source: framework). Staff costs, the financial result and income tax are not among them, because no account type tells them apart: say they are not read, never that they are zero. ${signs}`
-          : signs,
-  };
-}
-
 export const ListAnalyticAxesInput = z.object({
   company_id: companyId,
 });
@@ -923,48 +887,6 @@ export const GenerateFecInput = z.object({
   from: isoDate,
   to: isoDate,
 });
-
-export async function generateFec(
-  backend: Backend,
-  args: z.infer<typeof GenerateFecInput>,
-): Promise<unknown> {
-  const rows = await backend.rpc<FecQueryRow>('fec_lines', {
-    p_company_id: args.company_id,
-    p_from: args.from,
-    p_to: args.to,
-  });
-  const lines = rows.map(fromQueryRow);
-  const violations = checkFec(lines);
-  const file = renderFec(lines);
-
-  const company = only(
-    await backend.select<Row>({
-      table: 'companies',
-      columns: ['id', 'name', 'registration_number', 'fiscal_country'],
-      where: [{ column: 'id', op: 'eq', value: args.company_id }],
-    }),
-    `company ${args.company_id}`,
-  );
-
-  const siren = String(company['registration_number'] ?? '').replace(/\D/g, '');
-  let filename: string | null = null;
-  let filename_note: string | null = null;
-  if (siren.length === 9) {
-    filename = fecFileName(siren, args.to);
-  } else {
-    filename_note =
-      'No filename: the FEC name is built from a nine-digit SIREN, and this company has no such registration number.';
-  }
-
-  return {
-    period: { from: args.from, to: args.to },
-    lines: lines.length,
-    violations,
-    filename,
-    filename_note,
-    file,
-  };
-}
 
 // ---------------------------------------------------------------------------
 // describe_pack

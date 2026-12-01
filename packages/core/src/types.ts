@@ -645,8 +645,8 @@ export interface FinancialAnalysisAccount {
   /** Null only for the result no close has moved, where the pack names no account to carry it. */
   code: string | null;
   name: string | null;
-  /** The account's part, with the sign of the aggregate. A JSON number, written to the decimals of the currency. */
-  amount: number;
+  /** The account's part, with the sign of the aggregate, as a decimal string at the decimals of the currency. */
+  amount: Decimal;
 }
 
 /**

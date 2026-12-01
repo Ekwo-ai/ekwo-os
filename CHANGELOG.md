@@ -65,6 +65,15 @@ somewhere has already run it.
   `contact_statement`, `financial_statement`, `financial_analysis` and
   `analytic_report`; both call the same function, and every answer states
   the period it read. `tests/default_period.test.ts`.
+- **`financialAnalysis()` and `generateFec()` live in the core.** They moved
+  from the MCP server, which exports them under the same names, and
+  `EkwoClient` answers through them: `financialAnalysis()` gives the
+  aggregates with their amounts — and those of their accounts — as decimal
+  strings, with `period`, `source` and `note` on the array, and
+  `FinancialAnalysisAccount.amount` is typed `Decimal`. `generateFec()` still
+  returns the file; the new `EkwoClient.fec()` gives the whole answer, the
+  lines that break a rule of the format (`checkFec()`) and the file's name
+  included. The MCP tools answer as before.
 
 ## [0.30.0] — 2026-11-30
 
