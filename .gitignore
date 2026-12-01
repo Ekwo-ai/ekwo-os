@@ -24,3 +24,8 @@ ekwo.json
 # (docs/releasing.md). It signs every publish and never leaves the machine of
 # whoever publishes.
 ekwo-mcp-registry.pem
+
+# A report a working session leaves at the root of its checkout (REPORT.md,
+# REPORT-<topic>.md) is notes for the person who ran it, not documentation:
+# one was committed on 19/10/2026 and stayed on main for six weeks.
+/REPORT*.md
