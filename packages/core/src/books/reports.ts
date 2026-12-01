@@ -14,6 +14,7 @@
 
 import { BooksError, backendSupports, readWhole, schemaTooOldFor, type Backend, type Row, type SocleBackend } from './backend.js';
 import { addDecimals, money, moneyFields } from './format.js';
+import { today } from './period.js';
 import { companyDecimals } from './shared.js';
 
 export interface PeriodArgs {
@@ -205,7 +206,7 @@ export interface AgedBalanceArgs {
  * ties back to the balance sheet.
  */
 export async function agedBalance(backend: Backend, args: AgedBalanceArgs): Promise<unknown> {
-  const at = args.at ?? new Date().toISOString().slice(0, 10);
+  const at = args.at ?? today();
   const group = args.group ?? 'receivable';
   const rows = await backend.rpc<Row>('aged_balance', {
     p_company_id: args.company_id,

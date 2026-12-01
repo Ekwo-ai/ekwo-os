@@ -5,6 +5,7 @@
 import { BooksError, backendSupports, readWhole, schemaTooOldFor, type Backend, type Filter, type Row, type SocleBackend } from './backend.js';
 import * as columns from './columns.js';
 import { addDecimals, money, moneyFields } from './format.js';
+import { today } from './period.js';
 import { companyDecimals, createdBefore, cutAt, only } from './shared.js';
 import type { ContactType } from '../types.js';
 import { SCHEMA_FEATURES } from '../schema.js';
@@ -144,7 +145,7 @@ async function withBalances(
   contacts: Row[],
   balanceAt: string | undefined,
 ): Promise<{ contacts: Row[]; balance_at: string; balance_note?: string }> {
-  const at = balanceAt ?? new Date().toISOString().slice(0, 10);
+  const at = balanceAt ?? today();
   if (contacts.length === 0) return { contacts, balance_at: at };
   if (!(await backendSupports(backend, 'subledger'))) {
     return {

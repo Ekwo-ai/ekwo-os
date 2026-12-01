@@ -574,7 +574,8 @@ describe('every command answers --json with one document of the published shape'
     expect(printed.stdout).toContain(`${scheme} of Example One, ${fiscal.from} to ${fiscal.to}`);
     const first = (statement.data as { lines: { line_code: string }[] }).lines[0];
     if (first !== undefined) expect(printed.stdout).toContain(first.line_code);
-    expect((await asPerson(['statement', scheme, '--from', fiscal.from])).error).toMatchObject({ kind: 'usage' });
+    // Without --from, the first day of the year that holds --to: the same period.
+    expect((await asPerson(['statement', scheme, '--to', fiscal.to])).data).toMatchObject({ period: fiscal });
     expect((await asPerson(['statement', scheme, 'extra', '--from', fiscal.from, '--to', fiscal.to])).error).toMatchObject({ kind: 'usage' });
 
     // Books from elsewhere: a balance on two accounts of the chart, rehearsed.

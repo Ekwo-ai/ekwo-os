@@ -194,7 +194,7 @@ ${bold('Connecting')} ${dim('(every command)')}
               one to keep and the evidence; merge <keep> <absorb> — one party created twice: everything that
               names the second, posted lines and issued documents included,
               names the first, and the second is retired. By name or id;
-              statement <name|id> --from <date> [--to <date>] — what went
+              statement <name|id> [--from <date>] [--to <date>] — what went
               through their accounts, the balance it runs to, what is open;
               territory <name|id> <code> | --clear — where the party is below
               its country (US-NY), which a tax that names a territory is
@@ -249,22 +249,23 @@ ${bold('Connecting')} ${dim('(every command)')}
               a fee or a charge the line is net of in the same entry, and
               --extra alone settles a bank charge. It balances to the cent.
   ${cyan('analytic')}    axes — the analytic axes of the company and their values; report
-              --axis <code> --from <date> --to <date> — the income, expense,
+              --axis <code> [--from <date>] [--to <date>] — the income, expense,
               result and fixed-asset movement of each value of the axis, from
               the posted ledger, a parent with the subtotal of the values
               below it, the part no share of the axis reaches, and the total.
-  ${cyan('balance')}     --from <date> [--to <date>] — the trial balance: opening balance,
+  ${cyan('balance')}     [--from <date>] [--to <date>] — the trial balance: opening balance,
               debit, credit and closing balance of every account, and the totals.
-  ${cyan('ledger')}      [<account>] --from <date> [--to <date>] — every posted line of an
+  ${cyan('ledger')}      [<account>] [--from <date>] [--to <date>] — every posted line of an
               account, or of all of them, with the balance carried forward and
               a running balance.
-  ${cyan('journal')}     [<journal>] --from <date> [--to <date>] — the book of a journal,
+  ${cyan('journal')}     [<journal>] [--from <date>] [--to <date>] — the book of a journal,
               or of every one: its totals, then each line in the order a book
               is read.
   ${cyan('aged')}        [--receivable | --payable] [--at <date>] — what each customer still
               owes, or what is still owed to each supplier, by days overdue.
-              --to and --at are today when they are not given. Posted entries
-              only; the figures are the database's.
+              --to and --at are today (UTC) when they are not given, and --from
+              the first day of the financial year that holds --to. Posted
+              entries only; the figures are the database's.
   ${cyan('vat')}         --from <date> --to <date> [--form <code>] — the VAT return of the
               period, box by box in the order the form is printed, summed from
               posted entries; a period the company does not file on is refused.
@@ -272,7 +273,7 @@ ${bold('Connecting')} ${dim('(every command)')}
               statement of supplies to other Member States, per customer VAT
               number and nature, and the lines that cannot be filed as they
               stand. Both prepare figures; neither files anything.
-  ${cyan('statement')}   [<code> --from <date> --to <date>] — without a code, the balance
+  ${cyan('statement')}   [<code> [--from <date>] [--to <date>]] — without a code, the balance
               sheets and income statements the company can be presented on; with
               one, that statement line by line in the order the scheme prints it,
               and every account no line catches. It files nothing.

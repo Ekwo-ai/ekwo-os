@@ -28,7 +28,9 @@ import {
   moneyFields,
   namesOf,
   onlyVisible as only,
+  defaultPeriod,
   renderDocumentPdf,
+  today,
   type DocumentPdf,
   type LogoFetch,
   type RegistrationInvitation,
@@ -64,6 +66,33 @@ export const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'a calendar date, as YYYY-MM-DD');
 
 export const companyId = uuid.describe('The company to work in. Ask list_companies if unsure.');
+
+/** Left out, the first day of the financial year that holds `to` (`defaultPeriod()` of the core). */
+const FROM_DEFAULT = 'Left out: the first day of the financial year that holds to.';
+/** Left out, today: the date in UTC, the day the database calls today. */
+const TO_DEFAULT = 'Left out: today (UTC, the date of the database).';
+
+/** The first day of a period a report of the ledger reads. */
+export function periodFrom(what = 'First day of the period.') {
+  return isoDate.optional().describe(`${what} ${FROM_DEFAULT}`);
+}
+
+/** The last day of that period. */
+export function periodTo(what = 'Last day of the period.') {
+  return isoDate.optional().describe(`${what} ${TO_DEFAULT}`);
+}
+
+/**
+ * The arguments of a report with its period filled in: what was given, and
+ * the core's default for the rest — the same default the command line reads.
+ */
+export async function inPeriod<A extends { company_id: string; from?: string | undefined; to?: string | undefined }>(
+  backend: Backend,
+  args: A,
+): Promise<A & { from: string; to: string }> {
+  const { from, to } = await defaultPeriod(backend, args.company_id, { from: args.from, to: args.to });
+  return { ...args, from, to };
+}
 
 /**
  * The `limit` of a list tool, said the same way on every one: `count` is the
@@ -262,8 +291,8 @@ export const ListTaxCertificatesInput = z.object({
 export const ContactStatementInput = z.object({
   company_id: companyId,
   contact_id: uuid.describe('The contact, from search_contacts.'),
-  from: isoDate.describe('First day of the period. The balance carried forward is the one before it.'),
-  to: isoDate.describe('Last day of the period.'),
+  from: periodFrom('First day of the period. The balance carried forward is the one before it.'),
+  to: periodTo(),
 });
 
 // ---------------------------------------------------------------------------
@@ -611,14 +640,14 @@ function invitationState(invitation: Row, now: number): string {
 
 export const TrialBalanceInput = z.object({
   company_id: companyId,
-  from: isoDate,
-  to: isoDate,
+  from: periodFrom(),
+  to: periodTo(),
 });
 
 export const GeneralLedgerInput = z.object({
   company_id: companyId,
-  from: isoDate,
-  to: isoDate,
+  from: periodFrom(),
+  to: periodTo(),
   account_code: z.string().min(1).optional().describe('The account to detail, by its code, e.g. "400000".'),
   account_ids: z.array(uuid).optional().describe('The accounts to detail, by id. Leave both out for every account.'),
   contact_ids: z
@@ -630,8 +659,8 @@ export const GeneralLedgerInput = z.object({
 
 export const JournalBookInput = z.object({
   company_id: companyId,
-  from: isoDate,
-  to: isoDate,
+  from: periodFrom(),
+  to: periodTo(),
   journal_code: z.string().min(1).optional().describe('The journal to read, by its code, e.g. "SAL". Leave both out for the book of every journal.'),
   journal_ids: z.array(uuid).optional().describe('The journals to read, by id.'),
 });
@@ -649,8 +678,8 @@ export const AgedBalanceInput = z.object({
 
 export const SubledgerInput = z.object({
   company_id: companyId,
-  from: isoDate.describe('First day of the period. The balance brought forward is the one before it.'),
-  to: isoDate.describe('Last day of the period.'),
+  from: periodFrom('First day of the period. The balance brought forward is the one before it.'),
+  to: periodTo(),
   account_code: z
     .string()
     .min(1)
@@ -772,7 +801,7 @@ export async function portfolioOverview(
   backend: Backend,
   args: z.infer<typeof PortfolioOverviewInput>,
 ): Promise<unknown> {
-  const on = args.on ?? new Date().toISOString().slice(0, 10);
+  const on = args.on ?? today();
   const rows = await backend.rpc<Record<string, unknown>>('portfolio_overview', { p_on: on });
   return {
     on,
@@ -837,19 +866,19 @@ export const FinancialStatementInput = z.object({
     .string()
     .min(1)
     .describe('Which scheme, from list_statements (BE-BNB-ABBR-BS, FR-2050, IFRS-SME-BS).'),
-  from: isoDate,
-  to: isoDate,
+  from: periodFrom(),
+  to: periodTo(),
 });
 
 export const FinancialAnalysisInput = z.object({
   company_id: companyId,
-  from: isoDate.describe('First day of the period the movements are read on: revenue, purchases, the result.'),
-  to: isoDate.describe('Last day of the period, and the day the balances are read at: equity, assets, debts, cash.'),
+  from: periodFrom('First day of the period the movements are read on: revenue, purchases, the result.'),
+  to: periodTo('Last day of the period, and the day the balances are read at: equity, assets, debts, cash.'),
 });
 
 export async function financialAnalysis(
   backend: Backend,
-  args: z.infer<typeof FinancialAnalysisInput>,
+  args: z.infer<typeof FinancialAnalysisInput> & { from: string; to: string },
 ): Promise<unknown> {
   const rows = await backend.rpc<Record<string, unknown>>('financial_analysis', {
     p_company_id: args.company_id,
@@ -885,8 +914,8 @@ export const ListAnalyticAxesInput = z.object({
 export const AnalyticReportInput = z.object({
   company_id: companyId,
   axis: z.string().min(1).describe('The analytic axis, by its code or its id: list_analytic_axes names them.'),
-  from: isoDate.describe('First day of the period.'),
-  to: isoDate.describe('Last day of the period.'),
+  from: periodFrom(),
+  to: periodTo(),
 });
 
 export const GenerateFecInput = z.object({

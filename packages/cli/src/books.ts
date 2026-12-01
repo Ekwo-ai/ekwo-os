@@ -10,7 +10,7 @@
  * and `tests/cli/no-rules.test.ts` reads the commands to keep it that way.
  */
 
-import type { Backend } from '@ekwo-ai/core';
+import { defaultPeriod, type Backend } from '@ekwo-ai/core';
 import { UsageError, boolFlag, stringFlag, type ParsedArgs } from './args.js';
 import { matchCompany } from './company.js';
 import { actAsUser, refuseInstallerKey, type UserDeps } from './identity.js';
@@ -73,11 +73,33 @@ export function required(value: string | undefined, what: string, flag: string):
   return value;
 }
 
-/** Today, as the machine running the command calls it. Printed wherever it is used. */
-export function today(): string {
-  const now = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/**
+ * Today, as every surface calls it: the core's, the day the database calls
+ * `current_date` on Supabase. Printed wherever it is used.
+ */
+export { today } from '@ekwo-ai/core';
+
+/**
+ * The period a report reads: `--from` and `--to` where they are given, and
+ * the core's default for the rest — `--to` today, `--from` the first day of
+ * the financial year that holds it — the same period the MCP server reads.
+ * `said` is the line that tells the reader which bound was filled in, or
+ * undefined when both were given.
+ */
+export async function readPeriod(
+  args: ParsedArgs,
+  backend: Backend,
+  companyId: string,
+): Promise<{ from: string; to: string; said: string | undefined }> {
+  const { from, to, defaulted } = await defaultPeriod(backend, companyId, {
+    from: stringFlag(args, 'from'),
+    to: stringFlag(args, 'to'),
+  });
+  const parts = [
+    ...(defaulted.includes('from') ? [`from the first day of the financial year, ${from}: no --from was given`] : []),
+    ...(defaulted.includes('to') ? [`to today, ${to}: no --to was given`] : []),
+  ];
+  return { from, to, said: parts.length === 0 ? undefined : parts.join('; ') };
 }
 
 async function readAll(): Promise<string> {

@@ -11,7 +11,7 @@
 
 import { agedBalance, generalLedger, journalBook, trialBalance } from '@ekwo-ai/core';
 import { UsageError, boolFlag, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
-import { BOOKS_FLAGS, openBooks, required, today, type BooksDeps } from '../books.js';
+import { BOOKS_FLAGS, openBooks, readPeriod, today, type BooksDeps } from '../books.js';
 import { setResult } from '../output.js';
 import { dim, heading, note, pairs, table } from '../ui.js';
 
@@ -22,26 +22,19 @@ const AGED_FLAGS = [...BOOKS_FLAGS, 'at', 'payable', 'receivable'] as const;
 
 const cell = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 
-/** `--from` is asked for; `--to` is today when it is not given, and the heading says so. */
-function period(args: ParsedArgs, usage: string): { from: string; to: string; toToday: boolean } {
-  const from = required(stringFlag(args, 'from'), 'the first day of the period', `--from <YYYY-MM-DD>. ${usage}`);
-  const given = stringFlag(args, 'to');
-  return { from, to: given ?? today(), toToday: given === undefined };
-}
-
 /** A second positional is a mistake worth naming, not an argument to drop. */
 function atMostOne(args: ParsedArgs, usage: string): string | undefined {
   if (args.positional.length > 1) throw new UsageError(`too_many_arguments: ${args.positional.slice(1).join(' ')}. ${usage}`);
   return args.positional[0];
 }
 
-const BALANCE_USAGE = 'usage: ekwo balance --from <YYYY-MM-DD> [--to <YYYY-MM-DD>]';
+const BALANCE_USAGE = 'usage: ekwo balance [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
 
 export async function balanceCommand(args: ParsedArgs, deps: BooksDeps = {}): Promise<number> {
   rejectUnknownFlags(args, PERIOD_FLAGS);
   if (args.positional.length > 0) throw new UsageError(`too_many_arguments: ${args.positional.join(' ')}. ${BALANCE_USAGE}`);
-  const { from, to, toToday } = period(args, BALANCE_USAGE);
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
 
   const result = (await trialBalance(backend, { company_id: company.id, from, to })) as {
     accounts: Row[];
@@ -50,7 +43,7 @@ export async function balanceCommand(args: ParsedArgs, deps: BooksDeps = {}): Pr
   setResult(result);
 
   heading(`Trial balance of ${company.name}, ${from} to ${to}`);
-  if (toToday) note(dim(`to today, ${to}: no --to was given`));
+  if (said !== undefined) note(dim(said));
   if (result.accounts.length === 0) note(dim('No account has a posted line or a balance in the period.'));
   else {
     table(
@@ -73,13 +66,13 @@ export async function balanceCommand(args: ParsedArgs, deps: BooksDeps = {}): Pr
   return 0;
 }
 
-const LEDGER_USAGE = 'usage: ekwo ledger [<account code>] --from <YYYY-MM-DD> [--to <YYYY-MM-DD>]';
+const LEDGER_USAGE = 'usage: ekwo ledger [<account code>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
 
 export async function ledgerCommand(args: ParsedArgs, deps: BooksDeps = {}): Promise<number> {
   rejectUnknownFlags(args, PERIOD_FLAGS);
   const account = atMostOne(args, LEDGER_USAGE);
-  const { from, to, toToday } = period(args, LEDGER_USAGE);
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
 
   const result = (await generalLedger(backend, {
     company_id: company.id,
@@ -90,7 +83,7 @@ export async function ledgerCommand(args: ParsedArgs, deps: BooksDeps = {}): Pro
   setResult(result);
 
   heading(`General ledger of ${company.name}${account === undefined ? '' : `, account ${account}`}, ${from} to ${to}`);
-  if (toToday) note(dim(`to today, ${to}: no --to was given`));
+  if (said !== undefined) note(dim(said));
   if (result.lines.length === 0) note(dim('No posted line in the period.'));
   else {
     table(
@@ -111,13 +104,13 @@ export async function ledgerCommand(args: ParsedArgs, deps: BooksDeps = {}): Pro
   return 0;
 }
 
-const JOURNAL_USAGE = 'usage: ekwo journal [<journal code>] --from <YYYY-MM-DD> [--to <YYYY-MM-DD>]';
+const JOURNAL_USAGE = 'usage: ekwo journal [<journal code>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
 
 export async function journalCommand(args: ParsedArgs, deps: BooksDeps = {}): Promise<number> {
   rejectUnknownFlags(args, PERIOD_FLAGS);
   const journal = atMostOne(args, JOURNAL_USAGE);
-  const { from, to, toToday } = period(args, JOURNAL_USAGE);
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
 
   const result = (await journalBook(backend, {
     company_id: company.id,
@@ -128,7 +121,7 @@ export async function journalCommand(args: ParsedArgs, deps: BooksDeps = {}): Pr
   setResult(result);
 
   heading(`Journal book of ${company.name}${journal === undefined ? '' : `, journal ${journal}`}, ${from} to ${to}`);
-  if (toToday) note(dim(`to today, ${to}: no --to was given`));
+  if (said !== undefined) note(dim(said));
   table(
     [
       { title: 'journal' }, { title: 'name' }, { title: 'entries', align: 'right' }, { title: 'lines', align: 'right' },

@@ -52,6 +52,19 @@ somewhere has already run it.
   `describe_pack` no longer swallows a failed read of the charts or of the
   fiscalisation regime: both are older than the schema floor, so a failure is
   an error, and it surfaces.
+- **One "today" and one default period, on every surface.** `today()` and
+  `defaultPeriod()` of the core say once what a report reads when it is not
+  told: `to` is today — the UTC date, the day the database calls
+  `current_date` on Supabase, where the command line used the machine's local
+  date — and `from` the first day of the company's financial year that holds
+  `to`, from `fiscal_years`, or from `fiscal_year_bounds()` of its pack where
+  no year of the company holds the day. `--from` becomes optional for
+  `ekwo balance`, `ledger`, `journal`, `statement <code>`, `analytic report`
+  and `contact statement`, and `from` and `to` for the MCP tools
+  `trial_balance`, `general_ledger`, `journal_book`, `subledger`,
+  `contact_statement`, `financial_statement`, `financial_analysis` and
+  `analytic_report`; both call the same function, and every answer states
+  the period it read. `tests/default_period.test.ts`.
 
 ## [0.30.0] — 2026-11-30
 

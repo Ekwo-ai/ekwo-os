@@ -14,7 +14,7 @@
 
 import { financialStatement, listStatements } from '@ekwo-ai/core';
 import { UsageError, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
-import { BOOKS_FLAGS, openBooks, required, type BooksDeps } from '../books.js';
+import { BOOKS_FLAGS, openBooks, readPeriod, type BooksDeps } from '../books.js';
 import { setResult } from '../output.js';
 import { bold, dim, heading, note, table, warn } from '../ui.js';
 
@@ -23,7 +23,7 @@ type Row = Record<string, unknown>;
 const LIST_FLAGS = [...BOOKS_FLAGS, 'at'] as const;
 const STATEMENT_FLAGS = [...BOOKS_FLAGS, 'from', 'to'] as const;
 
-const USAGE = 'usage: ekwo statement [--at <YYYY-MM-DD>] | ekwo statement <code> --from <YYYY-MM-DD> --to <YYYY-MM-DD>';
+const USAGE = 'usage: ekwo statement [--at <YYYY-MM-DD>] | ekwo statement <code> [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
 
 const cell = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 
@@ -79,10 +79,8 @@ async function listCommand(args: ParsedArgs, deps: BooksDeps): Promise<number> {
 
 async function printCommand(code: string, args: ParsedArgs, deps: BooksDeps): Promise<number> {
   rejectUnknownFlags(args, STATEMENT_FLAGS);
-  // A statement covers a period the caller names: neither day is taken to be today.
-  const from = required(stringFlag(args, 'from'), 'the first day of the period', `--from <YYYY-MM-DD>. ${USAGE}`);
-  const to = required(stringFlag(args, 'to'), 'the last day of the period', `--to <YYYY-MM-DD>. ${USAGE}`);
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
 
   const result = (await financialStatement(backend, { company_id: company.id, statement_code: code, from, to })) as {
     lines: Row[];
@@ -91,6 +89,7 @@ async function printCommand(code: string, args: ParsedArgs, deps: BooksDeps): Pr
   setResult(result);
 
   heading(`${code} of ${company.name}, ${from} to ${to}`);
+  if (said !== undefined) note(dim(said));
   if (result.lines.length === 0) note(dim(`The scheme ${code} has no line: see ekwo statement for the codes of this company.`));
   else {
     const depth = depths(result.lines);

@@ -17,7 +17,7 @@
  * the opposite — they need a connection and know nothing about `packs/`.
  */
 
-import { bankAccountScheme } from '@ekwo-ai/core';
+import { bankAccountScheme, today } from '@ekwo-ai/core';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { rejectUnknownFlags, boolFlag, stringFlag, UsageError, type ParsedArgs } from '../args.js';
@@ -460,8 +460,7 @@ async function describeSubcommand(args: ParsedArgs): Promise<number> {
  */
 /** The threshold of exemption that holds today, and since when, where the pack declares one. */
 function exemptionText(exemption: PackExemption[] | undefined): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const holding = [...(exemption ?? [])].reverse().find((entry) => entry.valid_from <= today);
+  const holding = [...(exemption ?? [])].reverse().find((entry) => entry.valid_from <= today());
   return holding === undefined
     ? ''
     : ` · exempted below ${holding.turnover_below.amount} ${holding.turnover_below.currency} since ${holding.valid_from}`;

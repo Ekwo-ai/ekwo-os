@@ -11,7 +11,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCOUNT_TYPES, INVOICE_LABEL_KEYS, internalGroup, type AccountType } from '@ekwo-ai/core';
+import { ACCOUNT_TYPES, INVOICE_LABEL_KEYS, internalGroup, today, type AccountType } from '@ekwo-ai/core';
 import { validate, type Issue } from './schema.js';
 import { ruleCatches, ruleTakes } from './rules.js';
 import { resolveInheritedStatements, type InheritableFramework } from './inherit.js';
@@ -196,7 +196,7 @@ export async function vatRegime(manifest: Manifest, root?: string): Promise<VatR
   const released = manifest.released_at ?? '';
   const on = /^\d{4}-\d{2}-\d{2}$/.test(released)
     ? released
-    : (new Date().toISOString().slice(0, 10) as string);
+    : today();
   // The entry that says it is the reason code list, and not whichever
   // `standard` was written down first: an accounting standard is a `standard`
   // too, and reading it as this one authorised a code nobody published.
@@ -244,7 +244,7 @@ function packDay(manifest: Manifest): string {
   const released = manifest.released_at ?? '';
   return /^\d{4}-\d{2}-\d{2}$/.test(released)
     ? released
-    : (new Date().toISOString().slice(0, 10) as string);
+    : today();
 }
 
 /**

@@ -11,7 +11,7 @@
 
 import { analyticReport, listAnalyticAxes } from '@ekwo-ai/core';
 import { UsageError, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
-import { BOOKS_FLAGS, openBooks, required, type BooksDeps } from '../books.js';
+import { BOOKS_FLAGS, openBooks, readPeriod, required, type BooksDeps } from '../books.js';
 import { setResult } from '../output.js';
 import { dim, heading, note, table } from '../ui.js';
 
@@ -52,9 +52,8 @@ async function axes(args: ParsedArgs, deps: BooksDeps): Promise<number> {
 async function report(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   rejectUnknownFlags(args, REPORT_FLAGS);
   const axis = required(stringFlag(args, 'axis'), 'the analytic axis', '--axis <code>');
-  const from = required(stringFlag(args, 'from'), 'the first day of the period', '--from <YYYY-MM-DD>');
-  const to = required(stringFlag(args, 'to'), 'the last day of the period', '--to <YYYY-MM-DD>');
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
 
   const result = (await analyticReport(backend, { company_id: company.id, axis, from, to })) as {
     axis: Row;
@@ -66,6 +65,7 @@ async function report(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   setResult(result);
 
   heading(`Result by ${text(result.axis['code'])}, ${from} to ${to}, in ${company.name}`);
+  if (said !== undefined) note(dim(said));
   const figures = (row: Row): string[] => [text(row['income']), text(row['expense']), text(row['result']), text(row['fixed_assets'])];
   // A value below another is indented under it; its figures are the subtotal.
   const rows = result.values.map((value) => [

@@ -190,7 +190,7 @@ reach and whether you may write; without that box ticked, you read.
 | The contacts that are probably one party | `ekwo contact duplicates` | `suggest_duplicate_contacts` |
 | One party created twice, joined | `ekwo contact merge <keep> <absorb>` | `merge_contacts` |
 | A contact and where its account stands, in one read | `ekwo contact list --query <name> --balance [--at <date>]` | `search_contacts` with `with_balance: true` |
-| What a customer owes, line by line | `ekwo contact statement "<name>" --from <date> --to <date>` | `contact_statement` |
+| What a customer owes, line by line | `ekwo contact statement "<name>" [--from <date>] [--to <date>]` | `contact_statement` |
 | A certificate a buyer handed over (resale, exemption), which a sale under a tax that applies on one needs | `ekwo contact certificate add "<name>" <reference> --from <date> [--territory <code>]`, `ekwo contact certificate list` | `record_tax_certificate`, `list_tax_certificates` |
 | Accounts and tax codes | the country's set-up page | `list_accounts`, `describe_pack` |
 | A draft invoice | `ekwo doc new --contact <name> --line "name=…,price=…,account=<code>,tax=<code>" --ref <yours>` | `create_document` |
@@ -218,14 +218,18 @@ reach and whether you may write; without that box ticked, you read.
 | A received Peppol file, or whether a recipient is on Peppol (no installation needed) | `ekwo peppol validate <file>`, `ekwo peppol lookup <participant>` | — |
 | The VAT return of a period | `ekwo vat --from <date> --to <date> [--form <code>]` | `vat_return` |
 | The recapitulative statement of supplies to other Member States | `ekwo ecsl --from <date> --to <date> [--form <code>]` | `ec_sales_list` |
-| A balance sheet or an income statement on a scheme of the pack | `ekwo statement`, then `ekwo statement <code> --from <date> --to <date>` | `list_statements`, then `financial_statement` |
+| A balance sheet or an income statement on a scheme of the pack | `ekwo statement`, then `ekwo statement <code> [--from <date>] [--to <date>]` | `list_statements`, then `financial_statement` |
 | The rate a foreign currency closes at, which the close of a year revalues what is still open in it at — the user gives it | `ekwo close rate <currency> <rate> --on <YYYY-MM-DD> [--source …]` | `currency_revaluation`, then `set_closing_rate` |
 | A month closed, or a financial year (and undone) — only when the user asked for that one | `ekwo close month <YYYY-MM>`, `ekwo close year <name> [--final]`; `ekwo reopen month\|year …` — each asks, and needs `--yes` outside a terminal | `lock_period`, `close_fiscal_year`, `close_fiscal_year_finally`, `reopen_fiscal_year` |
 | The VAT instalments a company's scheme asks for in a year | `ekwo status` | `instalment_plan` |
-| Trial balance, the lines of an account, a journal | `ekwo balance --from <date> --to <date>`, `ekwo ledger [<account>] --from …`, `ekwo journal [<journal>] --from …` | `trial_balance`, `general_ledger`, `journal_book` |
+| Trial balance, the lines of an account, a journal | `ekwo balance [--from <date>] [--to <date>]`, `ekwo ledger [<account>] [--from …]`, `ekwo journal [<journal>] [--from …]` | `trial_balance`, `general_ledger`, `journal_book` |
 | What customers still owe, by days overdue | `ekwo aged [--payable] --at <date>` | `aged_balance` |
 | What is overdue, customers and suppliers, in every company of the portfolio | — | `portfolio_overview` |
-| The result by project, cost centre or site | `ekwo analytic report --axis <code> --from … --to …` | `list_analytic_axes`, `analytic_report` |
+| The result by project, cost centre or site | `ekwo analytic report --axis <code> [--from …] [--to …]` | `list_analytic_axes`, `analytic_report` |
+
+A report of the ledger asked without dates reads the financial year that
+holds today, from its first day to today, on the command line and in the MCP
+server alike, and every answer states the period it read.
 
 A line names its account and its tax by **code**, never by rate: several taxes
 share a rate. The codes are the country's: on its set-up page, and from

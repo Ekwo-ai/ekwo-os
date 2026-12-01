@@ -393,9 +393,11 @@ describe('the verbs', () => {
     const earlier = await ekwo(['contact', 'list', '--query', 'client', '--at', '2026-05-31']);
     expect(earlier.data).toMatchObject({ contacts: [{ id: contactId, balance: '0.00', open_items: 0 }] });
 
-    const unnamed = await ekwo(['contact', 'statement', 'Client Example']);
-    expect(unnamed.exitCode).toBe(EXIT_USAGE);
-    expect(unnamed.error?.name).toBe('missing_argument');
+    // Without --from, the first day of the financial year that holds --to,
+    // the period the MCP server reads too; the answer states it.
+    const unnamed = await ekwo(['contact', 'statement', 'Client Example', '--to', '2026-12-31']);
+    expect(unnamed.exitCode).toBe(0);
+    expect(unnamed.data).toMatchObject({ period: { from: '2026-01-01', to: '2026-12-31' }, closing_balance: statement.closing_balance });
   });
 
   it('match settles a statement line against a document, through settle_from_statement()', async () => {

@@ -27,7 +27,7 @@ import {
   type CreateContactArgs,
 } from '@ekwo-ai/core';
 import { UsageError, boolFlag, numberFlag, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
-import { BOOKS_FLAGS, CREATE_FLAGS, given, openBooks, stdinDocument, today, type BooksDeps } from '../books.js';
+import { BOOKS_FLAGS, CREATE_FLAGS, given, openBooks, readPeriod, stdinDocument, today, type BooksDeps } from '../books.js';
 import { setResult } from '../output.js';
 import { dim, heading, note, pairs, step, table } from '../ui.js';
 
@@ -258,15 +258,10 @@ async function statement(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   rejectUnknownFlags(args, STATEMENT_FLAGS);
   const wanted = args.positional[1];
   if (wanted === undefined || wanted.length === 0) {
-    throw new UsageError('missing_argument: the contact. `ekwo contact statement "<name|id>" --from <date>`.');
+    throw new UsageError('missing_argument: the contact. `ekwo contact statement "<name|id>" [--from <date>] [--to <date>]`.');
   }
-  const from = stringFlag(args, 'from');
-  if (from === undefined) {
-    throw new UsageError('missing_argument: --from, the first day of the period. The balance carried forward is the one before it.');
-  }
-  const givenTo = stringFlag(args, 'to');
-  const to = givenTo ?? today();
   const { backend, company } = await openBooks(args, deps);
+  const { from, to, said } = await readPeriod(args, backend, company.id);
   const contact = await resolveContact(backend, company.id, wanted);
 
   const result = (await contactStatement(backend, { company_id: company.id, contact_id: contact.id, from, to })) as {
@@ -278,7 +273,7 @@ async function statement(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   setResult(result);
 
   heading(`Statement of ${contact.name}, ${from} to ${to}`);
-  if (givenTo === undefined) note(dim(`to today, ${to}: no --to was given`));
+  if (said !== undefined) note(dim(said));
   pairs([['carried forward', result.opening_balance]]);
   if (result.lines.length === 0) note(dim('No posted line in the period.'));
   else {
