@@ -443,12 +443,22 @@ Never hand a script the `service_role` key.
 import { EkwoClient } from '@ekwo-ai/core';
 import { createClient } from '@supabase/supabase-js';
 
-const ekwo = new EkwoClient(createClient(url, key));
+// The project URL and its publishable key; the person signs in, and row level
+// security decides what the client reads.
+const supabase = createClient(url, publishableKey);
+await supabase.auth.signInWithPassword({ email, password });
+const ekwo = new EkwoClient(supabase);
 
 await ekwo.postDocument(documentId);
 const balance = await ekwo.trialBalance({ companyId, from: '2026-01-01', to: '2026-12-31' });
 const boxes   = await ekwo.vatReturn({ companyId, from: '2026-07-01', to: '2026-09-30' });
 ```
+
+The client finds the books in their own schema, `ekwo`, by itself — the
+project serves that schema through its Data API
+([decision 0090](docs/decisions/0090-the-socle-has-its-own-schema.md)) — and
+answers as the command line and the MCP server do: the same rows, amounts as
+decimal strings, the period said back.
 
 ## Format libraries
 

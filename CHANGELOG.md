@@ -25,6 +25,28 @@ somewhere has already run it.
   totals. Column D is not carried: no purchase code of the pack is New
   York's. `schema_min` 20261201070000.
 
+### Changed
+
+- **`EkwoClient` answers as the command line and the MCP server do, and finds
+  the socle by its marker.** Every method goes through the function of
+  `books/` that answers the same question, over a backend built from the
+  client it is given (`supabaseBackend()`, moved from the MCP server, which
+  now builds its own on it): the socle is looked for in `ekwo`, then
+  `public` (decision 0090), so `new EkwoClient(createClient(url, key))` reads
+  an installation after the move. The methods keep their names and
+  arguments, and the rows they returned are still the array they return;
+  the rest of the answer is readable on it — `trialBalance()` carries
+  `period` and `totals`, `vatReturn()` `period`, `report_code` and the
+  declaration filed for it, `agedBalance()` `at` and `group`,
+  `contactStatement()` `opening_balance`, `closing_balance` and `lines`,
+  `subledger()` `control`. Amounts are decimal strings, as the types always
+  said. `postDocument()` adds `entry_lines` to the entry, `reconcile()`
+  returns the matching row, `vatReturn()` takes an optional `reportCode`.
+  `EkwoError` is now a `BooksError`: its `code` is the socle's refusal code
+  (`period_locked`), no longer the SQLSTATE. `ekwo.backend` hands any other
+  function of the core the same connection. The README examples are run as
+  written by `tests/readme_client.test.ts`.
+
 ## [0.30.0] — 2026-11-30
 
 ### Added

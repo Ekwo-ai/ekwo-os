@@ -57,6 +57,24 @@ export interface FakeSupabaseOptions {
   maxRows?: number;
 }
 
+/** The names this stand-in reads a header by, as the command line writes them. */
+const HEADER_NAMES = ['apikey', 'Authorization', 'Accept-Profile', 'Content-Profile', 'Prefer'];
+
+/**
+ * The headers of a request by those names, whether they came as a plain
+ * object — the command line's client — or as `Headers`, which
+ * `@supabase/supabase-js` sends and which reads a name in any case.
+ */
+function headersOf(init: RequestInit | undefined): Record<string, string> {
+  const headers = new Headers(init?.headers);
+  return Object.fromEntries(
+    HEADER_NAMES.flatMap((name) => {
+      const value = headers.get(name);
+      return value === null ? [] : [[name, value]];
+    }),
+  );
+}
+
 export function fakeSupabase(pg: PGlite, options: FakeSupabaseOptions = {}): FakeSupabase {
   const accounts: Account[] = [];
   const access = new Map<string, string>();
@@ -79,7 +97,7 @@ export function fakeSupabase(pg: PGlite, options: FakeSupabaseOptions = {}): Fak
   };
 
   const bearer = (init: RequestInit | undefined): string | undefined => {
-    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const headers = headersOf(init);
     if (headers['apikey'] !== ANON_KEY) return undefined;
     const token = headers['Authorization']?.replace(/^Bearer /, '');
     return token === undefined ? undefined : access.get(token);
@@ -98,7 +116,7 @@ export function fakeSupabase(pg: PGlite, options: FakeSupabaseOptions = {}): Fak
   const rest = async (userId: string, url: URL, init: RequestInit | undefined): Promise<Response> => {
     // A schema other than `public` is asked for by header, as PostgREST
     // serves a module: `Accept-Profile` to read, `Content-Profile` to write.
-    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const headers = headersOf(init);
     const schema = headers['Content-Profile'] ?? headers['Accept-Profile'] ?? 'public';
     const path = `${schema}.${url.pathname.replace('/rest/v1/', '')}`.replace(`${schema}.rpc/`, `rpc/${schema}.`);
     // PostgREST puts the profile first on the search path of the request, so

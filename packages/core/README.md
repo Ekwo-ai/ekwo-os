@@ -33,7 +33,11 @@ import { EkwoClient } from '@ekwo-ai/core';
 import { fecFileName } from '@ekwo-ai/fec';
 import { createClient } from '@supabase/supabase-js';
 
-const ekwo = new EkwoClient(createClient(url, key));
+// The project URL and its publishable key; the person signs in, and row level
+// security decides what the client reads.
+const supabase = createClient(url, publishableKey);
+await supabase.auth.signInWithPassword({ email, password });
+const ekwo = new EkwoClient(supabase);
 
 const entry = await ekwo.postDocument(documentId);
 await ekwo.reconcile(receivableLineId, bankLineId);
@@ -45,6 +49,14 @@ const aged    = await ekwo.agedBalance(companyId, '2026-09-30', 'receivable');
 const fec = await ekwo.generateFec({ companyId, from: '2026-01-01', to: '2026-12-31' });
 await writeFile(fecFileName('123456789', '2026-12-31'), fec, 'utf8');
 ```
+
+The client finds the books in their own schema, `ekwo`, by itself — the
+project serves that schema through its Data API — and every method answers
+through the same functions as the command line and the MCP server: the rows it
+always returned, amounts as decimal strings, and the rest of their answer on
+the array (`balance.totals`, `boxes.period`). `ekwo.backend` hands any other
+function of this package the same connection:
+`listDocuments(ekwo.backend, { company_id: companyId })`.
 
 Without a Supabase client, format the file yourself from the rows of
 `fec_lines()`:

@@ -32,3 +32,4 @@ export * from './closing.js';
 export * from './document-pdf.js';
 export * from './archive.js';
 export * from './attachments.js';
+export * from './supabase.js';

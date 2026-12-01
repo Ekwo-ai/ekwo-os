@@ -379,17 +379,30 @@ export async function contactStatement(
   backend: Backend,
   args: ContactStatementArgs,
 ): Promise<unknown> {
+  return contactStatementAnswer(args, await contactStatementRows(backend, args));
+}
+
+/** The amounts of a row of `contact_statement()`. */
+const STATEMENT_AMOUNTS = ['debit', 'credit', 'running_balance', 'matched_amount', 'open_amount'];
+
+/**
+ * The rows of `contact_statement()` as the function returns them — the
+ * opening row first, `row_kind` on each — with the amounts as decimal strings.
+ */
+export async function contactStatementRows(backend: Backend, args: ContactStatementArgs): Promise<Row[]> {
   const rows = await backend.rpc<Row>('contact_statement', {
     p_company_id: args.company_id,
     p_contact_id: args.contact_id,
     p_from: args.from,
     p_to: args.to,
   });
+  return moneyFields(rows, STATEMENT_AMOUNTS);
+}
+
+/** The statement read from those rows: the balance carried forward, the lines, the balance it ends on. */
+export function contactStatementAnswer(args: ContactStatementArgs, rows: Row[]) {
   const opening = rows.find((row) => row['row_kind'] === 'opening');
-  const lines = moneyFields(
-    rows.filter((row) => row['row_kind'] === 'line').map(({ row_kind: _kind, ...line }) => line),
-    ['debit', 'credit', 'running_balance', 'matched_amount', 'open_amount'],
-  );
+  const lines = rows.filter((row) => row['row_kind'] === 'line').map(({ row_kind: _kind, ...line }) => line);
   const openingBalance = money(opening?.['running_balance'] ?? 0);
   return {
     contact_id: args.contact_id,
