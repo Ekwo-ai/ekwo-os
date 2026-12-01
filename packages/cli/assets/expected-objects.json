@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.30.0",
-  "migration": "20261130100000",
+  "migration": "20261201090000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -16526,6 +16526,88 @@
               "type": "timestamp with time zone"
             }
           ]
+        },
+        {
+          "name": "team_members",
+          "columns": [
+            {
+              "name": "company_id",
+              "type": "uuid"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone"
+            },
+            {
+              "name": "handle",
+              "type": "text"
+            },
+            {
+              "name": "id",
+              "type": "uuid"
+            },
+            {
+              "name": "is_agent",
+              "type": "boolean"
+            },
+            {
+              "name": "joined_at",
+              "type": "timestamp with time zone"
+            },
+            {
+              "name": "left_at",
+              "type": "timestamp with time zone"
+            },
+            {
+              "name": "team_id",
+              "type": "uuid"
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone"
+            }
+          ]
+        },
+        {
+          "name": "teams",
+          "columns": [
+            {
+              "name": "channel_kind",
+              "type": "text"
+            },
+            {
+              "name": "channel_ref",
+              "type": "text"
+            },
+            {
+              "name": "company_id",
+              "type": "uuid"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone"
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "id",
+              "type": "uuid"
+            },
+            {
+              "name": "name",
+              "type": "text"
+            },
+            {
+              "name": "slug",
+              "type": "text"
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone"
+            }
+          ]
         }
       ],
       "views": [],
@@ -16603,8 +16685,16 @@
           "arguments": "p_company_id uuid, p_segment_id uuid, p_contact_id uuid, p_added_by text, p_note text"
         },
         {
+          "name": "join_team",
+          "arguments": "p_company_id uuid, p_team_id uuid, p_handle text, p_is_agent boolean"
+        },
+        {
           "name": "leave_segment",
           "arguments": "p_company_id uuid, p_segment_id uuid, p_contact_id uuid"
+        },
+        {
+          "name": "leave_team",
+          "arguments": "p_company_id uuid, p_team_id uuid, p_handle text"
         },
         {
           "name": "log_activity",
@@ -16643,6 +16733,10 @@
           "arguments": "p_company_id uuid"
         },
         {
+          "name": "team_list",
+          "arguments": "p_company_id uuid, p_member text"
+        },
+        {
           "name": "timeline",
           "arguments": "p_company_id uuid, p_contact_id uuid, p_deal_id uuid, p_since timestamp with time zone, p_kinds text[], p_limit integer"
         },
@@ -16653,6 +16747,10 @@
         {
           "name": "upsert_card",
           "arguments": "p_company_id uuid, p_contact_id uuid, p_patch jsonb"
+        },
+        {
+          "name": "upsert_team",
+          "arguments": "p_company_id uuid, p_slug text, p_patch jsonb"
         },
         {
           "name": "vcard_value",
@@ -16749,6 +16847,26 @@
           "table": "stages",
           "name": "crm_stages_write",
           "command": "all"
+        },
+        {
+          "table": "team_members",
+          "name": "crm_team_members_select",
+          "command": "select"
+        },
+        {
+          "table": "team_members",
+          "name": "crm_team_members_write",
+          "command": "all"
+        },
+        {
+          "table": "teams",
+          "name": "crm_teams_select",
+          "command": "select"
+        },
+        {
+          "table": "teams",
+          "name": "crm_teams_write",
+          "command": "all"
         }
       ],
       "triggers": [
@@ -16823,6 +16941,14 @@
         {
           "table": "stages",
           "name": "crm_stages_set_updated_at"
+        },
+        {
+          "table": "team_members",
+          "name": "crm_team_members_set_updated_at"
+        },
+        {
+          "table": "teams",
+          "name": "crm_teams_set_updated_at"
         }
       ],
       "types": [
@@ -17041,6 +17167,38 @@
               "select",
               "update"
             ]
+          },
+          {
+            "name": "team_members",
+            "anon": [],
+            "authenticated": [
+              "delete",
+              "insert",
+              "select",
+              "update"
+            ],
+            "service_role": [
+              "delete",
+              "insert",
+              "select",
+              "update"
+            ]
+          },
+          {
+            "name": "teams",
+            "anon": [],
+            "authenticated": [
+              "delete",
+              "insert",
+              "select",
+              "update"
+            ],
+            "service_role": [
+              "delete",
+              "insert",
+              "select",
+              "update"
+            ]
           }
         ],
         "views": [],
@@ -17233,8 +17391,30 @@
             ]
           },
           {
+            "name": "join_team",
+            "arguments": "p_company_id uuid, p_team_id uuid, p_handle text, p_is_agent boolean",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
             "name": "leave_segment",
             "arguments": "p_company_id uuid, p_segment_id uuid, p_contact_id uuid",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
+            "name": "leave_team",
+            "arguments": "p_company_id uuid, p_team_id uuid, p_handle text",
             "anon": [],
             "authenticated": [
               "execute"
@@ -17343,6 +17523,17 @@
             ]
           },
           {
+            "name": "team_list",
+            "arguments": "p_company_id uuid, p_member text",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
             "name": "timeline",
             "arguments": "p_company_id uuid, p_contact_id uuid, p_deal_id uuid, p_since timestamp with time zone, p_kinds text[], p_limit integer",
             "anon": [],
@@ -17364,6 +17555,17 @@
           {
             "name": "upsert_card",
             "arguments": "p_company_id uuid, p_contact_id uuid, p_patch jsonb",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
+            "name": "upsert_team",
+            "arguments": "p_company_id uuid, p_slug text, p_patch jsonb",
             "anon": [],
             "authenticated": [
               "execute"

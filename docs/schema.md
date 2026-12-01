@@ -3626,6 +3626,8 @@ The record of a relationship, kept beside the books on the same contacts: cards,
 | [`segment_members`](#crm-segment_members) | A contact in a segment. A contact who leaves keeps the row, with left_at set; joining again clears it. One row per segment and contact. |
 | [`segments`](#crm-segments) | A group of contacts, in a tree: a taxonomy branch, a target, a cohort, a brand. A parent belongs to the same company, and the chain of parents has no cycle and at most 32 levels. |
 | [`stages`](#crm-stages) | One step of a pipeline, in the order of position. A deal opens at the first open stage; reaching a won or a lost stage closes it. |
+| [`team_members`](#crm-team_members) | A member of a team, as a handle — the word it writes as actor and owner — a person or an agent. A member who leaves keeps the row, with left_at set; joining again clears it. |
+| [`teams`](#crm-teams) | A team that works relationships together — people and agents — named by a slug, the handle a card or a deal it owns carries as owner, with the conversation it keeps elsewhere. |
 
 <a id="crm-activities"></a>
 
@@ -3856,11 +3858,62 @@ Constraints:
 - `UNIQUE (company_id, pipeline_id, "position")`
 - `UNIQUE (id, pipeline_id)`
 
+<a id="crm-team_members"></a>
+
+#### `team_members`
+
+A member of a team, as a handle — the word it writes as actor and owner — a person or an agent. A member who leaves keeps the row, with left_at set; joining again clears it.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` | not null |
+| `company_id` | `uuid` | not null |
+| `team_id` | `uuid` | not null |
+| `handle` | `text` | not null |
+| `is_agent` | `boolean` | not null — True for an AI agent, false for a person. Both read and write with the capabilities of their own membership of the company. |
+| `joined_at` | `timestamp with time zone` | not null |
+| `left_at` | `timestamp with time zone` |  |
+| `created_at` | `timestamp with time zone` | not null |
+| `updated_at` | `timestamp with time zone` | not null |
+
+Constraints:
+
+- `CHECK ((length(btrim(handle)) > 0))`
+- `PRIMARY KEY (id)`
+- `UNIQUE (company_id, team_id, handle)`
+
+<a id="crm-teams"></a>
+
+#### `teams`
+
+A team that works relationships together — people and agents — named by a slug, the handle a card or a deal it owns carries as owner, with the conversation it keeps elsewhere.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` | not null |
+| `company_id` | `uuid` | not null |
+| `slug` | `text` | not null — The team's handle: lower case, digits, hyphens and underscores, unique in the company. A card or a deal whose owner is this slug is the team's. |
+| `name` | `text` | not null |
+| `description` | `text` |  |
+| `channel_kind` | `text` | The service the team's conversation is kept on — a group of a messaging application, a chat channel — as a lower-case word. Null when the team keeps none. Named with channel_ref, or not at all. |
+| `channel_ref` | `text` | The identifier of the team's conversation on that service: the group, the channel. The module reads it out and never writes to the conversation. |
+| `created_at` | `timestamp with time zone` | not null |
+| `updated_at` | `timestamp with time zone` | not null |
+
+Constraints:
+
+- `CHECK (((channel_kind IS NULL) OR (channel_kind ~ '^[a-z0-9][a-z0-9_-]*$'::text)))`
+- `CHECK (((channel_kind IS NULL) = (channel_ref IS NULL)))`
+- `CHECK ((slug ~ '^[a-z0-9][a-z0-9_-]*$'::text))`
+- `PRIMARY KEY (id)`
+- `UNIQUE (id, company_id)`
+- `UNIQUE (company_id, slug)`
+
 ### Functions
 
 | Function | Purpose |
 |---|---|
-| `archive_tables()` | What an archive of one company does with each table of this module: all nine travel — a relationship is the company's as much as its books, the documents its deals carry with it, and the generic e-mail domains the company added for itself (the installation's rows belong to no company). Read by `ekwo.company_archive_tables()`. |
+| `archive_tables()` | What an archive of one company does with each table of this module: all eleven travel — a relationship is the company's as much as its books, the documents its deals carry with it, the generic e-mail domains the company added for itself (the installation's rows belong to no company), and the teams that work it. Read by `ekwo.company_archive_tables()`. |
 | `attach_document(p_company_id uuid, p_deal_id uuid, p_document_id uuid)` | Attaches a document of the company — a quote, an order, an invoice — to a deal of the same company. The same pair again returns the link already kept; a document another deal carries is refused, crm_document_in_another_deal. From then on an answer recorded on the document moves the deal (accepted: won; declined: lost when no other quote of the deal is alive); an answer recorded before is not replayed. Needs crm.write, and a document the caller can read (crm_unknown_document). |
 | `board(p_company_id uuid, p_pipeline_id uuid, p_include_closed boolean)` | One pipeline of a company as a board, or every pipeline when none is named: its stages in order, each with its deals — the open ones, and the closed ones too under p_include_closed — each with the documents it carries and their quote_status (crm.deal_documents_of()), how many there are, and the sum of their amounts by currency. The pipeline carries the same totals over all its stages. A deal without an amount is counted and summed in no currency. Amounts are decimal strings. A pipeline of another company is refused by name, crm_unknown_pipeline. Needs crm.read. |
 | `card_of(p_company_id uuid, p_contact_id uuid)` | Everything on one contact, as one JSON object: the contact as the socle holds it, its organisation, its card — with first_interaction_at, last_interaction_at and interactions computed by crm.interactions_of() — the segments it is in now, the open deals with it — and, for an organisation, with its people — each with the documents it carries and their quote_status (crm.deal_documents_of()), and its 20 latest activities. Needs crm.read. |
@@ -3878,7 +3931,9 @@ Constraints:
 | `interactions_of(p_company_id uuid, p_contact_ids uuid[])` | For each contact named, its first and last interaction and how many there were, computed from crm.activities whenever it is read — the one source of these dates. An interaction is an e-mail in or out, a call, a meeting or a message; for an organisation, its people's count too. A contact with none is absent. last_activity_at on the card is another fact: the latest activity of any kind. |
 | `is_generic_email_domain(p_company_id uuid, p_domain text)` | Whether a domain names no organisation for a company: it, or a domain it is a sub-domain of, is on crm.generic_email_domains — among the installation's rows or the company's own. |
 | `join_segment(p_company_id uuid, p_segment_id uuid, p_contact_id uuid, p_added_by text, p_note text)` | Puts a contact in a segment of the same company. A contact who had left joins again on the same row: left_at goes back to null and joined_at is the day of the return. A contact already in it stays as it is, with the note replaced when one is given. Needs crm.write. |
+| `join_team(p_company_id uuid, p_team_id uuid, p_handle text, p_is_agent boolean)` | Puts a handle — a person or an agent — in a team of the same company. A member who had left joins again on the same row: left_at goes back to null and joined_at is the day of the return. A member already in it stays, with is_agent as given. Refuses a team of another company, crm_unknown_team. Needs crm.write. |
 | `leave_segment(p_company_id uuid, p_segment_id uuid, p_contact_id uuid)` | Takes a contact out of a segment by setting left_at; the row stays, so the membership is remembered. Leaving twice keeps the first date. Refuses a contact that was never in it, crm_not_a_member. Needs crm.write. |
+| `leave_team(p_company_id uuid, p_team_id uuid, p_handle text)` | Takes a member out of a team by setting left_at; the row stays, so the membership is remembered. Leaving twice keeps the first date. Refuses a handle that was never in it, crm_not_a_member. Needs crm.write. |
 | `log_activity(p_company_id uuid, p_contact_id uuid, p_kind crm.activity_kind, p_subject text, p_body text, p_deal_id uuid, p_actor text, p_occurred_at timestamp with time zone, p_link text, p_payload jsonb, p_source text, p_source_ref text)` | Writes one activity of a contact, optionally about one deal of the same company, and moves the card's last_activity_at. An activity read from elsewhere names its source and its identifier there: the same pair a second time writes nothing and returns the activity already kept, which is what makes an import idempotent. Needs crm.write. |
 | `log_activity_by_email(p_company_id uuid, p_email text, p_kind crm.activity_kind, p_subject text, p_body text, p_deal_id uuid, p_actor text, p_occurred_at timestamp with time zone, p_link text, p_payload jsonb, p_source text, p_source_ref text, p_name text)` | Writes one activity named by an e-mail address rather than by a contact: the contact and its organisation are found or created by crm.contact_from_email() (p_name names a new contact), then the activity is written by crm.log_activity(). The same (source, source_ref) a second time writes nothing, looks nothing up, and returns the activity already kept with replayed true. Needs crm.write, and contacts.write to create a contact. Returns the activity, contact_id, organisation_id, contact_created, organisation_created and replayed. |
 | `move_deal(p_company_id uuid, p_deal_id uuid, p_stage_id uuid)` | Moves a deal to another stage of its pipeline and logs it as a system activity (crm.place_deal()). Reaching a won or a lost stage closes the deal with its date and its outcome; going back to an open stage opens it again. A deal won makes the organisation at the root of its contact's chain a customer — other becomes customer, supplier becomes both — which needs contacts.write. The same stage again changes nothing. Needs crm.write. |
@@ -3888,9 +3943,11 @@ Constraints:
 | `require(p_company_id uuid, p_capability text, p_what text)` | Raises crm_module_not_enabled when the module is off for the company or the caller is not a member of it, and crm_not_allowed when the caller does not hold the capability. The first lines of every function of this module; the policies still decide every row. |
 | `search_cards(p_company_id uuid, p_query text, p_status crm.relationship_status, p_segment_id uuid, p_stage_id uuid, p_country character, p_language character, p_owner text, p_no_outbound boolean, p_active_since timestamp with time zone, p_inactive_since timestamp with time zone, p_limit integer)` | The cards of a company, filtered: a text found in the name, the e-mail or the organisation's name, a status, a segment the contact is in now, a stage one of its deals is at, a country and a language (the contact's, or its organisation's where it has none), an owner, no_outbound, active since or inactive since a moment. Every filter is optional. Merged contacts are left out. Most recently active first, at most p_limit rows (50). |
 | `segment_tree(p_company_id uuid)` | Every segment of a company as a tree: each one with its parent, its depth (0 at a root), the path of slugs from the root down to it, and how many contacts are in it now — a contact who left is not counted. Ordered by path, so a parent comes just before its children. Needs crm.read. |
+| `team_list(p_company_id uuid, p_member text)` | The teams of a company — or, with p_member, those a handle is in now — each with its members now (persons first, then agents), the conversation it keeps elsewhere, and how many cards and open deals are owned by the team's slug or by one of its members' handles. Needs crm.read. |
 | `timeline(p_company_id uuid, p_contact_id uuid, p_deal_id uuid, p_since timestamp with time zone, p_kinds text[], p_limit integer)` | The activities of one contact, or of one deal, or of both at once — most recent first, from p_since on, of the kinds named (crm.activity_kind; a kind it does not have is refused), at most p_limit rows (50). Naming neither a contact nor a deal is refused, crm_bad_timeline. Needs crm.read. |
 | `touch_card()` | After an activity is written, moves the last_activity_at of the contact's card to its occurred_at when that is later. Does nothing where the contact has no card. |
 | `upsert_card(p_company_id uuid, p_contact_id uuid, p_patch jsonb)` | Creates the card of a contact, or changes it: each field the patch names takes its value, every other one keeps its own. The fields are status, priority, owner, job_title, linkedin_url, source, tags, no_outbound and custom; any other key is refused by name, crm_unknown_field. Needs crm.write. Returns the card. |
+| `upsert_team(p_company_id uuid, p_slug text, p_patch jsonb)` | Creates the team of a slug, or changes it: each field the patch names takes its value, every other one keeps its own. The fields are name, description, channel_kind and channel_ref (the conversation the team keeps elsewhere, both or neither); any other key is refused by name, crm_unknown_field. A new team without a name takes its slug. Needs crm.write. Returns the team. |
 | `vcard_value(p_value text)` | A value of a vCard 3.0 property, escaped as RFC 2426 asks: backslash, comma and semicolon behind a backslash, a line break as \n. Null gives the empty value. |
 
 ## `einvoicing` — Electronic invoicing
