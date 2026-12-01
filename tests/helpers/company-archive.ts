@@ -459,6 +459,17 @@ export async function furnish(db: PGlite, pack: Pack, name: string, tag: string)
     `insert into crm.generic_email_domains (company_id, domain, kind) values ($1, $2, 'provider')`,
     [companyId, `coworking-${tag}.example`.toLowerCase().replace(/[^a-z0-9.-]/g, '-')],
   );
+  // A sales team, its conversation and one agent of it travel with the company.
+  const team = await one<{ id: string }>(
+    db,
+    `insert into crm.teams (company_id, slug, name, channel_kind, channel_ref)
+     values ($1, 'sales-desk', $2, 'chat', $3) returning id`,
+    [companyId, `Sales desk ${tag}`, `group-${tag}`],
+  );
+  await db.query(`insert into crm.team_members (company_id, team_id, handle, is_agent) values ($1, $2, 'prospect-agent', true)`, [
+    companyId,
+    team.id,
+  ]);
 
   // A sixth module: what the company agreed with the same party — a template,
   // a contract made from it, a schedule, an amendment, and the document one
