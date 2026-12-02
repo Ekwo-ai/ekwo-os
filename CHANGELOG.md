@@ -11,6 +11,15 @@ somewhere has already run it.
 
 ### Added
 
+- **A deal without an amount reads the total of its latest quote.** The `crm`
+  module's `crm.deal_amount()` is the one reading of what a deal is worth: the
+  amount typed on the deal, otherwise the total of the latest quote it carries
+  that is neither declined nor cancelled, in that quote's currency. Nothing is
+  stored. `crm.board()` (its cards and the totals of its stages),
+  `crm.card_of()` and `crm.deal_of_document()` read the amount through it and
+  gain one key, `amount_document_id` — the quote the amount comes from, null
+  when it was typed. Module migration `crm/20261202060000`, functions only.
+  `modules/crm/tests/deal_documents.test.ts`.
 - **A sale gives its base to two forms.** A base posting may name a box of
   another form of its pack, `<form>/<box>`, after its own boxes: the line is
   booked once and printed on both returns. Migration `20261201070000`

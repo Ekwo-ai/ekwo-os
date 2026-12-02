@@ -271,6 +271,7 @@ describe('the deal of a document', () => {
       title: 'Annual subscription',
       amount: expect.any(String),
       currency_code: expect.any(String),
+      amount_document_id: null,
       stage: { id: stages['Won'], name: 'Won', outcome: 'won' },
       closed_at: expect.any(String),
       closed_outcome: 'won',
@@ -324,5 +325,105 @@ describe('a database without the module', () => {
     } finally {
       await bare.close();
     }
+  });
+});
+
+// A deal is worth what somebody typed on it; a deal nobody gave an amount
+// reads the total of its latest quote, where the quote holds it.
+describe('the amount of a deal', () => {
+  /** A quote of one line, dated, so two quotes of a deal have an order. */
+  async function quoteOf(party: string, unitPrice: number, date: string): Promise<string> {
+    const id = (
+      await one<{ id: string }>(
+        db,
+        `insert into documents (company_id, doc_type, contact_id, document_date) values ($1, 'sale_quote', $2, $3) returning id`,
+        [companyId, party, date],
+      )
+    ).id;
+    await db.query(
+      `insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price) values ($1, $2, 10, 'Line', 1, $3)`,
+      [id, companyId, unitPrice],
+    );
+    return id;
+  }
+
+  /** A deal opened with no amount, carrying the quotes given. */
+  async function dealWithout(party: string, quotes: string[]): Promise<string> {
+    return asUser(db, ownerId, async () => {
+      const deal = (
+        await one<{ id: string }>(db, `select id from crm.open_deal($1, $2, $3, 'A deal nobody priced')`, [companyId, pipelineId, party])
+      ).id;
+      for (const document of quotes) await db.query(`select crm.attach_document($1, $2, $3)`, [companyId, deal, document]);
+      return deal;
+    });
+  }
+
+  interface Shown {
+    amount: string | null;
+    currency_code: string | null;
+    amount_document_id: string | null;
+  }
+
+  async function onBoard(deal: string): Promise<{ deal: Shown; totals: { amount: string; deals: number }[] }> {
+    return asUser(db, ownerId, async () => {
+      const { board } = await one<{ board: { pipelines: { stages: { deals: (Shown & { id: string })[]; totals: { amount: string; deals: number }[] }[] }[] } }>(
+        db,
+        `select crm.board($1, $2) as board`,
+        [companyId, pipelineId],
+      );
+      for (const stage of board.pipelines[0]?.stages ?? []) {
+        const found = stage.deals.find((one) => one.id === deal);
+        if (found !== undefined) return { deal: found, totals: stage.totals };
+      }
+      throw new Error('the deal is not on the board');
+    });
+  }
+
+  it('is the total of its latest quote when nobody typed one, on the board, in its totals and on the card', async () => {
+    const party = await contact(companyId, 'Adventure Works');
+    const first = await quoteOf(party, 3000, '2026-06-09');
+    const second = await quoteOf(party, 17000, '2026-08-28');
+    const total = (await one<{ amount_total: string }>(db, `select amount_total::text from documents where id = $1`, [second])).amount_total;
+    const before = await onBoard(await dealWithout(await contact(companyId, 'A party without a quote'), []));
+    expect(before.deal).toMatchObject({ amount: null, amount_document_id: null });
+
+    const deal = await dealWithout(party, [first, second]);
+    const shown = await onBoard(deal);
+    expect(amountValue(shown.deal.amount)).toBe(amountValue(total));
+    expect(shown.deal.amount_document_id).toBe(second);
+    // The stage sums what its cards show: the deal counts once more, with that amount.
+    const sum = (totals: { amount: string }[]) => totals.reduce((all, one) => all + Number(one.amount), 0);
+    expect(sum(shown.totals) - sum(before.totals)).toBeCloseTo(Number(total), 6);
+
+    const card = await asUser(db, ownerId, () =>
+      one<{ card: { deals: (Shown & { id: string })[] } }>(db, `select crm.card_of($1, $2) as card`, [companyId, party]),
+    );
+    const onCard = card.card.deals.find((one) => one.id === deal);
+    expect(amountValue(onCard?.amount)).toBe(amountValue(total));
+    expect(onCard?.amount_document_id).toBe(second);
+
+    const fromDocument = await asUser(db, ownerId, () =>
+      one<{ deal: Shown }>(db, `select crm.deal_of_document($1, $2) as deal`, [companyId, first]),
+    );
+    expect(amountValue(fromDocument.deal.amount)).toBe(amountValue(total));
+    expect(fromDocument.deal.amount_document_id).toBe(second);
+  });
+
+  it('leaves a declined quote out, and reads the one before it', async () => {
+    const party = await contact(companyId, 'Tailspin Toys');
+    const first = await quoteOf(party, 3000, '2026-06-09');
+    const second = await quoteOf(party, 17000, '2026-08-28');
+    const deal = await dealWithout(party, [first, second]);
+    await answer(`select decline_document($1)`, second);
+    expect((await onBoard(deal)).deal.amount_document_id).toBe(first);
+  });
+
+  it('keeps the amount typed on the deal, whatever its quotes say', async () => {
+    const party = await contact(companyId, 'Wingtip Toys');
+    const document = await quoteOf(party, 17000, '2026-08-28');
+    const deal = await dealWith(party, [document]);
+    const shown = await onBoard(deal);
+    expect(amountValue(shown.deal.amount)).toBe(amountValue('12000'));
+    expect(shown.deal.amount_document_id).toBeNull();
   });
 });

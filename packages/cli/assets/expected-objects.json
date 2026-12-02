@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.30.0",
-  "migration": "20261201070000",
+  "migration": "20261202060000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -16555,6 +16555,10 @@
           "arguments": "p_company_id uuid, p_contact_id uuid"
         },
         {
+          "name": "deal_amount",
+          "arguments": "p_deal crm.deals"
+        },
+        {
           "name": "deal_documents_of",
           "arguments": "p_company_id uuid, p_deal_id uuid"
         },
@@ -17104,6 +17108,17 @@
           {
             "name": "contact_vcard",
             "arguments": "p_company_id uuid, p_contact_id uuid",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
+            "name": "deal_amount",
+            "arguments": "p_deal crm.deals",
             "anon": [],
             "authenticated": [
               "execute"

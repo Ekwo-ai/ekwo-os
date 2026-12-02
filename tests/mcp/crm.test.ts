@@ -320,6 +320,7 @@ describe('a quote a deal carries', () => {
         title: 'Fit-out',
         amount: null,
         currency_code: null,
+        amount_document_id: null,
         stage: { id: stages['Won'], name: 'Won', outcome: 'won' },
         closed_at: expect.any(String),
         closed_outcome: 'won',

@@ -51,6 +51,7 @@ and `ekwo crm` ([From the terminal](#from-the-terminal)).
 | `crm.contact_vcard(company, contact)` | One contact as the text of a vCard 3.0, for an address book: name, organisation, job title, e-mail, telephone, address, profile URL, note. |
 | `crm.search_cards(company, query, status, segment, stage, country, language, owner, no_outbound, active_since, inactive_since, limit)` | The cards, filtered; every filter optional. |
 | `crm.segment_tree(company)` | Every segment as a tree — parent, depth, path of slugs — with how many contacts are in it now. |
+| `crm.deal_amount(deal)` | What a deal is worth, read in one place: the amount typed on the deal, otherwise the total of its latest quote that is neither declined nor cancelled, with `amount_document_id` naming that quote. Stored nowhere; `crm.board()`, `crm.card_of()` and `crm.deal_of_document()` read the amount through it, so a card and the totals of its stage agree. |
 | `crm.board(company, pipeline, include_closed)` | One pipeline, or all of them: the stages in order, the deals at each with the documents they carry, the totals by currency per stage and per pipeline. |
 | `crm.timeline(company, contact, deal, since, kinds, limit)` | The activities of a contact or of a deal, latest first. |
 
