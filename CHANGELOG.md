@@ -79,7 +79,8 @@ somewhere has already run it.
   account; `contact_candidates()` is that function asked about one line, and
   `name_agreement()` gives the same score without a query for each pair. On
   the test database, 21 700 contacts, 3 000 documents and 2 000 lines that
-  name nobody (85 000 candidates) went from 24 s to 0.9 s; a single statement
+  name nobody (about 70 000 candidates) went from 23 s to 0.7 s computed,
+  0.9 s with every row received; a single statement
   line, asked alone, from 12 ms to 17 ms a call. Same signatures, same
   columns, same rows — but for the order of the words a sentence says a line
   shares with a name, now the name's own, alphabetical, where it was the

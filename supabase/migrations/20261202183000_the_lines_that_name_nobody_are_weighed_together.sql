@@ -10,11 +10,11 @@
 -- the company.
 --
 -- Measured on the test database (PGlite), with 21 700 contacts, 3 000
--- documents and 2 000 lines that name nobody, 85 000 candidates in all
--- (`tests/line_contacts_volume.test.ts`): about twelve milliseconds a line,
--- 24 s for the screen. A GIN index on `contacts.name_words` left it at 24 s:
--- the cost is the call, repeated for every line, not the lookup. The same
--- books now answer in 0.9 s.
+-- documents and 2 000 lines that name nobody, about 70 000 candidates in all
+-- (`tests/line_contacts_volume.test.ts`): about eleven milliseconds a line,
+-- 23 s for the screen. A GIN index on `contacts.name_words` left it where it
+-- was: the cost is the call, repeated for every line, not the lookup. The
+-- same books are now computed in 0.7 s, and every row received in 0.9 s.
 --
 -- **One statement for all the lines.** The scoring moves, unchanged, into
 -- `contact_candidates_of(company, where, facts)`, which takes the facts of
@@ -127,6 +127,7 @@ create function ekwo.contact_candidates_of(
 returns table (
   fact         integer,
   contact_id   uuid,
+  name         text,
   score        numeric,
   method       text,
   because      text,
@@ -161,7 +162,10 @@ begin
            case when jsonb_typeof(f.x->'document_types') = 'array'
                 then array(select jsonb_array_elements_text(f.x->'document_types'))::doc_type[]
            end                                  as document_types,
-           significant_words(f.x->>'words', p.minimum_word_length) as words
+           significant_words(f.x->>'words', p.minimum_word_length) as words,
+           -- The text as a motif reads it, lowered once for every motif.
+           lower(trim(f.x->>'name'))            as name_key,
+           lower(f.x->>'description')           as description_key
     from jsonb_array_elements(coalesce(p_facts, '[]'::jsonb)) with ordinality as f(x, n)
     cross join policy p
   ),
@@ -185,7 +189,7 @@ begin
   --    needs no threshold. The contact's account is the value of its scheme,
   --    its former `iban` where it has none (`20261123203500`).
   by_account as (
-    select f.fact, c.id, 1::numeric as score, 'account'::text as method,
+    select f.fact, c.id, c.name, 1::numeric as score, 'account'::text as method,
            format('%s carries the account recorded against %s', p_where, c.name) as because
     from facts f
     join contacts c on account_key(coalesce(c.account_identifier, c.iban)) = account_key(f.account)
@@ -193,7 +197,7 @@ begin
       and f.account is not null
       and coalesce(c.account_identifier, c.iban) is not null
     union
-    select f.fact, p.contact_id, 1::numeric, 'account',
+    select f.fact, p.contact_id, c.name, 1::numeric, 'account',
            format('a motif of %s carries this account', c.name)
     from facts f
     join contact_patterns p on account_key(p.value) = account_key(f.account)
@@ -206,26 +210,29 @@ begin
   -- 2. A motif that was learned or declared. Its score is its confidence: what
   --    it has been worth so far, and nothing else.
   by_pattern as (
-    select f.fact, p.contact_id as id, p.confidence as score,
+    select f.fact, p.contact_id as id, c.name, p.confidence as score,
            ('pattern:' || p.kind::text)::text as method,
            format('%s, a motif of %s confirmed %s of %s times',
                   coalesce(p.value, format('%s to %s', p.amount_min, p.amount_max)),
                   c.name, p.success_count, p.usage_count) as because
-    from contact_patterns p
+    from (
+      select p.*, lower(trim(p.value)) as value_key, lower(p.value) as value_lower
+      from contact_patterns p
+      where p.company_id = p_company_id
+        and p.active
+    ) p
     join contacts c on c.id = p.contact_id
     cross join facts f
-    where p.company_id = p_company_id
-      and p.active
-      and case p.kind
+    where case p.kind
             when 'name_variation' then
               f.name is not null
-              and lower(trim(f.name)) = lower(trim(p.value))
+              and f.name_key = p.value_key
             when 'description_keyword' then
               f.description is not null
-              and position(lower(p.value) in lower(f.description)) > 0
+              and position(p.value_lower in f.description_key) > 0
               and not exists (
                 select 1 from unnest(coalesce(p.exclude_words, '{}'::text[])) as x(word)
-                where position(lower(x.word) in lower(f.description)) > 0
+                where position(lower(x.word) in f.description_key) > 0
               )
             when 'amount_range' then
               p.currency_code = f.currency
@@ -252,7 +259,7 @@ begin
   ),
   by_document as (
     select distinct on (t.fact, d.contact_id)
-           t.fact, d.contact_id as id, 0.980::numeric as score, 'document'::text as method,
+           t.fact, d.contact_id as id, c.name, 0.980::numeric as score, 'document'::text as method,
            format('%s names %s %s of %s', p_where, replace(d.doc_type::text, '_', ' '), d.ref, c.name) as because
     from tokens t
     join refs d  on d.token = t.token
@@ -320,11 +327,7 @@ begin
     join named c on c.id = r.id
   ),
   by_name as (
-    select w.fact, w.id, w.score, 'name'::text as method,
-           format('the name on %s shares %s with %s',
-                  p_where,
-                  array_to_string(w.shared, ', '),
-                  w.name) as because
+    select w.fact, w.id, w.name, w.score, w.shared
     from weighed w
     cross join policy p
     where w.score is not null
@@ -333,15 +336,25 @@ begin
   -- A text whose words reach several contacts names none of them for sure
   -- (decision 0072): each is capped at 0.600, below what a single name earns,
   -- and says how many the text reached. A label that is a contact's whole
-  -- name is that contact, and keeps its 0.950.
-  by_name_among as (
-    select n.fact, n.id,
-           name_among_several(n.score, count(*) over (partition by n.fact)) as score,
-           n.method,
-           case when count(*) over (partition by n.fact) > 1 and n.score < 0.950
-                then format('%s; the text reaches %s contacts by name', n.because, count(*) over (partition by n.fact))
-                else n.because end as because
+  -- name is that contact, and keeps its 0.950. The contacts a line reaches
+  -- are counted once for each line, and its sentence written once.
+  reached_by_name as (
+    select n.fact, count(*) as reached
     from by_name n
+    group by n.fact
+  ),
+  by_name_among as (
+    select n.fact, n.id, n.name,
+           name_among_several(n.score, r.reached) as score,
+           'name'::text as method,
+           case when r.reached > 1 and n.score < 0.950
+                then format('the name on %s shares %s with %s; the text reaches %s contacts by name',
+                            p_where, array_to_string(n.shared, ', '), n.name, r.reached)
+                else format('the name on %s shares %s with %s',
+                            p_where, array_to_string(n.shared, ', '), n.name)
+           end as because
+    from by_name n
+    join reached_by_name r on r.fact = n.fact
   ),
   all_candidates as (
     select * from by_account
@@ -349,7 +362,7 @@ begin
     union all select * from by_document
     union all select * from by_name_among
   )
-  select a.fact, a.id, a.score, a.method, a.because,
+  select a.fact, a.id, a.name, a.score, a.method, a.because,
          count(*) over (partition by a.fact, a.method)::integer
   from all_candidates a;
 end;
@@ -442,7 +455,7 @@ as $$
   -- Every line's facts in one array; each candidate comes back with the
   -- position of its line.
   found as (
-    select f.line_id, s.contact_id, s.score, s.method, s.because, s.alternatives
+    select f.line_id, s.contact_id, s.name, s.score, s.method, s.because, s.alternatives
     from contact_candidates_of(
            p_company_id, 'the line',
            (select coalesce(jsonb_agg(jsonb_build_object(
@@ -457,9 +470,8 @@ as $$
   -- better reason.
   best as (
     select distinct on (s.line_id, s.contact_id)
-           s.line_id, s.contact_id, c.name, s.score, s.method, s.because, s.alternatives
+           s.line_id, s.contact_id, s.name, s.score, s.method, s.because, s.alternatives
     from found s
-    join contacts c on c.id = s.contact_id
     order by s.line_id, s.contact_id, s.score desc, s.method
   )
   select b.line_id, b.contact_id, b.name, b.score, b.method, b.because, b.alternatives
