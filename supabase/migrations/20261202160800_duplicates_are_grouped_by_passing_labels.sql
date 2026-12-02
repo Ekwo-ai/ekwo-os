@@ -62,7 +62,7 @@ begin
   -- the types asked for, of any type when none is. Two sets of words: every
   -- word of the name (`tokens`), and those long enough to count (`words`).
   pool as materialized (
-    select c.id, c.name, c.created_at, c.parent_id,
+    select c.id, c.name, lower(trim(c.name)) as spelled, c.created_at, c.parent_id,
            c.name_words as tokens,
            significant_words(c.name, v_policy.minimum_word_length) as words,
            party_identifier(c.vat_number) as vat,
@@ -128,49 +128,64 @@ begin
     -- The same name with no word long enough to count still names one party.
     select a.id, b.id
     from pool a
-    join pool b on lower(trim(b.name)) = lower(trim(a.name)) and b.id <> a.id
+    join pool b on b.spelled = a.spelled and b.id <> a.id
+  ),
+  -- Two contacts spelled alike — one name but for its case and the spaces
+  -- around it — carry the same words, and read alike against any third. How
+  -- far two names agree is therefore weighed once for each pair of
+  -- spellings, however many contacts carry them: three hundred contacts of
+  -- one name are one pair of spellings, not ninety thousand pairs.
+  spellings as (
+    select distinct on (a.spelled, b.spelled)
+           a.spelled as a_spelled, a.tokens as a_tokens, a.words as a_words,
+           b.spelled as b_spelled, b.tokens as b_tokens, b.words as b_words
+    from name_pairs n
+    join pool a on a.id = n.a_id
+    join pool b on b.id = n.b_id
+    order by a.spelled, b.spelled
   ),
   -- What the two share — the significant words of `a` in `b` — and what only
   -- one of them says — every word of `a` missing from `b`, the significant
   -- words of `b` missing from `a` — each word at 1 over the contacts that
-  -- carry it.
+  -- carry it. Two names spelled alike agree without being weighed.
   weighed as (
-    select n.a_id, n.b_id,
+    select n.a_spelled, n.b_spelled,
            coalesce(sum(1::numeric / r.contacts)
                       filter (where s.side = 'a' and s.shared
                                 and length(s.word) >= v_policy.minimum_word_length), 0) as shared,
            coalesce(sum(1::numeric / r.contacts) filter (where not s.shared), 0) as apart
-    from name_pairs n
-    join pool a on a.id = n.a_id
-    join pool b on b.id = n.b_id
+    from spellings n
     cross join lateral (
-      select 'a'::text as side, u.word, u.word = any (b.tokens) as shared
-      from unnest(a.tokens) as u(word)
+      select 'a'::text as side, u.word, u.word = any (n.b_tokens) as shared
+      from unnest(n.a_tokens) as u(word)
       union all
-      select 'b', u.word, u.word = any (a.tokens)
-      from unnest(b.words) as u(word)
+      select 'b', u.word, u.word = any (n.a_tokens)
+      from unnest(n.b_words) as u(word)
     ) s
     join reach r on r.word = s.word
-    group by n.a_id, n.b_id
+    where n.a_spelled <> n.b_spelled
+    group by n.a_spelled, n.b_spelled
   ),
-  agreeing as (
-    select n.a_id, n.b_id
-    from name_pairs n
-    join pool a on a.id = n.a_id
-    join pool b on b.id = n.b_id
-    left join weighed w on w.a_id = n.a_id and w.b_id = n.b_id
-    where lower(trim(a.name)) = lower(trim(b.name))
+  -- Materialized, so that the agreement is computed once a pair of
+  -- spellings and not again for every pair of contacts it is joined to.
+  agreeing as materialized (
+    select n.a_spelled, n.b_spelled,
+           name_agreement(n.a_spelled, n.a_words, n.b_spelled, n.b_words) as agreement
+    from spellings n
+    left join weighed w on w.a_spelled = n.a_spelled and w.b_spelled = n.b_spelled
+    where n.a_spelled = n.b_spelled
        or (w.shared > 0 and w.apart <= w.shared)
   ),
   named as (
     select n.a_id, n.b_id, a.name as a_name, b.name as b_name, a.words, b.words as b_words,
-           name_agreement(a.name, a.words, b.name, b.words) as agreement,
+           g.agreement,
            -- How many contacts the name of `a` agrees with, as
            -- contact_candidates() counts what a text reaches.
            count(*) over (partition by n.a_id) as reached
-    from agreeing n
+    from name_pairs n
     join pool a on a.id = n.a_id
     join pool b on b.id = n.b_id
+    join agreeing g on g.a_spelled = a.spelled and g.b_spelled = b.spelled
   ),
   -- One sentence a pair, from the direction that says it best: the higher
   -- score, then the name whose words are all in the other, then the shorter.
