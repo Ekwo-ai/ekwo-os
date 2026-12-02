@@ -135,14 +135,22 @@ begin
   -- far two names agree is therefore weighed once for each pair of
   -- spellings, however many contacts carry them: three hundred contacts of
   -- one name are one pair of spellings, not ninety thousand pairs.
+  spelling as (
+    select distinct on (p.spelled) p.spelled, p.tokens, p.words
+    from pool p
+    order by p.spelled
+  ),
   spellings as (
-    select distinct on (a.spelled, b.spelled)
-           a.spelled as a_spelled, a.tokens as a_tokens, a.words as a_words,
-           b.spelled as b_spelled, b.tokens as b_tokens, b.words as b_words
-    from name_pairs n
-    join pool a on a.id = n.a_id
-    join pool b on b.id = n.b_id
-    order by a.spelled, b.spelled
+    select n.a_spelled, a.tokens as a_tokens, a.words as a_words,
+           n.b_spelled, b.tokens as b_tokens, b.words as b_words
+    from (
+      select distinct a.spelled as a_spelled, b.spelled as b_spelled
+      from name_pairs n
+      join pool a on a.id = n.a_id
+      join pool b on b.id = n.b_id
+    ) n
+    join spelling a on a.spelled = n.a_spelled
+    join spelling b on b.spelled = n.b_spelled
   ),
   -- What the two share — the significant words of `a` in `b` — and what only
   -- one of them says — every word of `a` missing from `b`, the significant
