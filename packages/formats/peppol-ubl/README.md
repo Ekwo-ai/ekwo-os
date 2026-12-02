@@ -22,10 +22,8 @@ any invoicing system that can produce the same three things can use it. It
 reads no database and knows no accounting.
 
 Writing the file, and [reading one received](#reading), is all it does.
-**Sending it takes a certified access point**,
-a certificate and somebody on call, and this package has none of the three: you
-get the same UBL anybody gets, and you send it through the access point you
-chose.
+**Sending it goes through a certified access point**: the one you chose, or
+the one Ekwo Cloud connects you to. The UBL is the same either way.
 
 ## The figures are the books' figures
 

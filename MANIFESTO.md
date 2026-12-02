@@ -120,7 +120,7 @@ say where you are from.
 
 ---
 
-*Ekwo is maintained by Ekwo (EKWO OÜ). The name is the promise: the world
+*Ekwo is maintained by Ekwo (Ekwo Labs and EKWO OÜ). The name is the promise: the world
 model of your company, open, owned by the business, operated by a machine and
 checked by a human — and leaving a lighter footprint, on the accounts and, in
 time, on the world.*

@@ -5,7 +5,7 @@ you keep in it.** These terms are the agreement between you and Ekwo for
 using it. The software underneath, Ekwo OS, is open source: its licence
 governs what you may do with it, and these terms leave that untouched.
 
-*Version 1.1 — 28 November 2026. These terms cover the hosted service at
+*Version 1.2 — 2 December 2026. These terms cover the hosted service at
 cloud.ekwo.ai, including the MCP server at mcp.ekwo.ai and the desktop and
 mobile applications that sign in to it. Ekwo OS installed on a project of your
 own, with no Ekwo Cloud account, is covered by its licence and by
@@ -14,8 +14,9 @@ governed by its quote.*
 
 ## 1. Who the agreement is with
 
-The service is provided by **Ekwo**, a trade name of EKWO OÜ, registered in
-Estonia under registry code 14510673 ("Ekwo", "we"). "You" is the person who
+The service is provided by **Ekwo**, a trade name of Ekwo Labs, registered in
+France under SIREN 987 709 334, and of EKWO OÜ, registered in Estonia under
+registry code 14510673 (together, "Ekwo", "we"). "You" is the person who
 opens an account and, when that person acts for a company, a firm or another
 organisation, that organisation too: you confirm that you may bind it.
 

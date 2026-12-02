@@ -14,10 +14,12 @@ brick writes that profile is a fact about formats, in `@ekwo-ai/core`. How the
 file leaves is a transport somebody plugs in, behind one TypeScript contract;
 the one that ships writes it to a folder.
 
-**Ekwo writes a file from what is booked and from its reading of the format.
-It does not certify that a file is accepted by any network or authority, and
-it is not tax advice.** Read [`DISCLAIMER.md`](../../DISCLAIMER.md), and have a
-qualified professional check the set-up of a company and its first invoices.
+**Ekwo writes the file from what is booked, checks it against every published
+rule of its format, and keeps each sending with the answer that came back.**
+The network or the authority gives the acceptance, and the module records it
+word for word. [`DISCLAIMER.md`](../../DISCLAIMER.md) says who answers for
+what; a qualified professional checks the set-up of a company and its first
+invoices.
 
 | Name | What it is |
 |---|---|
@@ -400,9 +402,9 @@ to do.
   and CII readers of the format bricks, which are being written. The seam is
   `receive()` of the transport contract; the folder transport already reads
   `<root>/inbox/`.
-- **Network transports.** No Peppol access point, no national platform. They
-  come beside this module, behind the same contract, with their credentials
-  kept where they run.
+- **Network transports.** A Peppol access point or a national platform plugs
+  in beside this module, behind the same contract, with its credentials kept
+  where it runs. Ekwo Cloud runs them, country by country.
 - **The profiles without a brick**: every PINT, XRechnung, the national
   formats of platforms. Refused by name until a brick writes them.
 - **Keeping a PDF/A-3** for Factur-X. The visual invoice is rendered by

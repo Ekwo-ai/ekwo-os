@@ -11,10 +11,11 @@ is a rule of a country — data, in `packs/<cc>/corporate_tax.json` — plus a
 handful of facts only the company can state. The engine knows no country: no
 rate, no threshold, no account and no article is written in its SQL.
 
-**This is an estimate, computed from what is booked and from a reading of the
-rules. It is not tax advice and it files nothing.** Read
-[`DISCLAIMER.md`](../../DISCLAIMER.md), and have a qualified professional check
-the declarations of a company and its first computations.
+**The module estimates the tax of the year from what is booked and from the
+rules of the country pack, line by line, so that every figure can be traced.**
+The declaration stays the company's to file. [`DISCLAIMER.md`](../../DISCLAIMER.md)
+says who answers for what; a qualified professional checks the declarations of
+a company and its first computations.
 
 | Name | What it is |
 |---|---|

@@ -29,7 +29,7 @@ If no, it is a service, because something has to be kept alive for it to work:
 | Service | What has to be kept alive |
 |---|---|
 | Bank connections | a PSD2 aggregator contract |
-| Peppol sending and receiving | an access point and its certificate — the open `einvoicing` module writes and checks the file, and records every sending |
+| Electronic invoicing, sent and received in each country | a certified access point or a registered platform, its contract and its certificate. Ekwo Cloud connects to one in each country and is working towards operating its own — the open `einvoicing` module writes and checks the file, and records every sending |
 | Transmission to tax administrations and business registers | transmission credentials and a channel kept running — the return itself stays the business's |
 | The AI agents that book, match and check | models trained, run and supervised |
 | A portfolio across installations, for an accounting firm | a control plane above installations that do not see each other |

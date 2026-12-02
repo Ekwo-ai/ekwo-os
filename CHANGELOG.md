@@ -44,6 +44,19 @@ somewhere has already run it.
 
 ### Changed
 
+- **Ekwo Labs, in France, is named beside EKWO OÜ.** Every page that names the
+  company behind Ekwo — the terms of use (1.2), the privacy page, the
+  disclaimer (2.5), the contributor licence agreement, the manifesto, the
+  licence line of the README and the MIT licences of the packages — names
+  Ekwo Labs (France, SIREN 987 709 334) first, then EKWO OÜ (Estonia).
+  Documentation only.
+- **Electronic invoicing is said as what Ekwo delivers.** The README, the
+  services page and the READMEs of `einvoicing`, `corporate-tax` and
+  `peppol-ubl` open on what the software does: Ekwo Cloud sends and receives
+  electronic invoices in each country through its certified access point or
+  registered platform, and is working towards operating its own. "What this
+  is not" becomes "Your books, and the professional who signs them".
+  Documentation only.
 - **`EkwoClient` answers as the command line and the MCP server do, and finds
   the socle by its marker.** Every method goes through the function of
   `books/` that answers the same question, over a backend built from the

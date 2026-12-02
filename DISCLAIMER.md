@@ -7,7 +7,7 @@ adviser and not a financial, legal or investment adviser, and installing it,
 using it or reading this site does not make Ekwo, or anyone who contributed to
 it, your accountant or your adviser.
 
-*Version 2.4 — 28 November 2026. This page applies to Ekwo OS, the software
+*Version 2.5 — 2 December 2026. This page applies to Ekwo OS, the software
 of this repository, and to the site at ekwo.ai. The managed edition is
 governed by its own terms, and so is every engagement of Ekwo Consulting, by
 its quote.*
@@ -237,5 +237,5 @@ every earlier one.
 
 ## Legal and contact
 
-Ekwo and Ekwo Consulting are trade names of EKWO OÜ, Estonia, registry code 14510673 ·
+Ekwo and Ekwo Consulting are trade names of Ekwo Labs, France, SIREN 987 709 334, and of EKWO OÜ, Estonia, registry code 14510673 ·
 contact through an Ekwo Cloud account, at https://cloud.ekwo.ai/account

@@ -505,7 +505,7 @@ and always will be. The managed edition adds the operations.
 | Journals, transactions, matching, charts of accounts | Backups, restores, version upgrades |
 | Invoicing, credit notes, taxes, reports, statutory files | AI agents you set up, acting on your instructions |
 | Importing bank files and company data kept elsewhere | Bank connections under contract |
-| Writing and checking electronic invoices | A Peppol access point to send and receive them |
+| Writing and checking electronic invoices | Sending and receiving them in each country, through its certified access point or registered platform |
 | Everything above, free, forever | Transmission to administrations, on the business's instruction |
 
 The test: does it keep working on its own, with us or without us? Then it
@@ -559,16 +559,21 @@ machine that does not need it**. See
 [`packages/cli`](packages/cli/README.md#before-you-go-live-four-things-on-your-project)
 and [SECURITY.md](SECURITY.md).
 
-## What this is not
+## Your books, and the professional who signs them
 
-Ekwo is open source data infrastructure. It is not an accounting firm and
-gives no accounting, tax, financial, legal or investment advice. Your company data,
-returns and filings are yours; a country pack is a reading of the rules at a
-date, and a review is a professional's good-faith reading, not a guarantee.
-Where accounting and tax are regulated professions, consult a professional
-authorised in your country. [DISCLAIMER.md](DISCLAIMER.md) says this in full,
-and is published at [ekwo.ai/disclaimer](https://ekwo.ai/disclaimer/). Read it
-before you file anything.
+Ekwo is open source data infrastructure: it keeps the books, computes the
+statements, prepares the returns and writes the files an administration, a
+bank or an e-invoicing network expects, from rules anybody can read. Your
+company data, returns and filings are yours, and your accountant works in the
+same books with their own access. A country pack states the rules of a country
+at a date, and says who reviewed it.
+
+Ekwo is the infrastructure; the accounting, tax, financial, legal and
+investment advice comes from the professional you choose. Where accounting and
+tax are regulated professions, the professional authorised in your country
+signs what the law reserves for them. [DISCLAIMER.md](DISCLAIMER.md) says who
+answers for what, and is published at
+[ekwo.ai/disclaimer](https://ekwo.ai/disclaimer/). Read it before you file.
 
 ## Finding your way
 
@@ -605,7 +610,7 @@ installed.
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE) © EKWO OÜ (Estonian registry code 14510673),
+[AGPL-3.0-only](LICENSE) © Ekwo Labs (France, SIREN 987 709 334) and EKWO OÜ (Estonian registry code 14510673),
 trading as Ekwo. Installing Ekwo OS and running it for your own organisation —
 modified or not — puts no obligation on you. The share-alike clause applies
 only if you modify it *and* offer that modified version to people outside your

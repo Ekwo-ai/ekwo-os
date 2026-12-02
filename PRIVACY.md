@@ -171,8 +171,9 @@ cent.
 - **About a security issue**: `security@ekwo.ai` — see `SECURITY.md`
 - **About anything else**: the support page in Ekwo Cloud, or `support@ekwo.ai`
 
-The controller of this data is **Ekwo**, a trade name of EKWO OÜ,
-registered in Estonia under registry code 14510673. Estonia is in the European
+The controller of this data is **Ekwo**, a trade name of Ekwo Labs,
+registered in France under SIREN 987 709 334, and of EKWO OÜ, registered in
+Estonia under registry code 14510673. France and Estonia are in the European
 Union, so the GDPR applies to this service in full, and you may complain to
 your own data protection authority wherever you are.
 

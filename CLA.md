@@ -3,8 +3,9 @@
 Version 1.0, September 2026.
 
 Thank you for your interest in contributing to Ekwo OS, maintained by Ekwo,
-the trade name of EKWO OÜ, a private limited company registered in Estonia
-under registry code 14510673 ("Ekwo"). This agreement clarifies the
+the trade name of Ekwo Labs, a company registered in France under SIREN
+987 709 334, and of EKWO OÜ, a private limited company registered in Estonia
+under registry code 14510673 (together, "Ekwo"). This agreement clarifies the
 intellectual property licence granted with contributions from any person or
 entity. It gives Ekwo the rights it needs to distribute and maintain the
 project, and it gives you the certainty that your contribution stays yours.
@@ -75,6 +76,6 @@ implied, to the fullest extent permitted by law.
 
 ## 7. Governing law
 
-This agreement is governed by the law of Estonia, where EKWO OÜ, the
-company that operates Ekwo, is registered. Any dispute falls to the Harju
+This agreement is governed by the law of Estonia, where EKWO OÜ is
+registered. Any dispute falls to the Harju
 County Court in Tallinn, Estonia.
