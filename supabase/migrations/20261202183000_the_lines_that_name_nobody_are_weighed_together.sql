@@ -9,11 +9,12 @@
 -- call serves the next, so the time is the number of lines times the size of
 -- the company.
 --
--- Measured on the test database, with 21 700 contacts, 3 000 documents and
--- 2 000 lines that name nobody (`tests/line_contacts_volume.test.ts`): about
--- twelve milliseconds a line, 24 s for the screen; no index changed it, the
--- name of a contact being compared with the line inside a statement that is
--- planned once per line. The cost is the call, not the lookup.
+-- Measured on the test database (PGlite), with 21 700 contacts, 3 000
+-- documents and 2 000 lines that name nobody, 85 000 candidates in all
+-- (`tests/line_contacts_volume.test.ts`): about twelve milliseconds a line,
+-- 24 s for the screen. A GIN index on `contacts.name_words` left it at 24 s:
+-- the cost is the call, repeated for every line, not the lookup. The same
+-- books now answer in 0.9 s.
 --
 -- **One statement for all the lines.** The scoring moves, unchanged, into
 -- `contact_candidates_of(company, where, facts)`, which takes the facts of
@@ -29,7 +30,9 @@
 --   * a document is reached when one of its references, trimmed as before,
 --     is one of the numbers in the line's text: the same equality, joined.
 --
--- What is computed on what was reached is the text of `20261019104812`:
+-- What is computed on what was reached is the text of `20261019104812` as
+-- `20261123203500` left it — the contact's account read as the value of its
+-- scheme, its former `iban` where it has none:
 -- `name_agreement()`, `name_among_several()`, the same sentences, the same
 -- cap; and every count — the contacts a text reaches by name, the
 -- alternatives of each kind of evidence — is now counted for each line.
@@ -42,11 +45,16 @@
 -- `contact_candidates()` keeps its signature and its rows: it is
 -- `contact_candidates_of()` asked about one line. It stays the one scoring
 -- path, for a statement line as for a ledger line, so the two can never
--- disagree. `suggest_line_contacts()` keeps its signature, its columns and its
+-- disagree. Asked about one line alone it is a little slower than it was —
+-- 17 ms a call against 12 ms on the books above, where every call still
+-- reads the 21 700 contacts — which a statement line pays once. `suggest_line_contacts()` keeps its signature, its columns and its
 -- rows; it builds the facts of its lines with `line_contact_facts()`, as
 -- before, and asks once.
 --
--- No table, no index, no column. A client of an earlier release reads both
+-- `name_agreement()` gives the same score in PL/pgSQL, without the two
+-- queries it ran for every pair (section 1).
+--
+-- No table, no index, no column. A client of an earlier release reads the
 -- functions as it did; the new one is read by them, as the caller, under the
 -- caller's rights.
 

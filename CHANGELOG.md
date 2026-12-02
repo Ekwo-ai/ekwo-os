@@ -68,6 +68,26 @@ somewhere has already run it.
   compares the two definitions on 2 400 generated contacts and holds the new
   one to a second. No table and no index: an application of an earlier
   release reads the function as before.
+- **The contacts proposed for the lines that name nobody answer in under a
+  second on a company of tens of thousands of contacts**
+  (`20261202183000_the_lines_that_name_nobody_are_weighed_together`).
+  `suggest_line_contacts()` asked `contact_candidates()` once for every open
+  line that names nobody, and each call read every contact, document and
+  motif of the company again. The scoring moves, unchanged, into
+  `contact_candidates_of(company, where, facts)`, which weighs the facts of
+  many lines in one statement by joining on the word, the number and the
+  account; `contact_candidates()` is that function asked about one line, and
+  `name_agreement()` gives the same score without a query for each pair. On
+  the test database, 21 700 contacts, 3 000 documents and 2 000 lines that
+  name nobody (85 000 candidates) went from 24 s to 0.9 s; a single statement
+  line, asked alone, from 12 ms to 17 ms a call. Same signatures, same
+  columns, same rows — but for the order of the words a sentence says a line
+  shares with a name, now the name's own, alphabetical, where it was the
+  order of a hash table: `tests/line_contacts_volume.test.ts` compares the
+  previous definitions with the new ones on those books and holds the new
+  one to a second. No table and no index. On the same books,
+  `suggest_sure_pairs()` answered in 0.46 s and `suggest_item_combinations()`
+  in 0.38 s: neither was slow there, and neither changes.
 - **An archive sorts in memory** (`20261202183000_an_archive_sorts_in_memory`).
   `export_company()`, `export_company_manifest()`, `export_company_tables()`,
   `export_company_table()` and `export_company_page()` sort and aggregate a
