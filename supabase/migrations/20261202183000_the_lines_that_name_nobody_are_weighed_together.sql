@@ -47,9 +47,11 @@
 -- path, for a statement line as for a ledger line, so the two can never
 -- disagree. Asked about one line alone it is a little slower than it was —
 -- 17 ms a call against 12 ms on the books above, where every call still
--- reads the 21 700 contacts — which a statement line pays once. `suggest_line_contacts()` keeps its signature, its columns and its
--- rows; it builds the facts of its lines with `line_contact_facts()`, as
--- before, and asks once.
+-- reads the 21 700 contacts — which a statement line pays once.
+-- `suggest_line_contacts()` keeps its signature, its columns and its rows;
+-- it builds the facts of its lines with `line_contact_facts()`, as before,
+-- and asks once. `contact_candidates_of()` also answers the name of each
+-- contact, which it has read, so the caller does not read it again.
 --
 -- `name_agreement()` gives the same score in PL/pgSQL, without the two
 -- queries it ran for every pair (section 1).
