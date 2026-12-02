@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.31.0",
-  "migration": "20261202080000",
+  "migration": "20261202163013",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -5787,6 +5787,10 @@
         "arguments": "p_company_id uuid, p_from date, p_to date"
       },
       {
+        "name": "financial_analysis_by_month",
+        "arguments": "p_company_id uuid, p_from date, p_to date"
+      },
+      {
         "name": "financial_statement",
         "arguments": "p_company_id uuid, p_statement_code text, p_from date, p_to date"
       },
@@ -6089,6 +6093,10 @@
       {
         "name": "other_comprehensive_income_account",
         "arguments": "p_company_id uuid, p_code text"
+      },
+      {
+        "name": "owed_on_documents",
+        "arguments": "p_company_id uuid, p_on date"
       },
       {
         "name": "pack_upgrade",
@@ -11631,6 +11639,17 @@
           ]
         },
         {
+          "name": "financial_analysis_by_month",
+          "arguments": "p_company_id uuid, p_from date, p_to date",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
           "name": "financial_statement",
           "arguments": "p_company_id uuid, p_statement_code text, p_from date, p_to date",
           "anon": [],
@@ -12448,6 +12467,17 @@
         {
           "name": "other_comprehensive_income_account",
           "arguments": "p_company_id uuid, p_code text",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "owed_on_documents",
+          "arguments": "p_company_id uuid, p_on date",
           "anon": [],
           "authenticated": [
             "execute"

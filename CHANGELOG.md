@@ -9,6 +9,33 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **What the invoices are still owed, in one read.** `owed_on_documents(company,
+  on)` answers, per side (`sale`, `purchase`) and currency, how many invoices
+  are posted and not paid in full, what is left to pay on them and what of it
+  was due before `on`: the invoices whose `payment_state` is `not_paid` or
+  `partially_paid`, their `amount_residual`, due on `due_date` or else on
+  their own date. Credit notes, quotes, orders and drafts are not counted, and
+  two currencies are never added. It is the rule a client applies to the list
+  of documents, so an overview no longer downloads every document to add two
+  amounts. Invoker, refused by name without `documents.read`.
+  `20261202163012_what_the_documents_still_owe`,
+  `tests/overview_readings.test.ts`.
+- **The aggregates month by month, in one call.**
+  `financial_analysis_by_month(company, from, to)` returns the rows of
+  `financial_analysis()` for every calendar month of the range — the first
+  read from `from`, the last to `to` — each month being that function itself,
+  with its reading of the accounts and its rights. Twelve months of a trend
+  are one round trip instead of twelve, with the same figures.
+  `20261202163013_an_analysis_reads_its_months_at_once`,
+  `tests/overview_readings.test.ts`.
+
+  Neither is a tool of the MCP server: they answer the round trips of a
+  screen, and an agent already asks the same questions through
+  `financial_analysis` over the period it wants and through `list_documents`
+  and `aged_balance` for what is owed.
+
 ### Changed
 
 - **Ekwo Labs, in France, is named beside EKWO OÜ.** Every page that names the
