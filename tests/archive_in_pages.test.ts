@@ -24,6 +24,11 @@ import { filers, furnish, type Archive, type Furnished } from './helpers/company
 import { backendFor } from './mcp/helpers.js';
 
 const FIX = '20261029010500_an_archive_is_read_in_pages.sql';
+/** Left out with FIX because they name a function FIX defines. */
+const LATER = [
+  // Gives export_company_page(), which FIX defines, a work_mem of its own.
+  '20261202183000_an_archive_sorts_in_memory.sql',
+];
 
 let db: PGlite;
 let furnished: Furnished;
@@ -89,7 +94,7 @@ async function readInPages(
 }
 
 beforeAll(async () => {
-  db = await freshDatabase({ withoutMigrations: [FIX] });
+  db = await freshDatabase({ withoutMigrations: [FIX, ...LATER] });
   furnished = await furnish(db, filers[0] as Pack, 'Read in pages', 'PAGES');
   // This checkout is the release that brings the pages, whose schema version
   // the release commit writes; the core asks for it before it calls them.
