@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-02
+
 ### Added
 
 - **What the invoices are still owed, in one read.** `owed_on_documents(company,
@@ -51,6 +53,14 @@ somewhere has already run it.
   registered platform, and is working towards operating its own. "What this
   is not" becomes "Your books, and the professional who signs them".
   Documentation only.
+- **The schema is 0.32.0 (`20261202201600`); the floor of the packages stays
+  at 0.19.0.** The five migrations of this release add
+  `owed_on_documents()`, `financial_analysis_by_month()` and
+  `contact_candidates_of()`, redefine `suggest_duplicate_contacts()`,
+  `name_agreement()`, `contact_candidates()` and `suggest_line_contacts()`
+  with the same signatures and columns, and give the functions of the
+  archive their own `work_mem`: no table, no column, and every answer keeps
+  the keys it had.
 
 ### Fixed
 

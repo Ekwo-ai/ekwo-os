@@ -27,20 +27,20 @@ import {
 import { emptyDatabase, makeAuthUser, migrationsPath, seedPath } from './helpers.js';
 
 /** The schema this release defines. */
-const RELEASE = '0.31.0';
+const RELEASE = '0.32.0';
 
 /** What `ekwo_schema_version()` returned before the migration of this release. */
-const PREVIOUS = '0.30.0';
+const PREVIOUS = '0.31.0';
 
 /** The migration that carries the number, and nothing else. */
-const BUMP = 'schema_version_0_31_0';
+const BUMP = 'schema_version_0_32_0';
 
 /**
  * The floor the packages of this release declare. It is not the release: it
  * rises only when a migration is breaking for what the packages read (see
  * `docs/releasing.md`, step 3), and `tests/schema_floor.test.ts` proves it
- * against the tag of that version. 0.31.0 only redefined functions — a key
- * added to what three readings of the `crm` module answer — so the
+ * against the tag of that version. 0.32.0 only added functions and redefined
+ * others with the same signatures and columns — so the
  * floor stays at 0.19.0, the oldest schema the
  * reads of this release were run against.
  */
