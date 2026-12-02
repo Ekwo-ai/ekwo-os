@@ -267,6 +267,7 @@ describe('ekwo crm deal attach, and the answer to the quote', () => {
         title: 'Fit-out',
         amount: null,
         currency_code: null,
+        amount_document_id: null,
         stage: { id: stages['Lost'], name: 'Lost', outcome: 'lost' },
         closed_at: expect.any(String),
         closed_outcome: 'lost',
