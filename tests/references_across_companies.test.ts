@@ -69,6 +69,9 @@ const LATER = [
   // Rewrites matchable_lines() over open_items(), which 20261018180416
   // defines.
   '20261129061742_matchable_lines_of_one_party.sql',
+  // Redefines suggest_line_contacts(), which reads lines_left_unnamed that
+  // 20261018210500 creates.
+  '20261202183000_the_lines_that_name_nobody_are_weighed_together.sql',
 ];
 
 let db: PGlite;
