@@ -5399,6 +5399,10 @@
         "arguments": "p_company_id uuid, p_where text, p_name text, p_description text, p_words text, p_account text, p_amount numeric, p_currency character, p_document_types doc_type[]"
       },
       {
+        "name": "contact_candidates_of",
+        "arguments": "p_company_id uuid, p_where text, p_facts jsonb"
+      },
+      {
         "name": "contact_statement",
         "arguments": "p_company_id uuid, p_contact_id uuid, p_from date, p_to date"
       },
@@ -10694,6 +10698,17 @@
         {
           "name": "contact_candidates",
           "arguments": "p_company_id uuid, p_where text, p_name text, p_description text, p_words text, p_account text, p_amount numeric, p_currency character, p_document_types doc_type[]",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "contact_candidates_of",
+          "arguments": "p_company_id uuid, p_where text, p_facts jsonb",
           "anon": [],
           "authenticated": [
             "execute"
