@@ -75,7 +75,7 @@ const SNAPSHOT = [
   // reads the contact's account as the scheme and the value 20261123203500
   // adds — that migration rewrites the previous definition in place and stops
   // when it finds this one instead.
-  '20261202183000_the_lines_that_name_nobody_are_weighed_together.sql',
+  '20261202201500_the_lines_that_name_nobody_are_weighed_together.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */
