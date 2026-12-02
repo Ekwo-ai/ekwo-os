@@ -519,6 +519,62 @@
     "sequence": 100
   },
   {
+    "code": "US-NY-P-USE-8875",
+    "name": "Purchase used in New York City, use tax self-assessed 8.875 %",
+    "description": "Nobody collected New York's tax on something the company uses in New York City, so it declares the use tax itself on the ST-100, and it is still a cost",
+    "rate": 8.875,
+    "scope": "purchase",
+    "treatment": "self_assessed",
+    "valid_from": "2026-01-01",
+    "jurisdiction": "US-NY",
+    "applies_when": {
+      "supply_in": "US-NY"
+    },
+    "recoverable": false,
+    "legal_reference": "New York Tax Law, section 1110 imposes a compensating use tax on the use within the State of property and services purchased at retail where the sales tax was not paid, at the rate of the sales tax; Tax Bulletin ST-910, Use Tax for Businesses, says that a business registered, or required to be registered, for New York sales tax reports its use tax on its sales and use tax return. ST-100-I (3/26), Step 3, Column D, purchases subject to tax: report the total amount paid for tangible personal property and services used in the business in New York State on which no New York State tax was paid, on the line of the jurisdiction where it is used — reporting code 8081 for New York City, at the combined 8 7/8 per cent of Publication 718 — and leave out purchases for resale, exempt purchases and the taxable sales of Column C. `applies_when` names where the purchase is used, `supply_in: US-NY`, and not where the buyer is established: a company established in California and registered in New York owes the tax on what it uses there. The treatment is `self_assessed`, as California's use tax is in this pack: the buyer owes the tax directly to the administration and declares it themselves, and nothing is recovered — the `tax_on_base` posting puts the tax on the accounts of the lines. The base prints in Column D, box 8081D, which box 13 totals. Column F is Columns C and D times the rate, so the liability this code credits on the New York account prints in box 8081F beside the tax of the sales; the `tax` posting carries a negative `factor`, which credits the liability against a debit base.",
+    "source": "ny-st-100-i",
+    "postings": {
+      "invoice": [
+        {
+          "type": "base",
+          "box": "8081D",
+          "report": "US-NY-ST-100"
+        },
+        {
+          "type": "tax_on_base"
+        },
+        {
+          "type": "tax",
+          "factor": -100,
+          "account": "2215",
+          "box": "8081F",
+          "report": "US-NY-ST-100"
+        }
+      ],
+      "credit_note": [
+        {
+          "type": "base",
+          "box": "8081D",
+          "box_factor": -100,
+          "report": "US-NY-ST-100"
+        },
+        {
+          "type": "tax_on_base"
+        },
+        {
+          "type": "tax",
+          "factor": -100,
+          "account": "2215",
+          "box": "8081F",
+          "box_factor": -100,
+          "report": "US-NY-ST-100"
+        }
+      ]
+    },
+    "kind": "sales_tax",
+    "sequence": 105
+  },
+  {
     "code": "US-P-0",
     "name": "Purchase not subject to sales tax",
     "rate": 0,

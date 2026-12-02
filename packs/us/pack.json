@@ -2,10 +2,10 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "US",
   "name": "United States",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "schema_min": "20261201070000",
   "seed_sequence": 15,
-  "released_at": "2026-12-01",
+  "released_at": "2026-12-02",
   "certification": {
     "status": "community",
     "sources": [

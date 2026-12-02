@@ -11,6 +11,12 @@ somewhere has already run it.
 
 ### Added
 
+- **Pack us 0.17.0: Column D of New York's ST-100.** `US-NY-P-USE-8875` is a
+  purchase used in New York City on which nobody collected New York's tax: the
+  use tax self-assessed at 8.875 %, `supply_in: US-NY`, its base in Column D
+  of the New York City line (`8081D`, which box 13 totals) and its tax on the
+  New York account and in Column F, which the form computes from Columns C and
+  D. Pack data only, no migration. `tests/purchase_on_second_form.test.ts`.
 - **A deal without an amount reads the total of its latest quote.** The `crm`
   module's `crm.deal_amount()` is the one reading of what a deal is worth: the
   amount typed on the deal, otherwise the total of the latest quote it carries

@@ -473,11 +473,19 @@
         "source": "ny-st-100-i"
       },
       {
+        "box": "8081D",
+        "kind": "base",
+        "name": "New York City/State combined tax (8081) — purchases subject to tax, Column D",
+        "sequence": 7,
+        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081, and ST-100-I (3/26), Column D, purchases subject to tax — the total amount paid for tangible personal property and services used in the business in New York City on which no New York State tax was paid, without purchases for resale, exempt purchases or the sales of Column C. Summed here from the base of this pack's New York City use tax code, US-NY-P-USE-8875; Column F is Columns C and D times the rate.",
+        "source": "ny-st-100-i"
+      },
+      {
         "box": "8081F",
         "kind": "tax",
         "name": "New York City/State combined tax (8081) — sales and use tax, Column F",
         "sequence": 10,
-        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081 at the combined rate of 8 7/8 per cent that Publication 718 gives it, and ST-100-I (3/26), Column F — for each jurisdiction where you reported sales, purchases or credits, add Columns C and D and multiply the total by the tax rate in Column E. Summed here from the tax this pack's New York City code posts, which is that product line by line; the instructions add that the vendor remits the total it collected as tax even where it is more than the tax due. Column C is box 8081C, the base of the same sales. Column D (purchases subject to tax) is not carried: no purchase code of this pack is New York's. See the README.",
+        "legal_reference": "ST-100, Step 3, the jurisdiction line of New York City, reporting code 8081 at the combined rate of 8 7/8 per cent that Publication 718 gives it, and ST-100-I (3/26), Column F — for each jurisdiction where you reported sales, purchases or credits, add Columns C and D and multiply the total by the tax rate in Column E. Summed here from the tax this pack's two New York City codes post, which is that product line by line: the sale's tax on Column C, and the use tax a purchase used in New York City assesses on Column D. The instructions add that the vendor remits the total it collected as tax even where it is more than the tax due. Column C is box 8081C, Column D box 8081D.",
         "source": "ny-st-100-i"
       },
       {
@@ -489,6 +497,17 @@
           "8081C"
         ],
         "legal_reference": "ST-100-I (3/26), Step 3, Column totals — on page 3, separately total Column C (box 12), Column D (box 13) and Column F (box 14), including the column subtotals from page 2. This pack carries one jurisdiction line, so the total of Column C is that line.",
+        "source": "ny-st-100-i"
+      },
+      {
+        "box": "13",
+        "kind": "total",
+        "name": "Column totals — purchases subject to tax (Column D)",
+        "sequence": 17,
+        "plus": [
+          "8081D"
+        ],
+        "legal_reference": "ST-100-I (3/26), Step 3, Column totals — on page 3, separately total Column C (box 12), Column D (box 13) and Column F (box 14), including the column subtotals from page 2. This pack carries one jurisdiction line, so the total of Column D is that line.",
         "source": "ny-st-100-i"
       },
       {

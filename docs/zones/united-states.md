@@ -33,7 +33,9 @@ no national return and none is invented. The form names its territory,
 a company of another state is not handed it. A pack carries one return per
 state: New York's ST-100 is the second, for the New York City line — its tax
 in Column F and its base in Column C, the same base California's return
-reports as an interstate sale, booked once and printed on both — on quarters
+reports as an interstate sale, booked once and printed on both; Column D, the
+purchases used in New York City on which nobody collected its tax, from a use
+tax code self-assessed at the same rate — on quarters
 that begin on 1 March because the form says so (`period_anchor_month`).
 
 **Books.** The United States prescribes no chart of accounts; the pack's chart

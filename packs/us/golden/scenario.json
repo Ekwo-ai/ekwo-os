@@ -75,6 +75,13 @@
       ]
     },
     {
+      "ref": "P5", "type": "purchase_invoice", "contact": "supp-remote", "date": "2026-08-05", "supply_territory": "US-NY",
+      "why": "A display stand bought from an out-of-state seller who charged no tax, shipped to the trade show the company exhibits at in New York City. The company is registered in New York, so it owes New York's use tax on what it uses there and declares it on its own ST-100: 2,000.00 in Column D of the New York City line, and 177.50 of tax credited to the New York account and added to Column F with the tax of the sales, for the quarter June to August. The tax is a cost, so the stand costs 2,177.50, and California's return does not hear about it: the stand was used in New York and not in California.",
+      "lines": [
+        { "name": "Trade show display stand, delivered New York, NY", "quantity": 1, "unit_price": 2000, "tax": "US-NY-P-USE-8875", "account": "6140" }
+      ]
+    },
+    {
       "ref": "P2", "type": "purchase_invoice", "contact": "supp-remote", "date": "2026-09-15",
       "why": "Equipment bought from an out-of-state seller who charged no California tax, so the buyer assesses the use tax themselves: 5,000.00 on line 2 of the return, 362.50 of tax credited to the State on lines 13 to 15, and the same 362.50 capitalised on the equipment, because a use tax is no more recoverable than a sales tax. The document nets to 5,000.00 owed to the supplier and 362.50 owed to CDTFA.",
       "lines": [

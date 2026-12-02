@@ -246,9 +246,17 @@ the same sale is Column C of that line, `8081C`, which box 12 totals. It is
 one base on two returns: California's, where a Californian seller reports the
 sale as an interstate one on lines 1 and 36, and New York's. The base posting
 of `US-NY-S-8875` names all three boxes, the last one with its form in front,
-`US-NY-ST-100/8081C`, so the sale is booked once and printed on both. Column
-D, the purchases subject to tax, is not carried: no purchase code of this pack
-is New York's.
+`US-NY-ST-100/8081C`, so the sale is booked once and printed on both.
+
+Column D is the purchases subject to tax: what the company paid for property
+and services it uses in New York City and on which nobody collected New York's
+tax. `US-NY-P-USE-8875` is that purchase, the use tax self-assessed at the same
+8⅞ % as California's use tax is at 7.25 %: its base prints in `8081D`, which
+box 13 totals, and its tax goes to the same New York account and the same
+Column F as the tax of a sale, because the form computes Column F as Columns C
+and D times the rate (ST-100-I (3/26), Step 3; Tax Bulletin ST-910). The code
+applies where the purchase is used, `supply_in: US-NY`, so a Californian
+company registered in New York owes it on what it uses there.
 
 California's form is described first; four things about it are worth knowing before reading the file.
 
@@ -460,9 +468,10 @@ document that is in both statements and in no return it files.
   — or, more honestly, the thing that says an American localisation is a
   different shape of problem from a European one.
 - **Any other state's return, and part of New York's.** ST-100 is carried for
-  the New York City line: Column C, its base, and Column F, its tax, with the
-  totals that follow them. Column D, Step 1 with box 1 of gross sales, the
-  other New York jurisdictions, ST-809 and ST-101 are not carried.
+  the New York City line: Column C, the taxable sales, Column D, the purchases
+  subject to tax, and Column F, the tax, with the totals that follow them.
+  Step 1 with box 1 of gross sales, the other New York jurisdictions, ST-809
+  and ST-101 are not carried.
 - **District rates by address.** One worked combination, and the rest is a feed.
 - **Local sales taxes below the state that are not California districts** —
   Alaska's boroughs, Colorado's home-rule cities, Louisiana's parishes, each
