@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-02
+
 ### Added
 
 - **Pack us 0.17.0: Column D of New York's ST-100.** `US-NY-P-USE-8875` is a
@@ -93,6 +95,12 @@ somewhere has already run it.
   for your whole company — sales, purchases, bank, customers and tax — kept
   up to date by AI agents, owned by you. "World model" is the manifesto's
   word only. Headings and table rows are unchanged.
+- **The schema is 0.31.0 (`20261202080000`); the floor of the packages stays
+  at 0.19.0.** The two migrations of this release —
+  `20261201070000_a_sale_gives_its_base_to_two_forms` in the socle and
+  `20261202060000_crm_deal_amount_from_its_quote` in the `crm` module —
+  redefine functions only: no table, no column, and every answer keeps the
+  keys it had.
 
 ## [0.30.0] — 2026-11-30
 
