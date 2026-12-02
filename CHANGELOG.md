@@ -45,7 +45,7 @@ somewhere has already run it.
 ### Changed
 
 - **Ekwo Labs, in France, is named beside EKWO OÜ.** Every page that names the
-  company behind Ekwo — the terms of use (1.2), the privacy page, the
+  company behind Ekwo — the terms of use (1.2), the privacy page (1.6), the
   disclaimer (2.5), the contributor licence agreement, the manifesto, the
   licence line of the README and the MIT licences of the packages — names
   Ekwo Labs (France, SIREN 987 709 334) first, then EKWO OÜ (Estonia).
