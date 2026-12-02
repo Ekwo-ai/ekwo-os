@@ -68,6 +68,19 @@ somewhere has already run it.
   compares the two definitions on 2 400 generated contacts and holds the new
   one to a second. No table and no index: an application of an earlier
   release reads the function as before.
+- **An archive sorts in memory** (`20261202183000_an_archive_sorts_in_memory`).
+  `export_company()`, `export_company_manifest()`, `export_company_tables()`,
+  `export_company_table()` and `export_company_page()` sort and aggregate a
+  whole company, and at a `work_mem` of 2 MB they spilled to temporary files
+  on every call. Each now carries `work_mem = 32MB` as a setting of the
+  function, which holds for that call and is given back when it returns: the
+  database, the roles and the rest of the session keep their own. On the
+  test database — 3 009 documents over three years, 87 MB — with the session
+  at 2 MB, `export_company()` went from 4 437 temporary blocks written to
+  none, `export_company_table()` on the ledger lines from 1 979 to none and a
+  page of 50 000 rows from 1 061 to none; the time on PGlite, whose temporary
+  files are in memory, moved from 2.1 s to 2.0 s. The archive is the same
+  text, byte for byte: `tests/archive_sorts_in_memory.test.ts`.
 
 ## [0.31.0] — 2026-12-02
 
