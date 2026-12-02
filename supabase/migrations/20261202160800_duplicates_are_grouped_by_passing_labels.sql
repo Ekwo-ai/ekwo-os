@@ -8,8 +8,9 @@
 -- contact. The time went into the group: `walk` started from every contact
 -- of a pair and followed every pair to every contact it reached, so a group
 -- of n contacts gave n × n rows, each joined again to the n pairs of its
--- contact, at every round. Measured on the test database, for one group of
--- 300 among 2 000 contacts: 5.9 s of 8.1 s in `walk`.
+-- contact, at every round. Read in the plan of the test database, for one
+-- group of 300 among 2 000 contacts: 5.9 s of 8.1 s in `walk`, and most of
+-- the rest weighing the names of the 90 000 pairs of that group one by one.
 --
 -- **The group is now found by passing labels.** Every contact of a pair
 -- starts with its own id as its label; at each round it takes the smallest
@@ -19,12 +20,23 @@
 -- pairs, and a group is settled in a few rounds whatever its size. A group
 -- is named by the smallest id it holds, compared as text, as before.
 --
+-- **Two names are weighed once for each pair of spellings.** Two contacts
+-- whose names are one but for case and the spaces around them carry the same
+-- words, so what they share with a third, and how far they agree with it,
+-- is the same: it is computed for each pair of spellings, then joined back
+-- to the pairs of contacts that carry them, whose sentences still name each
+-- contact as it is written.
+--
+-- Measured through the function, 2 400 contacts of which 300 carry one name:
+-- 4.3 s before, 0.7 s now; 600 of one name: 29 s before, 2.7 s now.
+--
 -- Nothing else moves: the same signature, the same columns, the same pairs,
--- the same scores, sentences, kept contact and proposed name. No table, no
--- index: every join is on a value of the pool the function builds, in
--- memory. A client of an earlier release reads the function as it did.
--- `tests/duplicate_contacts_volume.test.ts` compares the two definitions on
--- 2 000 contacts and more, and times this one.
+-- the same scores, sentences, kept contact and proposed name. No table and
+-- no index: the contacts of the company are read by the indexes they had,
+-- and every join after that is on a value of the pool the function builds in
+-- memory, which no index of a table can serve. A client of an earlier
+-- release reads the function as it did. `tests/duplicate_contacts_volume.test.ts`
+-- compares the two definitions on 2 000 contacts and more, and times this one.
 
 set search_path = ekwo, pg_temp;
 
@@ -250,8 +262,8 @@ begin
   --    its label carries. All the labels of one round are one row, two
   --    arrays, so a round is two joins on the pairs whatever the size of a
   --    group, and the rounds stop when no label moves. Walking from each
-  --    contact to every contact it reaches took the cube of a group's size:
-  --    eight seconds for one group of three hundred contacts of one name.
+  --    contact to every contact it reaches took the cube of a group's size,
+  --    seconds for one group of three hundred contacts of one name.
   edges as (
     select x.lo::text as id, x.hi::text as other from pairs x
     union all

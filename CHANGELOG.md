@@ -52,6 +52,23 @@ somewhere has already run it.
   is not" becomes "Your books, and the professional who signs them".
   Documentation only.
 
+### Fixed
+
+- **Probable duplicates answer in under a second on a company of a few
+  thousand contacts** (`20261202160800_duplicates_are_grouped_by_passing_labels`).
+  `suggest_duplicate_contacts()` found its pairs on a value already; the time
+  went into grouping them, which walked from every contact to every contact
+  it reached — the cube of a group's size — and into weighing the names of
+  every pair of contacts one by one. A group is now found by passing the
+  smallest label along the pairs, a few rounds whatever its size, and two
+  names are weighed once for each pair of spellings. On the test database,
+  2 400 contacts of which 300 carry one name went from 4.3 s to 0.7 s, and
+  with 600 of one name from 29 s to 2.7 s.
+  Same signature, same columns, same rows: `tests/duplicate_contacts_volume.test.ts`
+  compares the two definitions on 2 400 generated contacts and holds the new
+  one to a second. No table and no index: an application of an earlier
+  release reads the function as before.
+
 ## [0.31.0] — 2026-12-02
 
 ### Added
