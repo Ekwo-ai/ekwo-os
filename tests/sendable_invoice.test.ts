@@ -71,6 +71,11 @@ const SNAPSHOT = [
   // as the scheme and the value 20261123203500 adds — which rewrites the
   // previous definition in place and stops when it finds this one instead.
   '20261202160800_duplicates_are_grouped_by_passing_labels.sql',
+  // Defines contact_candidates() again, over contact_candidates_of(), which
+  // reads the contact's account as the scheme and the value 20261123203500
+  // adds — that migration rewrites the previous definition in place and stops
+  // when it finds this one instead.
+  '20261202183000_the_lines_that_name_nobody_are_weighed_together.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

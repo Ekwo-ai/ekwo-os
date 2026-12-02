@@ -33,6 +33,11 @@
 -- `name_agreement()`, `name_among_several()`, the same sentences, the same
 -- cap; and every count — the contacts a text reaches by name, the
 -- alternatives of each kind of evidence — is now counted for each line.
+-- One thing is written differently: when a line shares several words with a
+-- name, the sentence lists them in the order of the name's words, which is
+-- alphabetical. They came in the order of the hash table of an `intersect`
+-- before, which depended on the plan of the moment and that no reader could
+-- rely on; the words listed are the same.
 --
 -- `contact_candidates()` keeps its signature and its rows: it is
 -- `contact_candidates_of()` asked about one line. It stays the one scoring
@@ -119,11 +124,19 @@ returns table (
   because      text,
   alternatives integer
 )
-language sql
+language plpgsql
 stable
 security invoker
+-- Tens of rows for each line, for thousands of lines: what the caller joins
+-- the answer to is better hashed than looked up row by row.
+rows 10000
 set search_path = ekwo, pg_temp
 as $$
+#variable_conflict use_column
+begin
+  -- PL/pgSQL for its plan, which is kept from one call to the next: a
+  -- statement line is asked about alone, one call at a time.
+  return query
   with
   policy as (
     select * from matching_policy_of(p_company_id)
@@ -161,15 +174,16 @@ as $$
   -- 1. The account the money moved from or to. An account identifier is not a
   --    resemblance: either the line carried the one recorded against the
   --    contact, or it did not. Hence a score of 1, and the only evidence that
-  --    needs no threshold.
+  --    needs no threshold. The contact's account is the value of its scheme,
+  --    its former `iban` where it has none (`20261123203500`).
   by_account as (
     select f.fact, c.id, 1::numeric as score, 'account'::text as method,
            format('%s carries the account recorded against %s', p_where, c.name) as because
     from facts f
-    join contacts c on account_key(c.iban) = account_key(f.account)
+    join contacts c on account_key(coalesce(c.account_identifier, c.iban)) = account_key(f.account)
     where c.company_id = p_company_id
       and f.account is not null
-      and c.iban is not null
+      and coalesce(c.account_identifier, c.iban) is not null
     union
     select f.fact, p.contact_id, 1::numeric, 'account',
            format('a motif of %s carries this account', c.name)
@@ -217,7 +231,7 @@ as $$
   --    names the document, and the document names its contact — so it scores
   --    just under an account. One row per line and contact: two documents of
   --    one contact are one piece of evidence, two contacts are a coincidence.
-  --    The references are read only when some line carries a number.
+  --    Only the references that are one of the numbers of some line are kept.
   refs as (
     select d.id, d.contact_id, d.doc_type, d.document_date, r.ref,
            lower(btrim(r.ref, '+*/._- ')) as token
@@ -226,7 +240,7 @@ as $$
     cross join lateral (values (d.number), (d.supplier_reference), (d.payment_reference)) as r(ref)
     where d.company_id = p_company_id
       and r.ref is not null
-      and exists (select 1 from tokens)
+      and lower(btrim(r.ref, '+*/._- ')) in (select t.token from tokens t)
   ),
   by_document as (
     select distinct on (t.fact, d.contact_id)
@@ -241,8 +255,13 @@ as $$
   -- 4. The name, compared word by word. A contact is weighed for a line when
   --    one of its words is one of the line's: the `&&` of the two arrays,
   --    written as a join on the word so that it is done once for all lines.
-  reached as (
-    select distinct f.fact, c.id
+  -- Each word a line shares with a contact. Many lines: the words of every
+  -- contact are joined to the words of every line, once. One line — a
+  -- statement line asked about alone — the contacts are read with `&&`, as
+  -- before, which is cheaper than unnesting the words of all of them. The two
+  -- give the same rows; only one of them runs.
+  word_hits as materialized (
+    select f.fact, c.id, fw.word
     from facts f
     cross join lateral unnest(f.words) as fw(word)
     join (
@@ -252,18 +271,41 @@ as $$
       where c.company_id = p_company_id
         and c.active
     ) c on c.word = fw.word
+    where (select count(*) from facts) > 1
+    union all
+    select f.fact, c.id, fw.word
+    from facts f
+    join contacts c on c.name_words && f.words
+    cross join lateral unnest(f.words) as fw(word)
+    where (select count(*) from facts) = 1
+      and c.company_id = p_company_id
+      and c.active
+      and fw.word = any(c.name_words)
+  ),
+  reached as (
+    select h.fact, h.id, array_agg(h.word order by h.word) as shared
+    from word_hits h
+    group by h.fact, h.id
   ),
   -- Each contact reached is weighed once for each line, and its own words
   -- are read once: what is computed here is read by the filter and by the
   -- sentence below, never again per use.
+  --
+  -- The words of a name long enough to count are its `name_words` — the
+  -- stored `significant_words(name, 1)`, in its order — kept from the
+  -- shortest that counts, which is `significant_words(name, minimum)`
+  -- without splitting the name again. The words it shares with the line are
+  -- the ones the join met, in that same order.
   named as materialized (
-    select c.id, c.name, significant_words(c.name, p.minimum_word_length) as words
+    select c.id, c.name,
+           array(select x from unnest(c.name_words) with ordinality as u(x, i)
+                 where length(x) >= p.minimum_word_length order by i) as words
     from contacts c
     cross join policy p
     where c.id in (select r.id from reached r)
   ),
   weighed as materialized (
-    select r.fact, c.id, c.name, c.words, f.words as line_words,
+    select r.fact, c.id, c.name, r.shared,
            name_agreement(f.name, f.words, c.name, c.words) as score
     from reached r
     join facts f on f.fact = r.fact
@@ -273,7 +315,7 @@ as $$
     select w.fact, w.id, w.score, 'name'::text as method,
            format('the name on %s shares %s with %s',
                   p_where,
-                  array_to_string(array(select unnest(w.words) intersect select unnest(w.line_words)), ', '),
+                  array_to_string(w.shared, ', '),
                   w.name) as because
     from weighed w
     cross join policy p
@@ -302,6 +344,7 @@ as $$
   select a.fact, a.id, a.score, a.method, a.because,
          count(*) over (partition by a.fact, a.method)::integer
   from all_candidates a;
+end;
 $$;
 
 comment on function ekwo.contact_candidates_of(uuid, text, jsonb) is
