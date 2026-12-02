@@ -67,6 +67,10 @@ const SNAPSHOT = [
   // Guards document_lines.stated_tax_amount, which the left-out
   // 20261120100000 adds, against an amount finer than its currency.
   '20261124090000_an_amount_finer_than_its_currency_is_refused.sql',
+  // Defines suggest_duplicate_contacts() again, reading the contact's account
+  // as the scheme and the value 20261123203500 adds — which rewrites the
+  // previous definition in place and stops when it finds this one instead.
+  '20261202160800_duplicates_are_grouped_by_passing_labels.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */
