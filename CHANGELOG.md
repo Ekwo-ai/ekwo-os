@@ -9,6 +9,19 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Changed
+
+- **The sure pairs answer on a company of thousands of open lines.**
+  `suggest_sure_pairs()` and `matchable_lines()` keep their signatures and
+  their rows, in the same order. The pairs found are appended to arrays and
+  sorted once, rather than written into a JSON value rebuilt at every pair;
+  only the candidates that share a line are weighed one after another; and the
+  party of a line is its contact unless that contact has a parent, rather than
+  a call of `commercial_entity()` for every line. Measured on the test database
+  with 21 700 contacts and 5 900 open lines making 2 500 pairs: 3.8 s before,
+  0.15 s now. No index. `20261203080000_sure_pairs_are_weighed_together`,
+  `tests/sure_pairs_volume.test.ts`.
+
 ## [0.32.0] — 2026-12-02
 
 ### Added
