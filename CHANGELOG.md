@@ -9,6 +9,26 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The sure pairs of a whole company answer in under a second**
+  (`20261203070000_sure_pairs_are_weighed_within_their_group`).
+  `suggest_sure_pairs(company)` joined the open lines with themselves to find
+  the pairs the entries prove; reading row level security, the planner
+  expected a dozen lines and compared every debit with every credit, and
+  `matchable_lines()` ran `commercial_entity()`, a query of its own, for every
+  open line. On a company of thousands of open lines the call passed the
+  eight seconds a request is given, and the pages that read it answered
+  `canceling statement due to statement timeout`. The lines now meet only
+  within their group — one party, one account, one amount, the only lines
+  that can be a pair — the pairs are gathered in arrays grown in place rather
+  than in a JSON document copied at each pair, and a contact without a parent
+  is its own commercial entity without a query. On the test database, 11 250
+  open lines went from 11 s to 0.3 s, and 22 500 from 47 s to 0.9 s. Same
+  signatures, same columns, same rows in the same order:
+  `tests/sure_pairs_volume.test.ts` compares the definitions before and after
+  on the same books, for the company and for one party, branches included.
+
 ## [0.32.0] — 2026-12-02
 
 ### Added

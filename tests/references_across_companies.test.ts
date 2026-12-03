@@ -72,6 +72,9 @@ const LATER = [
   // Redefines suggest_line_contacts(), which reads lines_left_unnamed that
   // 20261018210500 creates.
   '20261202201500_the_lines_that_name_nobody_are_weighed_together.sql',
+  // Rewrites matchable_lines() over open_items(), which 20261018180416
+  // defines, and suggest_sure_pairs(), which 20261018230000 defines.
+  '20261203070000_sure_pairs_are_weighed_within_their_group.sql',
 ];
 
 let db: PGlite;
