@@ -9,7 +9,23 @@ somewhere has already run it.
 
 ## [Unreleased]
 
-### Fixed
+### Added
+
+- **The twelve months of an analysis in one reading, for the aggregates a
+  screen draws.** `financial_analysis_by_month(company, from, to, aggregates)`
+  returns the rows of `financial_analysis_by_month(company, from, to)` for the
+  aggregate codes named (null: all), the others left unread. Both read through
+  `financial_analysis_of_periods(company, froms, tos, aggregates)`, which now
+  holds the reading `financial_analysis()` had: the posted lines read once for
+  every period, and each rule weighed once against each account. Same rows,
+  same signatures and refusals for `financial_analysis()` and the
+  three-argument form. Measured on the test database with 27 000 posted lines
+  over 205 accounts: twelve months in 0.10 s instead of 0.38 s, and 0.06 s
+  for revenue, net result and cash.
+  `20261203090000_an_analysis_reads_its_periods_in_one_pass`,
+  `tests/financial_analysis_volume.test.ts`.
+
+### Changed
 
 - **The sure pairs of a whole company answer in under a second**
   (`20261203070000_sure_pairs_are_weighed_within_their_group`).
