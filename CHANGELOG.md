@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.32.1] — 2026-12-03
+
 ### Added
 
 - **The twelve months of an analysis in one reading, for the aggregates a
@@ -44,6 +46,13 @@ somewhere has already run it.
   signatures, same columns, same rows in the same order:
   `tests/sure_pairs_volume.test.ts` compares the definitions before and after
   on the same books, for the company and for one party, branches included.
+- **The schema is 0.32.1 (`20261203090100`); the floor of the packages stays
+  at 0.19.0.** The two migrations of this release add
+  `financial_analysis_of_periods()` and the four-argument
+  `financial_analysis_by_month()`, and redefine `matchable_lines()`,
+  `suggest_sure_pairs()`, `financial_analysis()` and the three-argument
+  `financial_analysis_by_month()` with the same signatures and columns: no
+  table, no column, and every answer keeps the keys it had.
 
 ## [0.32.0] — 2026-12-02
 
