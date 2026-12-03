@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.32.0",
-  "migration": "20261203080000",
+  "migration": "20261203090000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -5793,6 +5793,14 @@
       {
         "name": "financial_analysis_by_month",
         "arguments": "p_company_id uuid, p_from date, p_to date"
+      },
+      {
+        "name": "financial_analysis_by_month",
+        "arguments": "p_company_id uuid, p_from date, p_to date, p_aggregates text[]"
+      },
+      {
+        "name": "financial_analysis_of_periods",
+        "arguments": "p_company_id uuid, p_froms date[], p_tos date[], p_aggregates text[]"
       },
       {
         "name": "financial_statement",
@@ -11656,6 +11664,28 @@
         {
           "name": "financial_analysis_by_month",
           "arguments": "p_company_id uuid, p_from date, p_to date",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "financial_analysis_by_month",
+          "arguments": "p_company_id uuid, p_from date, p_to date, p_aggregates text[]",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "financial_analysis_of_periods",
+          "arguments": "p_company_id uuid, p_froms date[], p_tos date[], p_aggregates text[]",
           "anon": [],
           "authenticated": [
             "execute"
