@@ -766,6 +766,17 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
     reads: [],
     calls: (id) => [{ sql: `select * from suggest_line_contacts($1, $2::uuid[])`, params: [bobBooks, [id]] }],
   },
+  // A line to give its product, and a product to give a line of Bob's own.
+  'ekwo.set_line_products': {
+    reads: [],
+    calls: (id) => [
+      { sql: `select * from set_line_products(array[$1::uuid], array[$1::uuid])`, params: [id] },
+      {
+        sql: `select * from set_line_products(array[(select l.id from document_lines l where l.company_id = $1 order by l.id limit 1)], array[$2::uuid])`,
+        params: [bobBooks, id],
+      },
+    ],
+  },
   // A set of lines to match: one of Alice's beside one of Bob's own.
   'ekwo.reconcile_many': {
     reads: [],

@@ -9,7 +9,36 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **The product of an issued line that names none is named once**
+  (`20261204124528_an_issued_line_names_its_product_once`, decision 0101). A
+  connector that brings sales in as posted invoices and learns later which
+  product each line was for could not say it: a line of a posted document
+  keeps every column, so `product_report()` never counted those sales.
+  `set_line_product(line, product)` names the product of a product line of a
+  posted document, once, from nothing to a product of the same company, for a
+  caller holding `documents.write`; it refuses by name `unknown_line`,
+  `not_allowed`, `line_not_posted` (a draft takes its product by the ordinary
+  update), `line_has_product`, `line_not_a_product` and `unknown_product`.
+  `document_lines_guard_posted()` lets that one column through under the
+  setting `ekwo.naming_line_product`, for that line alone, and writes
+  `line_product_named` to the audit trail. Nothing else moves: the triggers
+  that merge a product's attributes, add its default analytic value, check the
+  attributes, derive the amounts or resolve the account stand aside on that
+  line, and the function refuses a naming that would change any other column
+  (`line_moved_with_its_product`). The document, its tax, its entry and their
+  splits stay byte for byte what they were. `set_line_products(lines,
+  products)` does it pair by pair in one call, each pair answered on its own,
+  named or refused with its sentence; the core sends a thousand pairs a call.
+  MCP tools `set_line_product` and `set_line_products`; the packages call them
+  on a schema of 0.33.0 or later (`SCHEMA_FEATURES.line_product_naming`) and
+  refuse them by name below.
+
 ### Changed
+
+- **The schema is 0.33.0** (`20261204124529_schema_version_0_33_0`); the floor
+  of the packages stays at 0.19.0.
 
 - **The terms of use (1.3) and the contributor licence agreement are governed
   by the law of France, with the courts of Paris.** They named the law of

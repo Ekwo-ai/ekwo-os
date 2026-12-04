@@ -85,6 +85,8 @@ const WRITE_TOOLS = [
   'reconcile',
   'unreconcile',
   'set_line_contact',
+  'set_line_product',
+  'set_line_products',
   'leave_line_unnamed',
   'undo_leave_line_unnamed',
   'reconcile_many',

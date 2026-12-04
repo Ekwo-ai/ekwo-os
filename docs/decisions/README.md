@@ -98,6 +98,7 @@ consequence.
 - [0043](0043-a-company-leaves-with-its-books.md) — A company leaves with its books
 - [0044](0044-a-product-is-a-catalogue-entry-in-the-core.md) — A product is a catalogue entry in the core, not stock
 - [0078](0078-a-line-names-what-was-sold.md) — A line names what was sold, by the classification its country declares
+- [0101](0101-an-issued-line-names-its-product-once.md) — An issued line that names no product is given its product once
 - [0045](0045-recognising-a-counterparty.md) — A counterparty is recognised from learned patterns
 - [0046](0046-settling-applies-identification-and-offers-resemblance.md) — Settling applies identification, offers resemblance
 - [0047](0047-a-statement-is-imported-once.md) — A bank statement is imported once

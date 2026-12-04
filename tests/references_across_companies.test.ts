@@ -75,6 +75,10 @@ const LATER = [
   // Rewrites matchable_lines() over open_items(), which 20261018180416
   // defines, and suggest_sure_pairs(), which 20261018230000 defines.
   '20261203070000_sure_pairs_are_weighed_within_their_group.sql',
+  // Replaces the guard of an issued line with the body of MIGRATION, which
+  // calls a function MIGRATION defines, and derives the amounts of a line
+  // from base_includes_tax, which 20261020072000 adds.
+  '20261204124528_an_issued_line_names_its_product_once.sql',
 ];
 
 let db: PGlite;

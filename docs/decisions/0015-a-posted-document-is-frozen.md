@@ -27,7 +27,10 @@ longer a draft, only these move:
 
 Not `due_date` (BT-9 and the maturity of the receivable), not `note` (BT-22
 is printed), not `reversed_document_id`, not `entry_id`. Lines keep every
-column. Attachments and share links are other tables and are untouched.
+column, with one exemption: the product of a product line that names none,
+named once by `set_line_product()`, which moves nothing else
+([0101](0101-an-issued-line-names-its-product-once.md)). Attachments and share
+links are other tables and are untouched.
 
 **The state goes one way.** `draft` → `posted` requires a posted entry that
 names this document (`entries.document_id`), booked on the document's day and
@@ -69,3 +72,4 @@ over the tax of the day: a line arrives frozen at the rate it was posted at.
   `tests/vat_category.test.ts`
 - [0014 A posted entry is immutable](0014-a-posted-entry-is-immutable.md)
 - [0050 An invoice is written from the books](0050-an-invoice-is-written-from-the-books.md)
+- [0101 An issued line that names no product is given its product once](0101-an-issued-line-names-its-product-once.md)

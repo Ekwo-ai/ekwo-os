@@ -949,6 +949,16 @@ describe('a client writes nothing else — by the function', () => {
         sql: `select set_line_contact($1, $2)`,
         params: [mine.receivableLineId, mine.contactId],
       },
+      // Naming the product of an issued line is documents.write, asked as soon
+      // as the line is read (decision 0101).
+      'ekwo.set_line_product': {
+        sql: `select set_line_product((select id from document_lines where document_id = $1 order by sequence limit 1), $2)`,
+        params: [mine.postedDocumentId, mine.contactId],
+      },
+      'ekwo.set_line_products': {
+        sql: `select * from set_line_products(array[(select id from document_lines where document_id = $1 order by sequence limit 1)], array[$2]::uuid[])`,
+        params: [mine.postedDocumentId, mine.contactId],
+      },
       // Several lines in one gesture, with or without a difference: reconcile.write,
       // asked before the set is checked further (decision 0071).
       'ekwo.reconcile_many': {
@@ -1214,6 +1224,9 @@ describe('a client writes nothing else — by the function', () => {
     'ekwo.ekwo_pre_request',
     'ekwo.pin_referenced_accounts',
     'ekwo.reopen_filing',
+    // It answers every pair on its own row, and each of the person's says
+    // not_allowed: the refusal is in the answer rather than raised.
+    'ekwo.set_line_products',
     'ekwo.settle_cash_basis_tax',
     'ekwo.unreconcile',
     'fixed_assets.run_depreciation',

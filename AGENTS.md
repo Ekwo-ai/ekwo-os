@@ -200,6 +200,7 @@ reach and whether you may write; without that box ticked, you read.
 | Record it | `ekwo post <doc>` | `post_document` |
 | Undo it | `ekwo cancel <doc>` | `cancel_document` |
 | Who an open line that names nobody is, and naming it | `ekwo line contacts suggest`, then `ekwo line contact set <line> <contact>` | `suggest_line_contacts`, then `set_line_contact` |
+| The product of an issued invoice line that names none — one line, or many in one call | — | `set_line_product`, `set_line_products` |
 | A line that names nobody on purpose | `ekwo line unnamed leave <line> --reason …` (undo: `ekwo line unnamed undo <line>`) | `leave_line_unnamed`, `undo_leave_line_unnamed` |
 | Which open items settle each other, and matching several at once | `ekwo line combinations suggest`, then `ekwo line match <line> <line>…` | `suggest_item_combinations`, then `reconcile_many` |
 | A small difference, recorded with its reason and matched | `ekwo line differences list`, then `ekwo line match <line>… --difference <reason>` | `matching_difference_options`, then `reconcile_with_difference` |

@@ -64,6 +64,8 @@ export {
   setClosingRate,
   setContactTerritory,
   setLineContact,
+  setLineProduct,
+  setLineProducts,
   settleFromStatement,
   undoDocument,
   undoDocumentAnswer,
@@ -533,6 +535,20 @@ export const UnreconcileInput = z.object({
 export const SetLineContactInput = z.object({
   line_id: uuid.describe('The open ledger line on a receivable or payable account that names nobody, as suggest_line_contacts returns it.'),
   contact_id: uuid.describe('The contact the user chose for it — one of the candidates, or one they created with create_contact. A contact of the same company.'),
+});
+
+const lineProductPair = {
+  line_id: uuid.describe('A product line of a posted document that names no product, as get_document lists it.'),
+  product_id: uuid.describe('The product the user or the source system says the line was for — a product of the same company, from search_products or create_product.'),
+};
+
+export const SetLineProductInput = z.object(lineProductPair);
+
+export const SetLineProductsInput = z.object({
+  pairs: z
+    .array(z.object(lineProductPair))
+    .min(1)
+    .describe('The lines to name, each with its product. Each pair is answered on its own; sent a thousand at a time.'),
 });
 
 const matchedLines = z

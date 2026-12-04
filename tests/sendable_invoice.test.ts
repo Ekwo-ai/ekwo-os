@@ -76,6 +76,10 @@ const SNAPSHOT = [
   // adds — that migration rewrites the previous definition in place and stops
   // when it finds this one instead.
   '20261202201500_the_lines_that_name_nobody_are_weighed_together.sql',
+  // Republishes the guard that freezes posted documents, with one exemption,
+  // and derives the amounts of a line from base_includes_tax, which the
+  // left-out 20261020072000 adds.
+  '20261204124528_an_issued_line_names_its_product_once.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

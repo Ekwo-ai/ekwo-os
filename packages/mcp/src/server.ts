@@ -1032,6 +1032,30 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
   );
 
   register(
+    'set_line_product',
+    {
+      title: 'Name the product of an issued document line',
+      description:
+        'Names the product of a product line of a posted document that names none — the sales a connector brought in before it knew what they were for — once, from nothing to a product of the same company, so that product_report counts it. Refused by name: unknown_line, not_allowed (needs documents.write), line_not_posted (a draft takes its product through update_document_lines), line_has_product (an issued product is corrected by crediting the document), line_not_a_product (a section or a note), unknown_product. Changes no amount, account, tax, attribute or analytic split, and nothing of the document or its entry. Name the product the user or the source system gave; never pick one yourself.',
+      inputSchema: write.SetLineProductInput.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async (args) => guard(() => write.setLineProduct(backend, args)),
+  );
+
+  register(
+    'set_line_products',
+    {
+      title: 'Name the products of many issued document lines',
+      description:
+        'set_line_product for many lines in one call, each pair answered on its own: named, or refused with its reason (the refusals of set_line_product), a refused pair leaving the others named. For a connector that learns the products of thousands of issued lines at once. Run again with the same pairs, it names only what was left: a line already named is refused with line_has_product. Name the products the user or the source system gave; never pick one yourself.',
+      inputSchema: write.SetLineProductsInput.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async (args) => guard(() => write.setLineProducts(backend, args)),
+  );
+
+  register(
     'leave_line_unnamed',
     {
       title: 'Leave a ledger line without a contact',

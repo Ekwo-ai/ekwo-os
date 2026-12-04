@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "0.32.1",
-  "migration": "20261204071812",
+  "schemaVersion": "0.33.0",
+  "migration": "20261204124529",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -6337,6 +6337,14 @@
       {
         "name": "set_line_contact",
         "arguments": "p_line_id uuid, p_contact_id uuid"
+      },
+      {
+        "name": "set_line_product",
+        "arguments": "p_line_id uuid, p_product_id uuid"
+      },
+      {
+        "name": "set_line_products",
+        "arguments": "p_line_ids uuid[], p_product_ids uuid[]"
       },
       {
         "name": "set_member_role",
@@ -13124,6 +13132,28 @@
         {
           "name": "set_line_contact",
           "arguments": "p_line_id uuid, p_contact_id uuid",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "set_line_product",
+          "arguments": "p_line_id uuid, p_product_id uuid",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "set_line_products",
+          "arguments": "p_line_ids uuid[], p_product_ids uuid[]",
           "anon": [],
           "authenticated": [
             "execute"

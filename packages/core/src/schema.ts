@@ -342,6 +342,17 @@ export const SCHEMA_FEATURES = {
     columns: ['tax_report_templates.payment_rule'],
     functions: ['payment_deadline'],
   },
+  /**
+   * The product of an issued line that names none, given once, alone or pair
+   * by pair (`20261204124528_an_issued_line_names_its_product_once`,
+   * decision 0101). Below it, naming one is refused by name: the line keeps
+   * every column, as it did.
+   */
+  line_product_naming: {
+    since: '0.33.0',
+    columns: [],
+    functions: ['set_line_product', 'set_line_products'],
+  },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;
