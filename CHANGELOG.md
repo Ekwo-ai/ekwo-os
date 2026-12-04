@@ -9,6 +9,28 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The combinations of a whole company no longer pass the time a request is
+  given** (`20261204071812_a_combination_walk_leaves_a_branch_with_no_answer`).
+  `suggest_item_combinations(company)` asks `combination_subsets()` about
+  every open line, and a walk among thirty or forty candidates with nothing
+  to find went on to its bound of 20 000 steps: on a company of thousands of
+  open lines the call passed the eight seconds a request is given, and the
+  bank, the bank account and the matching pages answered `canceling statement
+  due to statement timeout`. A walk still going after 100 steps now learns,
+  once, which sums the items from each position on can make — a bit string of
+  one bit a sum, in the largest unit every amount is a whole number of — and
+  no longer enters a branch that can reach none within the tolerance. Those
+  branches hold no subset: the walk finds the subsets it found before, in the
+  same order, in fewer steps; where it used to stop at its bound first, it may
+  now reach a subset it did not. On the test database, 12 250 open lines went
+  from 14 s to 3.7 s, and 8 330 from 4.9 s to 1.6 s.
+  `tests/item_combinations_volume.test.ts` compares the definitions before and
+  after: the same subsets on 3 000 generated searches, the same rows for every
+  line searched among thirteen candidates or fewer, and every exact proposal
+  said before still said for the others. Same signature, same bounds.
+
 ## [0.32.1] — 2026-12-03
 
 ### Added

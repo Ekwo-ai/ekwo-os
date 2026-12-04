@@ -2,8 +2,8 @@
 // thousands of contacts, a few hundred of them trading, a year of invoices,
 // payments and bank lines, open lines that name nobody, documents and motifs.
 // Generated in SQL from a fixed seed, so every run writes the same rows.
-// Read by `tests/line_contacts_volume.test.ts`, `tests/sure_pairs_volume.test.ts`
-// and `tests/financial_analysis_volume.test.ts`.
+// Read by `tests/line_contacts_volume.test.ts` and
+// `tests/financial_analysis_volume.test.ts`.
 
 /**
  * The books. `t.company` names the company; `h()` is the fixed sequence (a
