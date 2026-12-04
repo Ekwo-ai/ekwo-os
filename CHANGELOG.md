@@ -9,6 +9,15 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Changed
+
+- **The terms of use (1.3) and the contributor licence agreement are governed
+  by the law of France, with the courts of Paris.** They named the law of
+  Estonia and the courts of Tallinn. Ekwo Labs is registered in France, and a
+  dispute is now heard there. A consumer keeps the mandatory rules and the
+  courts of the country where they live. [`TERMS.md`](TERMS.md),
+  [`CLA.md`](CLA.md).
+
 ### Fixed
 
 - **The combinations of a whole company no longer pass the time a request is

@@ -76,6 +76,5 @@ implied, to the fullest extent permitted by law.
 
 ## 7. Governing law
 
-This agreement is governed by the law of Estonia, where EKWO OÜ is
-registered. Any dispute falls to the Harju
-County Court in Tallinn, Estonia.
+This agreement is governed by the law of France, where Ekwo Labs is
+registered. Any dispute falls to the courts of Paris, France.

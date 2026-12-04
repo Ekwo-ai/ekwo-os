@@ -5,7 +5,7 @@ you keep in it.** These terms are the agreement between you and Ekwo for
 using it. The software underneath, Ekwo OS, is open source: its licence
 governs what you may do with it, and these terms leave that untouched.
 
-*Version 1.2 — 2 December 2026. These terms cover the hosted service at
+*Version 1.3 — 4 December 2026. These terms cover the hosted service at
 cloud.ekwo.ai, including the MCP server at mcp.ekwo.ai and the desktop and
 mobile applications that sign in to it. Ekwo OS installed on a project of your
 own, with no Ekwo Cloud account, is covered by its licence and by
@@ -189,11 +189,10 @@ that date is accepting the new version.
 
 ## 13. Law and disputes
 
-These terms are governed by the law of Estonia, the country where Ekwo is
-established. A dispute that an exchange between us does not settle is brought
-before the courts of Tallinn, Estonia. If you are a consumer, you keep the
-protection of the mandatory rules of the country where you live, and the
-right to bring a case before its courts.
+These terms are governed by the law of France. A dispute that an exchange
+between us does not settle is brought before the courts of Paris, France. If
+you are a consumer, you keep the protection of the mandatory rules of the
+country where you live, and the right to bring a case before its courts.
 
 If one provision of these terms cannot be applied, the others still do.
 
