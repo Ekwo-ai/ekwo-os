@@ -69,6 +69,9 @@ const READS_THE_COLUMN = [
   // and derives the amounts of a line from base_includes_tax, which the
   // left-out 20261020072000 adds.
   '20261204124528_an_issued_line_names_its_product_once.sql',
+  // Replaces set_line_product() and the guard of an issued line again, and
+  // comments on set_line_products(), which 20261204124528 defines.
+  '20261204141715_an_issued_line_is_not_named_in_a_closed_year.sql',
 ];
 
 let db: PGlite;

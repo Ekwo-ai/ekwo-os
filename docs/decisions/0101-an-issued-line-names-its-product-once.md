@@ -30,11 +30,28 @@ is given after posting.
 
 **The product of an issued product line that names none may be named once,
 from nothing to a product of the same company, through
-`set_line_product()`.** The document is posted, the line is a product line —
-a section or a note names nothing — and its `product_id` is null. A line that
-names a product keeps it: changing what was issued is a correction, and a
-correction is a credit note. A draft needs no function: its lines are the
-caller's until it is posted, and the function says so.
+`set_line_product()`, while the financial year of its document is open.** The
+document is posted, the line is a product line — a section or a note names
+nothing — and its `product_id` is null. A line that names a product keeps it:
+changing what was issued is a correction, and a correction is a credit note.
+A draft needs no function: its lines are the caller's until it is posted, and
+the function says so.
+
+**A closed financial year is refused, by name; a locked period of an open
+year is not.** A management axis is reclassified while the books of its year
+are open, as accounting software commonly has it, and the closing of a year
+is what says they are no longer: `product_report()` of a closed year must not
+change after its closing. The year of a line is the year its document is
+booked in — the year its accounting date (`coalesce(accounting_date,
+document_date)`, the date of its entry) falls in, the date the split of its
+ledger lines is judged by. Such a naming is refused `fiscal_year_closed`, in
+the sentence `assert_period_open()` already says it with, and the sentence
+names the way: reopening the year with `reopen_fiscal_year()`, which an
+ordinary close allows and a final close does not. A lock date is not a
+closing: it protects amounts and declarations, and naming a product moves
+none, so a line booked on or before the lock date of an open year is still
+named. The rule sits in the guard as well as in the function, as the other
+conditions of the naming do.
 
 **Nothing else of the line moves, and nothing of its document or its entry.**
 The guard of an issued line (`document_lines_guard_posted`) lets exactly
@@ -55,8 +72,9 @@ column that moved, so a trigger added later cannot widen the naming.
 **A connector names many lines in one call, each answered on its own.**
 `set_line_products(lines, products)` calls `set_line_product()` for each pair,
 in a subtransaction of its own, and answers one row per pair: named, or
-refused with the sentence the single function gave. It adds no rule. An error
-that is not one of those refusals stops the call.
+refused with the sentence the single function gave — a pair in a closed year
+with `fiscal_year_closed`, on its own row. It adds no rule. An error that is
+not one of those refusals stops the call.
 
 ## Consequences
 
@@ -64,9 +82,13 @@ that is not one of those refusals stops the call.
   products are named, and stays the one reader of what each product brought
   in and cost.
 - Naming does not touch an amount, an account, a tax or a period: it is
-  allowed in a locked period and in a closed year, as naming the contact of a
-  ledger line is. The report of a past period may then count a product it did
-  not count before.
+  allowed in a locked period of an open year, as naming the contact of a
+  ledger line is. The report of a past period of an open year may then count
+  a product it did not count before; the report of a closed year does not
+  change after its closing.
+- A connector that learns the products of a year already closed asks for the
+  year to be reopened, names them, and the year is closed again. A year under
+  a final close keeps its lines as they were closed.
 - The default analytic value of a product is not applied to an issued line.
   The split of the ledger line is corrected on the ledger line, in an open
   period ([0076](0076-an-analytic-value-is-entered-on-the-line.md)).
@@ -78,7 +100,9 @@ that is not one of those refusals stops the call.
 ## See also
 
 - `supabase/migrations/20261204124528_an_issued_line_names_its_product_once.sql`
+- `supabase/migrations/20261204141715_an_issued_line_is_not_named_in_a_closed_year.sql`
 - `tests/line_product.test.ts`, `tests/mcp/line_products.test.ts`
 - [0015](0015-a-posted-document-is-frozen.md) — A posted document is frozen
 - [0044](0044-a-product-is-a-catalogue-entry-in-the-core.md) — A product is a catalogue entry in the core, not stock
 - [0070](0070-a-line-that-names-nobody-is-named-once.md) — A third-party line that names nobody is named once
+- [0031](0031-opening-and-closing-are-parameters.md) — Opening and closing are parameters, not code

@@ -28,15 +28,18 @@ const fresh = (): string => `LP-${(number += 1).toString().padStart(5, '0')}`;
 
 /**
  * A posted invoice of two product lines that name no product, under a number
- * of its own. Returns the document and its lines, in order. `state` leaves it
- * a draft.
+ * of its own, dated `date`. Returns the document and its lines, in order.
+ * `state` leaves it a draft.
  */
-async function issued(state: 'draft' | 'posted' = 'posted'): Promise<{ documentId: string; lines: string[] }> {
+async function issued(
+  state: 'draft' | 'posted' = 'posted',
+  date = '2026-04-01',
+): Promise<{ documentId: string; lines: string[] }> {
   const documentId = await newDocument(db, fx.companyId, {
     docType: 'sale_invoice',
     number: fresh(),
     contactId: customer,
-    date: '2026-04-01',
+    date,
     lines: [
       { name: 'Consulting, March', quantity: 3, unitPrice: 120, taxCode: sale.taxCode, accountCode: sale.accountCode },
       { name: 'Parts', quantity: 7, unitPrice: 13.37, discountPercent: 5, taxCode: sale.taxCode, accountCode: sale.accountCode },
@@ -79,6 +82,10 @@ const name = (lineId: string, productId: string, who = accountant): Promise<stri
 beforeAll(async () => {
   db = await freshDatabase();
   fx = await newCompany(db);
+  // The year before, which a test closes and reopens.
+  await db.query(`insert into fiscal_years (company_id, name, start_date, end_date) values ($1, '2025', '2025-01-01', '2025-12-31')`, [
+    fx.companyId,
+  ]);
   accountant = await newMember(db, fx.companyId, 'accountant');
   viewer = await newMember(db, fx.companyId, 'viewer');
   sale = await plainSale(db, fx.companyId);
@@ -348,5 +355,52 @@ describe('the guard of an issued line', () => {
     } finally {
       await db.exec('rollback');
     }
+  });
+});
+
+describe('a closed financial year', () => {
+  // Decision 0101, as amended on 4 December 2026: product_report() of a
+  // closed year does not change after its closing, so the product of a line
+  // whose document is booked in it is refused by name until the year is
+  // reopened. A lock date alone refuses nothing (the locked-period test above).
+  it('refuses the naming by name, in the function, the batch and the guard, until the year is reopened', async () => {
+    const closed = await issued('posted', '2025-06-30');
+    const open = await issued();
+    const [line] = closed.lines as [string];
+    const year = await one<{ id: string }>(db, `select id from fiscal_years where company_id = $1 and name = '2025'`, [fx.companyId]);
+    await asUser(db, fx.ownerId, () => db.query(`select close_fiscal_year($1)`, [year.id]));
+    try {
+      const before = await snapshot(closed.documentId);
+
+      expect(await name(line, hours)).toMatch(/^fiscal_year_closed: 2025-06-30 falls in a closed fiscal year\b.*reopen_fiscal_year\(\)/);
+
+      const answered = await asUser(db, accountant, () =>
+        rows<{ line_id: string; named: boolean; refusal: string | null }>(db, `select * from set_line_products($1, $2)`, [
+          [line, open.lines[0]],
+          [hours, hours],
+        ]),
+      );
+      expect(answered.map((a) => [a.line_id, a.named, a.refusal?.split(':')[0] ?? null])).toEqual([
+        [line, false, 'fiscal_year_closed'],
+        [open.lines[0], true, null],
+      ]);
+
+      expect(
+        await refusalAs(
+          db,
+          accountant,
+          `update document_lines set product_id = $2 where id = $1`,
+          [line, hours],
+          `select set_config('ekwo.naming_line_product', '${line}', true)`,
+        ),
+      ).toMatch(/^fiscal_year_closed\b/);
+
+      expect((await one<{ product_id: string | null }>(db, `select product_id from document_lines where id = $1`, [line])).product_id).toBeNull();
+      expect(await snapshot(closed.documentId)).toBe(before);
+    } finally {
+      await asUser(db, fx.ownerId, () => db.query(`select reopen_fiscal_year($1)`, [year.id]));
+    }
+
+    expect(await name(line, hours)).toBe('accepted');
   });
 });
