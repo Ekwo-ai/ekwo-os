@@ -959,6 +959,12 @@ describe('a client writes nothing else — by the function', () => {
         sql: `select * from set_line_products(array[(select id from document_lines where document_id = $1 order by sequence limit 1)], array[$2]::uuid[])`,
         params: [mine.postedDocumentId, mine.contactId],
       },
+      // Splitting a posted document on its ledger lines is entries.write,
+      // asked as soon as the document is read (decision 0076).
+      'ekwo.set_document_analytics': {
+        sql: `select * from set_document_analytics($1, jsonb_build_array(jsonb_build_object('analytic_value_id', gen_random_uuid(), 'percentage', 100)))`,
+        params: [mine.postedDocumentId],
+      },
       // Several lines in one gesture, with or without a difference: reconcile.write,
       // asked before the set is checked further (decision 0071).
       'ekwo.reconcile_many': {

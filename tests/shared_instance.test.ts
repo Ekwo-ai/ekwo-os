@@ -777,6 +777,19 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
       },
     ],
   },
+  // A posted document of Bob's, split to the id as an analytic value. The
+  // axis and the ledger lines are the function's own keys, read from the
+  // value it found in Bob's company and from his document's entry.
+  'ekwo.set_document_analytics': {
+    reads: ['analytic_value_id'],
+    writesOnly: ['axis_id', 'entry_line_id'],
+    calls: (id) => [
+      {
+        sql: `select * from set_document_analytics((select d.id from documents d where d.company_id = $1 and d.state = 'posted' order by d.id limit 1), $2::jsonb)`,
+        params: [bobBooks, [{ analytic_value_id: id, percentage: 100 }]],
+      },
+    ],
+  },
   // A set of lines to match: one of Alice's beside one of Bob's own.
   'ekwo.reconcile_many': {
     reads: [],

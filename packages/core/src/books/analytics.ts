@@ -10,6 +10,10 @@
  * the unassigned and the total rows beside the values rather than among
  * them. It adds nothing up: the subtotals and the total are the database's,
  * and a sum worked out here would be a second answer (decision 0056).
+ *
+ * `set_document_analytics()` writes one split on every ledger line of a
+ * posted document's entry that carries one, through the guard of the ledger
+ * split, and refuses by name (decision 0076).
  */
 
 import { BooksError, type Backend, type Row } from './backend.js';
@@ -30,6 +34,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ListAnalyticAxesArgs {
   company_id: string;
+}
+
+/** One share of a split: a value of an axis and its percentage of the line. */
+export interface AnalyticShare {
+  analytic_value_id: string;
+  /** Greater than 0 and at most 100; the shares of one axis add up to 100 at most. */
+  percentage: number;
+}
+
+export interface SetDocumentAnalyticsArgs {
+  document_id: string;
+  split: AnalyticShare[];
 }
 
 export interface AnalyticReportArgs {
@@ -114,5 +130,34 @@ export async function analyticReport(backend: Backend, args: AnalyticReportArgs)
     total: only('total'),
     note:
       'Read from the posted ledger, closing entry left out, in the company\'s currency: income on the income accounts, expense on the expense accounts, result the difference, and fixed_assets the net movement of the fixed-asset accounts (debit less credit, ordinary entries only), beside the result and never in it. A value with others below it (parent_id, level) holds the subtotal of all of them; its own amount alone is in the direct_ columns. unassigned is the part no share of this axis reaches, and total the whole period: the direct_ amounts of the values and unassigned add up to total, and so do the values of level 0 and unassigned.',
+  };
+}
+
+/**
+ * Splits the ledger lines of a posted document's entry that carry a split —
+ * its income, expense and fixed-asset lines — through
+ * `set_document_analytics()`, which replaces the shares of the axes the split
+ * names and refuses by name. Answers the shares of those lines as they now
+ * stand, with their amounts as the database derived them.
+ */
+export async function setDocumentAnalytics(backend: Backend, args: SetDocumentAnalyticsArgs): Promise<unknown> {
+  const shares = moneyFields(
+    await backend.rpc<Row>('set_document_analytics', {
+      p_document_id: args.document_id,
+      p_split: args.split.map((share) => ({ analytic_value_id: share.analytic_value_id, percentage: share.percentage })),
+    }),
+    ['amount'],
+  );
+  return {
+    document_id: args.document_id,
+    lines: [...new Set(shares.map((share) => share['entry_line_id']))].length,
+    shares: shares.map((share) => ({
+      entry_line_id: share['entry_line_id'],
+      analytic_value_id: share['analytic_value_id'],
+      percentage: share['percentage'],
+      amount: share['amount'],
+    })),
+    note:
+      'The ledger lines of the document that carry a split — income, expense, fixed assets — now carry these shares on the axes the split names; their shares on other axes stayed. The document, its lines and their own split, and the amounts of the entry did not move. analytic_report reads it, and the act is in the audit trail once for the document.',
   };
 }

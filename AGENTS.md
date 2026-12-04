@@ -227,6 +227,7 @@ reach and whether you may write; without that box ticked, you read.
 | What customers still owe, by days overdue | `ekwo aged [--payable] --at <date>` | `aged_balance` |
 | What is overdue, customers and suppliers, in every company of the portfolio | — | `portfolio_overview` |
 | The result by project, cost centre or site | `ekwo analytic report --axis <code> [--from …] [--to …]` | `list_analytic_axes`, `analytic_report` |
+| A whole posted document given to a project, a cost centre or a site, on its ledger lines | — | `set_document_analytics` |
 
 A report of the ledger asked without dates reads the financial year that
 holds today, from its first day to today, on the command line and in the MCP

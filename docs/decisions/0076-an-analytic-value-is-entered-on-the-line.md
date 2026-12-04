@@ -78,6 +78,28 @@ lock date (`period_locked`) and in a closed fiscal year
 is. It feeds no declaration, but it moves the report of the period, and a
 closed period is read as it was closed.
 
+**A posted document is split on its ledger lines in one gesture.**
+`set_document_analytics(document, split)` writes one split — a list of values
+and their percentages — on every line of the posted document's entry whose
+account carries one (`account_carries_analytics()`), under `entries.write`,
+the capability the ledger split asks. On each of those lines it replaces the
+shares of the axes the split names and keeps the others, so a second call
+replaces the first, as deleting and writing the shares by hand would. Every
+row goes through `entry_line_analytics` and its guard as it stands: the lock
+date, the closed year, 100 % per axis, the retired value. It refuses by name,
+before any row is written, an unknown document, a caller without the
+capability, a document that is not posted (`document_not_posted`: a draft is
+split on its own lines and posted with the split), an empty or malformed
+split, a value repeated, a value of another company or none
+(`unknown_analytic_value`), a retired value, an axis over 100 % and an entry
+with no line that carries a split (`no_line_carries_analytics`). The document,
+its lines, their own split and the amounts of the entry do not move, and no
+document line is paired with a ledger line: an invoice whose lines serve
+different values is still split ledger line by ledger line. The audit trail
+records the act once for the document, `document_analytics_set`, with the
+shares removed and the shares written; the shares of a ledger line have no
+trail of their own.
+
 **A product, and a contact, may carry a default value. It pre-fills the line
 and never constrains it.** `products.analytic_value_id` and
 `contacts.analytic_value_id`. When a line is written, or its product changes,
@@ -134,7 +156,8 @@ income statement leaves it out.
 - The split of a posted document is frozen with its lines
   (`document_posted`). The split of a posted ledger line is not: in an open
   period, a value keyed wrong is corrected on the ledger line, under
-  `entries.write`, without crediting an invoice.
+  `entries.write`, without crediting an invoice — for a whole document at
+  once with `set_document_analytics()`.
 - A required axis is asked at posting. A split changed afterwards on a posted
   line, in an open period, is the person's, and is not asked again.
 - A takeover of books from elsewhere (`import_books()`) posts its entries as
@@ -165,12 +188,21 @@ income statement leaves it out.
    carries the split of its lines, and a test says so with a tax it builds.
 9. The schema version is left to the release process.
 
+## The answer of 04/12/2026
+
+A whole issued document is split in one gesture on its ledger lines, through
+the existing guard, with no guard loosened, no column or table added, the
+split of the document lines left frozen and no mapping from a document line
+to a ledger line (`set_document_analytics()`, schema 0.33.0).
+
 ## See also
 
 - `supabase/migrations/20261019130000_an_analytic_value_is_entered_on_the_line.sql`
 - `supabase/migrations/20261019130500_analytic_report.sql`
+- `supabase/migrations/20261204124000_a_document_is_split_in_one_gesture.sql`
 - `supabase/migrations/20260911120800_analytics_attachments.sql`
-- `tests/analytics.test.ts`, `tests/analytics-rules.test.ts`
+- `tests/analytics.test.ts`, `tests/analytics-rules.test.ts`,
+  `tests/document_analytics.test.ts`, `tests/mcp/document_analytics.test.ts`
 - [0074](0074-two-contacts-of-one-company-are-merged.md) — Two contacts of one company are merged
 - [0008](0008-documents-and-entries-are-two-layers.md) — Documents and entries are two joined layers
 - [0044](0044-a-product-is-a-catalogue-entry-in-the-core.md) — A product is a catalogue entry in the core, not stock

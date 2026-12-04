@@ -353,6 +353,17 @@ export const SCHEMA_FEATURES = {
     columns: [],
     functions: ['set_line_product', 'set_line_products'],
   },
+  /**
+   * The analytic split of every ledger line of a posted document that carries
+   * one, in one call (`20261204124000_a_document_is_split_in_one_gesture`,
+   * decision 0076). Below it, the call is refused by name; the ledger lines
+   * are still split one by one, as before.
+   */
+  document_analytics: {
+    since: '0.33.0',
+    columns: [],
+    functions: ['set_document_analytics'],
+  },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;

@@ -737,6 +737,18 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
   );
 
   register(
+    'set_document_analytics',
+    {
+      title: 'Split a posted document by analytic value',
+      description:
+        'Writes one analytic split on every ledger line of a posted document that carries one — its income, expense and fixed-asset lines, never the receivable, the payable, the tax or the bank — so that analytic_report gives that document to the values the user named. On those lines, the shares of the axes the split names are replaced; a second call replaces the first, and shares on other axes stay. The document, its lines and their own split, and the amounts of its entry do not move. Refused by name: unknown_document, not_allowed (needs entries.write), document_not_posted (a draft is split on its own lines and posted with the split), analytic_split_empty, analytic_split_malformed, analytic_value_repeated, unknown_analytic_value, analytic_value_retired, analytic_split_over_100 (per axis), no_line_carries_analytics, period_locked and fiscal_year_closed (the ledger split moves in an open period only). One split for the whole document: an invoice whose lines serve different projects is split ledger line by ledger line. Use the values the user gave; never pick one yourself.',
+      inputSchema: write.SetDocumentAnalyticsInput.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => guard(() => write.setDocumentAnalytics(backend, args)),
+  );
+
+  register(
     'generate_fec',
     {
       title: 'Generate the French FEC',

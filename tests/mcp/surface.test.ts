@@ -87,6 +87,7 @@ const WRITE_TOOLS = [
   'set_line_contact',
   'set_line_product',
   'set_line_products',
+  'set_document_analytics',
   'leave_line_unnamed',
   'undo_leave_line_unnamed',
   'reconcile_many',

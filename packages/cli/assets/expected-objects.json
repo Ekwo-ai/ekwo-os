@@ -6335,6 +6335,10 @@
         "arguments": "p_schema text"
       },
       {
+        "name": "set_document_analytics",
+        "arguments": "p_document_id uuid, p_split jsonb"
+      },
+      {
         "name": "set_line_contact",
         "arguments": "p_line_id uuid, p_contact_id uuid"
       },
@@ -13128,6 +13132,17 @@
           "anon": [],
           "authenticated": [],
           "service_role": []
+        },
+        {
+          "name": "set_document_analytics",
+          "arguments": "p_document_id uuid, p_split jsonb",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
         },
         {
           "name": "set_line_contact",

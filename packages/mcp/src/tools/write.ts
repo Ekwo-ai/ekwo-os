@@ -63,6 +63,7 @@ export {
   reverseEntry,
   setClosingRate,
   setContactTerritory,
+  setDocumentAnalytics,
   setLineContact,
   setLineProduct,
   setLineProducts,
@@ -549,6 +550,23 @@ export const SetLineProductsInput = z.object({
     .array(z.object(lineProductPair))
     .min(1)
     .describe('The lines to name, each with its product. Each pair is answered on its own; sent a thousand at a time.'),
+});
+
+export const SetDocumentAnalyticsInput = z.object({
+  document_id: uuid.describe('A posted document, as get_document or search_documents finds it.'),
+  split: z
+    .array(
+      z.object({
+        analytic_value_id: uuid.describe('A value of an analytic axis of the company, from list_analytic_axes, that is active.'),
+        percentage: z
+          .number()
+          .positive()
+          .max(100)
+          .describe('Its share of each line, in percent. The shares of one axis add up to 100 at most; less leaves the rest unassigned.'),
+      }),
+    )
+    .min(1)
+    .describe('The split the user gave, one share per value. Values of several axes may be given together.'),
 });
 
 const matchedLines = z

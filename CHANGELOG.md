@@ -34,6 +34,27 @@ somewhere has already run it.
   MCP tools `set_line_product` and `set_line_products`; the packages call them
   on a schema of 0.33.0 or later (`SCHEMA_FEATURES.line_product_naming`) and
   refuse them by name below.
+- **A posted document is split by analytic value in one gesture**
+  (`20261204124000_a_document_is_split_in_one_gesture`, decision 0076). An
+  invoice that served one project had to be split ledger line by ledger line.
+  `set_document_analytics(document, split)` writes one split — values and
+  their percentages — on every line of the document's entry whose account
+  carries one, for a caller holding `entries.write`, replacing on those lines
+  the shares of the axes it names and keeping the others: a second call
+  replaces the first. Every row goes through `entry_line_analytics` and its
+  guard, unchanged (`period_locked`, `fiscal_year_closed`,
+  `analytic_split_over_100`, `analytic_value_retired`). Refused by name before
+  anything is written: `unknown_document`, `not_allowed`,
+  `document_not_posted` (a draft is split on its own lines),
+  `analytic_split_empty`, `analytic_split_malformed`,
+  `analytic_value_repeated`, `unknown_analytic_value`,
+  `analytic_value_retired`, `analytic_split_over_100`,
+  `no_line_carries_analytics`. The document, its lines and their own split,
+  and the amounts of the entry do not move; the audit trail records
+  `document_analytics_set` once for the document. MCP tool
+  `set_document_analytics`, core `setDocumentAnalytics`, called on a schema of
+  0.33.0 or later (`SCHEMA_FEATURES.document_analytics`) and refused by name
+  below.
 
 ### Changed
 
