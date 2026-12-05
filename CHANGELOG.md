@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-05
+
 ### Added
 
 - **The product of an issued line that names none is named once**
