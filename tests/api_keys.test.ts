@@ -224,6 +224,42 @@ describe('presenting a key', () => {
     expect(after.last_used_at).not.toBeNull();
   });
 
+  /**
+   * The stamp holds the key's row until the request ends, so two requests of
+   * one agent waited for each other on it. Within a minute the row is not
+   * written, not locked and not audited again.
+   */
+  it('is stamped at most once a minute', async () => {
+    const key = await issue(ownerId, 'Rafale', ['documents.read']);
+    const stamped = async () =>
+      one<{ used: string | null; audited: number }>(
+        db,
+        `select last_used_at::text as used,
+                (select count(*)::int from audit_log a
+                  where a.table_name = 'api_keys' and a.record_id = k.id and a.operation = 'update') as audited
+           from api_keys k where k.id = $1`,
+        [key.api_key_id],
+      );
+
+    await withKey(key.secret, async () => undefined);
+    const first = await stamped();
+    expect(first.used).not.toBeNull();
+
+    await withKey(key.secret, async () => undefined);
+    await withKey(key.secret, async () => undefined);
+    const within = await stamped();
+    expect(within).toEqual(first);
+
+    await db.query(`update api_keys set last_used_at = now() - interval '2 minutes' where id = $1`, [
+      key.api_key_id,
+    ]);
+    const aged = await stamped();
+    await withKey(key.secret, async () => undefined);
+    const later = await stamped();
+    expect(later.used).not.toEqual(aged.used);
+    expect(later.audited).toBe(aged.audited + 1);
+  });
+
   it('is refused once it has expired', async () => {
     const key = await issue(ownerId, 'Perimee', ['documents.read']);
     await db.query(

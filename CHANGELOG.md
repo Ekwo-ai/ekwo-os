@@ -9,6 +9,17 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Changed
+
+- **A key in use is stamped once a minute and never waited for**
+  (`20261205083000_a_key_in_use_is_stamped_once_a_minute`). `touch_api_key()`
+  wrote `api_keys.last_used_at`, and a row of the audit trail, on every
+  request that may write, and kept the key's row locked until that request
+  ended: requests presenting the same key in parallel waited for one another.
+  It now stamps the key at most once a minute and takes its row with
+  `for update skip locked`. Same signature, same grants; `use_api_key()` is
+  unchanged, and `last_used_at` reads to the minute.
+
 ## [0.33.0] — 2026-12-05
 
 ### Added

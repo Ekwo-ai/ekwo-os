@@ -76,7 +76,10 @@ anything the hook wrote would fail the request it was presented for, with a
 message about an UPDATE nobody asked for. It sets two configuration values and
 stops. The use of a key is therefore recorded on the requests that may write,
 and `api_keys.last_used_at` is a floor rather than a ceiling: a key read from
-every night and never written with will carry an old date, or none.
+every night and never written with will carry an old date, or none. It is
+kept to the minute: a key stamped less than a minute ago is not stamped
+again, and a request never waits for the row another request of the same key
+holds — an agent's parallel writes do not queue behind one another for it.
 
 The work itself is unaffected. `export_company()` is volatile, so PostgREST
 runs it in a read-write transaction and it writes `company_exported` on the
