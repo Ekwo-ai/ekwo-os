@@ -99,7 +99,8 @@ async function everythingElse(company: string, to: string, found: Aggregate[]): 
   return -balances.filter((b) => !named.has(b.code)).reduce((sum, b) => sum + Number(b.closing), 0);
 }
 
-async function book(fx: Fixture, pack: Pack, date: string, lines: [string, number, number][]): Promise<void> {
+/** Each line names an account by its role in the pack, or by its code where no role names it. */
+async function book(fx: Fixture, pack: Pack, date: string, lines: [string | { code: string }, number, number][]): Promise<void> {
   const journal = await one<{ id: string }>(
     db,
     `select id from journals where company_id = $1 and journal_type = 'general' order by code limit 1`,
@@ -116,7 +117,7 @@ async function book(fx: Fixture, pack: Pack, date: string, lines: [string, numbe
       await db.query(
         `insert into entry_lines (entry_id, company_id, account_id, sequence, name, debit, credit)
          values ($1, $2, account_id_by_code($2, $3), $4, 'Analysis', $5, $6)`,
-        [entry.id, fx.companyId, roleOf(pack, role), (index + 1) * 10, debit, credit],
+        [entry.id, fx.companyId, typeof role === 'string' ? roleOf(pack, role) : role.code, (index + 1) * 10, debit, credit],
       );
     }
     await db.query(`select post_entry($1)`, [entry.id]);
@@ -344,6 +345,35 @@ describe('a company whose pack says nothing about an analysis', () => {
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('an advance paid on an order', () => {
+  // country-literal: 406 is the advance paid on an order of the Belgian chart,
+  // printed under rubric 40 of the abbreviated model, which the pack's analysis
+  // leaves out of what customers owe (packs/be/README.md).
+  const pack = allPacks.find((p) => p.slug === 'be')!;
+  let fx: Fixture;
+
+  beforeAll(async () => {
+    fx = await newCompany(db, { country: pack.manifest.country, name: 'Analysis advance' });
+    // A customer owes 600; 250 is paid in advance to a supplier on an order.
+    await book(fx, pack, '2026-05-10', [
+      ['receivable', 600, 0],
+      ['sales', 0, 600],
+    ]);
+    await book(fx, pack, '2026-05-12', [
+      [{ code: '406000' }, 250, 0],
+      ['bank', 0, 250],
+    ]);
+  }, 120_000);
+
+  it('is not what customers owe, and is still a current asset', async () => {
+    const found = await analysis(fx.companyId, '2026-01-01', '2026-06-30');
+    const receivables = figure(found, 'trade_receivables');
+    expect(receivables.amount).toBe(600);
+    expect(receivables.accounts.map((part) => part.code)).toEqual([roleOf(pack, 'receivable')]);
+    expect(figure(found, 'current_assets').accounts.map((part) => part.code)).toContain('406000');
   });
 });
 

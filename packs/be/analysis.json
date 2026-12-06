@@ -211,13 +211,18 @@
     },
     {
       "code": "trade_receivables",
-      "legal_reference": "Arrêté royal du 29 avril 2019, annexe — modèle abrégé des comptes annuels, section A-cap 3, rubrique 40 « Créances commerciales » à un an au plus",
+      "legal_reference": "Arrêté royal du 29 avril 2019, annexe — modèle abrégé des comptes annuels, section A-cap 3, rubrique 40 « Créances commerciales » à un an au plus, sans le compte 406 « Acomptes versés » ; Arrêté royal du 21 octobre 2018, annexe 1 — plan comptable minimum normalisé, comptes 400 à 404 et 407 à 409",
       "source": "comptes-annuels",
       "rules": [
         {
           "kind": "code_range",
-          "code_from": "40",
-          "code_to": "40"
+          "code_from": "400",
+          "code_to": "404"
+        },
+        {
+          "kind": "code_range",
+          "code_from": "407",
+          "code_to": "409"
         }
       ]
     },

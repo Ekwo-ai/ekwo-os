@@ -20,6 +20,16 @@ somewhere has already run it.
   `for update skip locked`. Same signature, same grants; `use_api_key()` is
   unchanged, and `last_used_at` reads to the minute.
 
+### Fixed
+
+- **Belgium: an advance paid on an order is not what customers owe.**
+  `trade_receivables` of the Belgian analysis read the whole of rubric 40, so
+  an advance paid to a supplier (406) was added to what customers owe, and to
+  the days of sales outstanding worked out from it. It now reads 400 to 404
+  and 407 to 409, as the French pack reads 411 to 418 without 409; 406 stays
+  in `current_assets` and `total_assets`. Pack data only: the seed is rebuilt,
+  no migration.
+
 ## [0.33.0] — 2026-12-05
 
 ### Added
