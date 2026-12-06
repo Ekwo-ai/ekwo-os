@@ -364,6 +364,16 @@ export const SCHEMA_FEATURES = {
     columns: [],
     functions: ['set_document_analytics'],
   },
+  /**
+   * What the invoices of a company are still owed, per side and currency, in
+   * one read (`20261202163012_what_the_documents_still_owe`). Below it, the
+   * call is refused by name; the list of documents still answers it.
+   */
+  owed_on_documents: {
+    since: '0.32.0',
+    columns: [],
+    functions: ['owed_on_documents'],
+  },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;

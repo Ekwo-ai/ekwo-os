@@ -9,6 +9,18 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **What the unpaid invoices are still owed, as an MCP tool.**
+  `owed_on_documents` asks `owed_on_documents()` (0.32.0) for a company: per
+  side and currency, how many invoices are posted and not paid in full, what
+  is left to pay on them and the part past its due date — the figure a screen
+  of what customers owe adds up. Its answer, and the description of
+  `financial_analysis`, say that `trade_receivables` is a ledger balance and
+  `aged_balance` the unmatched lines, so an agent names the difference rather
+  than picking one figure. Gated by `SCHEMA_FEATURES.owed_on_documents`
+  (0.32.0); below it the call is refused by name.
+
 ### Changed
 
 - **A key in use is stamped once a minute and never waited for**

@@ -44,6 +44,7 @@ const READ_TOOLS = [
   'suggest_item_combinations',
   'matching_difference_options',
   'aged_balance',
+  'owed_on_documents',
   'currency_revaluation',
   'subledger',
   'vat_return',

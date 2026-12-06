@@ -671,6 +671,32 @@ export const AgedBalanceInput = z.object({
   group: z.enum(['receivable', 'payable']).optional(),
 });
 
+export const OwedOnDocumentsInput = z.object({
+  company_id: companyId,
+  on: isoDate.optional().describe('The day the part past its due date is read on. Defaults to today.'),
+});
+
+/**
+ * What the invoices of a company are still owed, per side and currency, from
+ * `owed_on_documents()`: the foot of the list of unpaid invoices, the figure a
+ * screen of what customers owe shows, beside the ledger's own reading.
+ */
+export async function owedOnDocuments(
+  backend: Backend,
+  args: z.infer<typeof OwedOnDocumentsInput>,
+): Promise<unknown> {
+  const on = args.on ?? today();
+  const rows = await backend.rpc<Record<string, unknown>>('owed_on_documents', { p_company_id: args.company_id, p_on: on });
+  return {
+    on,
+    owed: moneyFields(rows, ['owed', 'overdue']),
+    note:
+      rows.length === 0
+        ? 'No invoice of this company is posted and still unpaid, on either side.'
+        : 'One row per side and currency: sale is what customers owe on their invoices, purchase what the company owes on its suppliers\' invoices. invoices is how many are posted and not paid in full, owed what is left to pay on them, overdue the part of it whose due date — or the invoice date where there is none — is before the day. Credit notes, quotes, orders and drafts are not counted, and an amount is never added across currencies. It is the foot of the list of unpaid invoices. trade_receivables and trade_payables of financial_analysis are the balance of the accounts the country pack names, and aged_balance the unmatched lines of the ledger: an opening balance, an entry with no invoice or a credit note not yet matched makes them differ — name the difference rather than choosing one figure.',
+  };
+}
+
 export const SubledgerInput = z.object({
   company_id: companyId,
   from: periodFrom('First day of the period. The balance brought forward is the one before it.'),

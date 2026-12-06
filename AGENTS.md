@@ -225,6 +225,7 @@ reach and whether you may write; without that box ticked, you read.
 | The VAT instalments a company's scheme asks for in a year | `ekwo status` | `instalment_plan` |
 | Trial balance, the lines of an account, a journal | `ekwo balance [--from <date>] [--to <date>]`, `ekwo ledger [<account>] [--from …]`, `ekwo journal [<journal>] [--from …]` | `trial_balance`, `general_ledger`, `journal_book` |
 | What customers still owe, by days overdue | `ekwo aged [--payable] --at <date>` | `aged_balance` |
+| What customers still owe on their unpaid invoices, and what is owed to suppliers on theirs | — | `owed_on_documents` |
 | What is overdue, customers and suppliers, in every company of the portfolio | — | `portfolio_overview` |
 | The result by project, cost centre or site | `ekwo analytic report --axis <code> [--from …] [--to …]` | `list_analytic_axes`, `analytic_report` |
 | A whole posted document given to a project, a cost centre or a site, on its ledger lines | — | `set_document_analytics` |
