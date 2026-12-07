@@ -9,16 +9,18 @@
 -- `account_id` and the period.
 --
 -- The rows are those `budgets.variance()` adds up as its `budget`, and the
--- companies are those the policies of `budgets.lines` let through: where the
--- caller holds `budgets.read` and the module is enabled. Read with the
--- owner's rights, like the socle's reporting views, so the role needs no
--- right on the table.
+-- companies those where a key issued for the reading login holds
+-- `budgets.read` (`ekwo.reporting_companies()`, as the socle's reporting
+-- views ask) and the module is enabled. Read with the owner's rights, like
+-- the socle's reporting views, so the role needs no right on the table; and,
+-- like them, read only by an `ekwo_reporting` login.
 --
 -- Additive: one view and its grants.
 
 do $$
 begin
   if to_regclass('ekwo.reporting_entry_lines') is null
+     or to_regprocedure('ekwo.reporting_companies(text)') is null
      or not exists (select 1 from pg_roles where rolname = 'ekwo_reporting') then
     raise exception 'socle_too_old: the budgets module needs socle migration 20261207160216 (reporting_views). Run ekwo migrate first.';
   end if;
@@ -45,14 +47,13 @@ select l.id                 as budget_line_id,
   from budgets.lines l
   join budgets.budgets b on b.id = l.budget_id and b.company_id = l.company_id
   join ekwo.accounts a on a.id = l.account_id
- where l.company_id = any ((select array(
-         select x from unnest(ekwo.companies_with_capability('budgets.read')) x
-          where ekwo.module_is_enabled(x, 'budgets')))::uuid[]);
+ where l.company_id = any ((select ekwo.reporting_companies('budgets.read'))::uuid[])
+   and exists (select 1 from ekwo.company_modules m
+                where m.company_id = l.company_id and m.module_code = 'budgets');
 
 comment on view budgets.reporting_lines is
-  'One row per budget line: the account it plans, the period, the amount in the company''s currency, stated as a business says it — an income account''s plan is positive. The lines budgets.variance() sums as its budget. Rows of the companies where the caller holds budgets.read and the module is enabled.';
+  'One row per budget line: the account it plans, the period, the amount in the company''s currency, stated as a business says it — an income account''s plan is positive. The lines budgets.variance() sums as its budget. Rows of the companies where a key issued for the reading login holds budgets.read and the module is enabled.';
 
 revoke all on table budgets.reporting_lines from public, anon, authenticated, service_role;
 grant usage on schema budgets to ekwo_reporting;
 grant select on table budgets.reporting_lines to ekwo_reporting;
-grant execute on function ekwo.module_is_enabled(uuid, text) to ekwo_reporting;

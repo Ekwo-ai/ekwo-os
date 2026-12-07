@@ -6,7 +6,8 @@
  * account, to the `budget` of `budgets.variance()`; joined to the socle's
  * `reporting_entry_lines` the way the documentation writes it, they give its
  * `actual` too, to the cent; the role reads no budget table; and a company
- * whose module is off, or whose key does not carry `budgets.read`, gives no row.
+ * whose module is off, or whose key issued for the login does not carry
+ * `budgets.read`, gives no row.
  */
 
 import type { PGlite } from '@electric-sql/pglite';
@@ -15,38 +16,37 @@ import { asUser, expectError, freshDatabase, one, rows } from '../../../tests/he
 import { newCompany, newContact, newDocument } from '../../../tests/helpers/factory.js';
 import { packWhere, roleOf } from '../../../tests/helpers/packs.js';
 
-const LOGIN = 'budgets_reporting_test_login';
+const WITH_BUDGETS = 'budgets_reporting_test_login';
+const WITHOUT_BUDGETS = 'budgets_reporting_no_budgets_login';
 
 let db: PGlite;
 let companyId: string;
 let ownerId: string;
 let budgetId: string;
-let withBudgets: string;
-let withoutBudgets: string;
-
-async function keyHash(capabilities: string[]): Promise<string> {
-  const issued = await asUser(db, ownerId, () =>
-    one<{ secret: string }>(db, `select * from create_api_key($1, 'BI tool', $2::jsonb, null)`, [
+/** A key on the company with these capabilities, issued for the login `login`. */
+async function issueFor(login: string, capabilities: string[]): Promise<void> {
+  await asUser(db, ownerId, () =>
+    db.query(`select * from create_api_key($1, 'BI tool', $2::jsonb, null, 'review', $3)`, [
       companyId,
       JSON.stringify(capabilities),
+      login,
     ]),
   );
-  return (await one<{ h: string }>(db, `select encode(sha256(convert_to($1, 'UTF8')), 'hex') as h`, [issued.secret])).h;
 }
 
-async function asLogin<T>(hash: string, fn: () => Promise<T>): Promise<T> {
+/** What a BI tool connected as `login` runs: nobody signed in, nothing presented. */
+async function asLogin<T>(login: string, fn: () => Promise<T>): Promise<T> {
+  const { me } = await one<{ me: string }>(db, `select session_user::text as me`);
   await db.exec(
     `select set_config('request.jwt.claims', '', false);
      select set_config('ekwo.installing', '', false);
-     select set_config('ekwo.api_key', '${hash}', false);
-     set role ${LOGIN};`,
+     set session authorization ${login};`,
   );
   try {
     return await fn();
   } finally {
     await db.exec(
-      `reset role;
-       select set_config('ekwo.api_key', '', false);
+      `set session authorization ${me};
        select set_config('ekwo.installing', 'on', false);`,
     );
   }
@@ -105,9 +105,10 @@ beforeAll(async () => {
     [budgetId, companyId, sales, purchase],
   );
 
-  await db.exec(`create role ${LOGIN} login in role ekwo_reporting;`);
-  withBudgets = await keyHash(['entries.read', 'settings.read', 'budgets.read']);
-  withoutBudgets = await keyHash(['entries.read', 'settings.read']);
+  await db.exec(`create role ${WITH_BUDGETS} login in role ekwo_reporting;
+                 create role ${WITHOUT_BUDGETS} login in role ekwo_reporting;`);
+  await issueFor(WITH_BUDGETS, ['entries.read', 'settings.read', 'budgets.read']);
+  await issueFor(WITHOUT_BUDGETS, ['entries.read', 'settings.read']);
 }, 180_000);
 
 afterAll(async () => {
@@ -127,7 +128,7 @@ describe('budget lines for a BI tool', () => {
       );
       // The join the documentation gives: lines whole inside the period, the
       // ordinary entries of the same period, an income account flipped.
-      const viewed = await asLogin(withBudgets, () =>
+      const viewed = await asLogin(WITH_BUDGETS, () =>
         rows<{ account_code: string; budget: string; actual: string }>(
           db,
           `with planned as (
@@ -153,15 +154,15 @@ describe('budget lines for a BI tool', () => {
 
   it('read no budget table', async () => {
     for (const table of ['budgets.budgets', 'budgets.lines']) {
-      const message = await asLogin(withBudgets, () => expectError(db, `select 1 from ${table}`));
+      const message = await asLogin(WITH_BUDGETS, () => expectError(db, `select 1 from ${table}`));
       expect(message, table).toMatch(/permission denied/);
     }
   });
 
   it('give no row to a key without budgets.read, nor once the module is off', async () => {
-    expect(await asLogin(withoutBudgets, () => rows(db, `select 1 from budgets.reporting_lines`))).toEqual([]);
-    expect((await asLogin(withBudgets, () => rows(db, `select 1 from budgets.reporting_lines`))).length).toBe(13);
+    expect(await asLogin(WITHOUT_BUDGETS, () => rows(db, `select 1 from budgets.reporting_lines`))).toEqual([]);
+    expect((await asLogin(WITH_BUDGETS, () => rows(db, `select 1 from budgets.reporting_lines`))).length).toBe(13);
     await asUser(db, ownerId, () => db.query(`select disable_module($1, 'budgets')`, [companyId]));
-    expect(await asLogin(withBudgets, () => rows(db, `select 1 from budgets.reporting_lines`))).toEqual([]);
+    expect(await asLogin(WITH_BUDGETS, () => rows(db, `select 1 from budgets.reporting_lines`))).toEqual([]);
   });
 });

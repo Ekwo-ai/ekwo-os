@@ -327,6 +327,10 @@
             "type": "uuid"
           },
           {
+            "name": "database_role",
+            "type": "name"
+          },
+          {
             "name": "expires_at",
             "type": "timestamp with time zone"
           },
@@ -5434,7 +5438,7 @@
       },
       {
         "name": "create_api_key",
-        "arguments": "p_company_id uuid, p_name text, p_capabilities jsonb, p_expires_at timestamp with time zone, p_posting_mode text"
+        "arguments": "p_company_id uuid, p_name text, p_capabilities jsonb, p_expires_at timestamp with time zone, p_posting_mode text, p_database_role name"
       },
       {
         "name": "create_bank_account",
@@ -6303,6 +6307,10 @@
       {
         "name": "replace_document_lines",
         "arguments": "p_document_id uuid, p_lines jsonb"
+      },
+      {
+        "name": "reporting_companies",
+        "arguments": "p_capability text"
       },
       {
         "name": "resolve_counterpart_account",
@@ -10824,7 +10832,7 @@
         },
         {
           "name": "create_api_key",
-          "arguments": "p_company_id uuid, p_name text, p_capabilities jsonb, p_expires_at timestamp with time zone, p_posting_mode text",
+          "arguments": "p_company_id uuid, p_name text, p_capabilities jsonb, p_expires_at timestamp with time zone, p_posting_mode text, p_database_role name",
           "anon": [],
           "authenticated": [
             "execute"
@@ -13065,6 +13073,13 @@
           "service_role": [
             "execute"
           ]
+        },
+        {
+          "name": "reporting_companies",
+          "arguments": "p_capability text",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
         },
         {
           "name": "resolve_counterpart_account",

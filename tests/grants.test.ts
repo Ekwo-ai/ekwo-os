@@ -63,6 +63,8 @@ const RESERVED = [
   'module_functions_follow_the_socle',
   'purge_audit_log',
   'refuse_merged_contacts_in',
+  // The reporting views' filter, granted to `ekwo_reporting` alone.
+  'reporting_companies',
   'scope_references_to_company',
   'touch_api_key',
   'write_filing_outcome',
@@ -332,7 +334,7 @@ describe('what the grants say, against what the policies say', () => {
     expect(callable).toEqual([]);
   });
 
-  it('reserves eleven functions to the connections that are not a client', () => {
+  it('reserves twelve functions to the connections that are not a client', () => {
     const socle = sections.find((s) => s.schema === 'ekwo');
     const closed = (socle?.functions ?? [])
       .filter((f) => f.trigger !== true && f.authenticated.length === 0)
@@ -354,7 +356,10 @@ describe('what the grants say, against what the policies say', () => {
     // call it as its owner. `write_filing_outcome` is the body of
     // `record_filing_outcome()` without its check of who asks: that function
     // calls it once the right is checked, and the trigger that records a
-    // declaration paid calls it as the ledger.
+    // declaration paid calls it as the ledger. `reporting_companies` is what
+    // the reporting views filter with, read by the database login of a BI
+    // tool (`ekwo_reporting`); a client has nothing to ask it — it would
+    // answer an empty list — and reads the tables under their policies.
     expect(closed).toEqual(RESERVED);
   });
 

@@ -9,7 +9,12 @@
  * line split nowhere on an axis is a row of that axis; and the role reads the
  * views and nothing else: no table, no write, no function of the books, and
  * no row of a company it was not given — with no key, with a key of another
- * company, or with a key that was withdrawn.
+ * company, or with a key that was withdrawn. A login's companies are those of
+ * the live keys issued for it (`api_keys.database_role`), read by
+ * `session_user` and never by `current_user`, and by nothing a session can
+ * write: a login that writes `request.jwt.claims` or `ekwo.api_key` itself
+ * reads what it read before. A person, or a key presented, reads nothing
+ * through the views.
  */
 
 import type { PGlite } from '@electric-sql/pglite';
@@ -19,6 +24,8 @@ import { newCompany, newContact, newDocument } from './helpers/factory.js';
 import { packWhere, roleOf } from './helpers/packs.js';
 
 const LOGIN = 'reporting_views_test_login';
+const OTHER_LOGIN = 'reporting_views_other_company_login';
+const KEYLESS = 'reporting_views_keyless_login';
 const FROM = '2026-01-01';
 const TO = '2026-12-31';
 
@@ -32,45 +39,84 @@ let purchase: string;
 let draftEntryId: string;
 let projectAxis: string;
 let siteAxis: string;
-let keyHash: string;
 let keyId: string;
-let otherKeyHash: string;
+let unboundKeyHash: string;
 
 const hashOf = async (secret: string): Promise<string> =>
   (await one<{ h: string }>(db, `select encode(sha256(convert_to($1, 'UTF8')), 'hex') as h`, [secret])).h;
 
-async function issueKey(company: string, owner: string, capabilities: string[]): Promise<{ id: string; hash: string }> {
-  const issued = await asUser(db, owner, () =>
+const READING = '["entries.read", "settings.read", "contacts.read"]';
+
+/** A key on `company`, issued by `owner` for the login `login` (or for nobody). */
+const issue = async (company: string, owner: string, login: string | null): Promise<{ api_key_id: string; secret: string }> =>
+  asUser(db, owner, () =>
     one<{ api_key_id: string; secret: string }>(
       db,
-      `select * from create_api_key($1, 'BI tool', $2::jsonb, null)`,
-      [company, JSON.stringify(capabilities)],
+      `select * from create_api_key($1, 'BI tool', $2::jsonb, null, 'review', $3)`,
+      [company, READING, login],
     ),
   );
-  return { id: issued.api_key_id, hash: await hashOf(issued.secret) };
-}
 
 /**
- * What the BI login runs, in the session a role-level setting gives it: no
- * person signed in, and the hash of a key in `ekwo.api_key` (or none).
+ * What a BI tool connected as `login` runs: the session is that login
+ * (`session_user`), nobody signed in and nothing presented, unless `claims`
+ * or `hash` writes the settings a session may write itself. `then` runs inside
+ * the session first, e.g. a `set role`.
  */
-async function asLogin<T>(hash: string | null, fn: () => Promise<T>): Promise<T> {
+async function asSession<T>(
+  login: string,
+  fn: () => Promise<T>,
+  opts: { claims?: string; hash?: string; then?: string } = {},
+): Promise<T> {
+  // Switched back by name: PGlite keeps the new identity on a
+  // `reset session authorization`, and the superuser may set it back.
+  const { me } = await one<{ me: string }>(db, `select session_user::text as me`);
   await db.exec(
     `select set_config('request.jwt.claims', '', false);
      select set_config('ekwo.installing', '', false);
-     select set_config('ekwo.api_key', '${hash ?? ''}', false);
-     set role ${LOGIN};`,
+     select set_config('ekwo.api_key', '', false);
+     set session authorization ${login};
+     select set_config('request.jwt.claims', '${opts.claims ?? ''}', false);
+     select set_config('ekwo.api_key', '${opts.hash ?? ''}', false);
+     ${opts.then ?? ''}`,
   );
   try {
     return await fn();
   } finally {
     await db.exec(
       `reset role;
+       set session authorization ${me};
+       select set_config('request.jwt.claims', '', false);
        select set_config('ekwo.api_key', '', false);
        select set_config('ekwo.installing', 'on', false);`,
     );
   }
 }
+
+const VIEWS = [
+  'ekwo.reporting_entry_lines',
+  'ekwo.reporting_analytic_shares',
+  'ekwo.reporting_accounts',
+  'ekwo.reporting_fiscal_years',
+  'ekwo.reporting_analytic_axes',
+  'ekwo.reporting_analytic_values',
+];
+
+/** The companies a session of `login` sees a row of, across every view. */
+const companiesSeen = (login: string, opts: { claims?: string; hash?: string; then?: string } = {}) =>
+  asSession(
+    login,
+    async () => {
+      const seen = new Set<string>();
+      for (const view of VIEWS) {
+        for (const r of await rows<{ company_id: string }>(db, `select distinct company_id from ${view}`)) seen.add(r.company_id);
+      }
+      return [...seen].sort();
+    },
+    opts,
+  );
+
+const claimsOf = (userId: string): string => JSON.stringify({ sub: userId, role: 'authenticated' });
 
 const n = (value: unknown): number => Number(value ?? 0);
 const cents = (value: unknown): string => n(value).toFixed(2);
@@ -164,11 +210,13 @@ beforeAll(async () => {
   });
   await db.query(`select post_document($1)`, [theirs]);
 
-  const reading = ['entries.read', 'settings.read', 'contacts.read'];
-  ({ id: keyId, hash: keyHash } = await issueKey(companyId, ownerId, reading));
-  ({ hash: otherKeyHash } = await issueKey(otherCompanyId, otherOwnerId, reading));
-
-  await db.exec(`create role ${LOGIN} login in role ekwo_reporting;`);
+  await db.exec(`create role ${LOGIN} login in role ekwo_reporting;
+                 create role ${OTHER_LOGIN} login in role ekwo_reporting;
+                 create role ${KEYLESS} login in role ekwo_reporting;`);
+  ({ api_key_id: keyId } = await issue(companyId, ownerId, LOGIN));
+  await issue(otherCompanyId, otherOwnerId, OTHER_LOGIN);
+  // A key of the other company issued for nobody, presented the usual way.
+  unboundKeyHash = await hashOf((await issue(otherCompanyId, otherOwnerId, null)).secret);
 }, 180_000);
 
 afterAll(async () => {
@@ -183,7 +231,7 @@ describe('one question, one answer', () => {
         where debit <> 0 or credit <> 0 order by account_code`,
       [companyId, FROM, TO],
     );
-    const viewed = await asLogin(keyHash, () =>
+    const viewed = await asSession(LOGIN, () =>
       rows<{ account_code: string; debit: string; credit: string }>(
         db,
         `select account_code, sum(debit)::text as debit, sum(credit)::text as credit
@@ -206,7 +254,7 @@ describe('one question, one answer', () => {
          from journal_book($1, $2, $3, null) order by entry_line_id`,
       [companyId, FROM, TO],
     );
-    const viewed = await asLogin(keyHash, () =>
+    const viewed = await asSession(LOGIN, () =>
       rows<{ entry_line_id: string; journal_code: string; line_label: string | null; contact_name: string | null; debit: string; credit: string; balance: string }>(
         db,
         `select entry_line_id, journal_code, line_label, contact_name, debit::text, credit::text, balance::text
@@ -222,7 +270,7 @@ describe('one question, one answer', () => {
   });
 
   it('leaves the draft out, as those readers do', async () => {
-    const seen = await asLogin(keyHash, async () => [
+    const seen = await asSession(LOGIN, async () => [
       ...(await rows(db, `select 1 from ekwo.reporting_entry_lines where entry_id = $1`, [draftEntryId])),
       ...(await rows(
         db,
@@ -246,7 +294,7 @@ describe('one question, one answer', () => {
         [companyId, axisId, FROM, TO],
       );
       // The report's own sign: income is a credit, so its balance is flipped.
-      const viewed = await asLogin(keyHash, () =>
+      const viewed = await asSession(LOGIN, () =>
         rows<{ row_kind: string; code: string | null; income: string; expense: string; fixed_assets: string }>(
           db,
           `with s as (select * from ekwo.reporting_analytic_shares where company_id = $1 and axis_id = $2
@@ -280,7 +328,7 @@ describe('one question, one answer', () => {
   }
 
   it('counts a line split nowhere on an axis, as one row of that axis at 100 %', async () => {
-    const unsplit = await asLogin(keyHash, () =>
+    const unsplit = await asSession(LOGIN, () =>
       rows<{ axis_code: string; percentage: string; is_assigned: boolean; line_label: string | null }>(
         db,
         `select s.axis_code, s.percentage::text, s.is_assigned, l.line_label
@@ -301,7 +349,7 @@ describe('one question, one answer', () => {
   });
 
   it('gives the dimensions the rows join on, for the same company', async () => {
-    const counts = await asLogin(keyHash, () =>
+    const counts = await asSession(LOGIN, () =>
       one<{ accounts: number; years: number; axes: number; values: number; unjoined: number }>(
         db,
         `select (select count(*) from ekwo.reporting_accounts where company_id = $1)::int as accounts,
@@ -323,7 +371,7 @@ describe('one question, one answer', () => {
 describe('the role a BI tool logs in under', () => {
   it('reads no table of the books', async () => {
     for (const table of ['ekwo.entries', 'ekwo.entry_lines', 'ekwo.accounts', 'ekwo.companies', 'ekwo.api_keys', 'budgets.lines']) {
-      const message = await asLogin(keyHash, () => expectError(db, `select 1 from ${table} limit 1`));
+      const message = await asSession(LOGIN, () => expectError(db, `select 1 from ${table} limit 1`));
       expect(message, table).toMatch(/permission denied/);
     }
   });
@@ -338,35 +386,166 @@ describe('the role a BI tool logs in under', () => {
     ]) {
       // A view over several tables cannot be written at all; one over a single
       // table could be, and the role is refused by the grant.
-      const message = await asLogin(keyHash, () => expectError(db, statement));
+      const message = await asSession(LOGIN, () => expectError(db, statement));
       expect(message, statement).toMatch(/permission denied|cannot (delete from|update|insert into) view/);
     }
   });
 
-  it('sees only the company of the key it holds', async () => {
-    const companiesSeen = (hash: string | null) =>
-      asLogin(hash, async () => {
-        const seen = new Set<string>();
-        for (const view of [
-          'ekwo.reporting_entry_lines',
-          'ekwo.reporting_analytic_shares',
-          'ekwo.reporting_accounts',
-          'ekwo.reporting_fiscal_years',
-          'ekwo.reporting_analytic_axes',
-          'ekwo.reporting_analytic_values',
-        ]) {
-          for (const r of await rows<{ company_id: string }>(db, `select distinct company_id from ${view}`)) seen.add(r.company_id);
-        }
-        return [...seen];
-      });
-    expect(await companiesSeen(keyHash)).toEqual([companyId]);
-    expect(await companiesSeen(otherKeyHash)).toEqual([otherCompanyId]);
-    expect(await companiesSeen(null)).toEqual([]);
+  it('sees only the company of the key issued for it', async () => {
+    expect(await companiesSeen(LOGIN)).toEqual([companyId]);
+    expect(await companiesSeen(OTHER_LOGIN)).toEqual([otherCompanyId]);
+    expect(await companiesSeen(KEYLESS)).toEqual([]);
+  });
+
+  it('cannot pass for a person by writing request.jwt.claims itself', async () => {
+    // The owner of the other company, whose id a member of it may know.
+    expect(await companiesSeen(LOGIN, { claims: claimsOf(otherOwnerId) })).toEqual([companyId]);
+    expect(await companiesSeen(KEYLESS, { claims: claimsOf(otherOwnerId) })).toEqual([]);
+  });
+
+  it('cannot present a key by writing ekwo.api_key itself', async () => {
+    expect(await companiesSeen(LOGIN, { hash: unboundKeyHash })).toEqual([companyId]);
+    expect(await companiesSeen(KEYLESS, { hash: unboundKeyHash })).toEqual([]);
+  });
+
+  it('answers nobody but a reporting login: a person or a presented key reads nothing through the views', async () => {
+    // A person over the API is not granted the views at all…
+    const refused = await asUser(db, ownerId, () => expectError(db, `select 1 from ekwo.reporting_entry_lines limit 1`));
+    expect(refused).toMatch(/permission denied/);
+    // …and even a session that may read them — here the installer's — reads
+    // no row for being a person or for presenting a key.
+    await db.exec(
+      `select set_config('request.jwt.claims', '${claimsOf(ownerId)}', false);
+       select set_config('ekwo.api_key', '${unboundKeyHash}', false);`,
+    );
+    try {
+      for (const view of VIEWS) expect(await rows(db, `select 1 from ${view}`), view).toEqual([]);
+    } finally {
+      await db.exec(
+        `select set_config('request.jwt.claims', '', false);
+         select set_config('ekwo.api_key', '', false);`,
+      );
+    }
   });
 
   it('sees nothing once the key is withdrawn', async () => {
     await asUser(db, ownerId, () => db.query(`select revoke_api_key($1)`, [keyId]));
-    const seen = await asLogin(keyHash, () => rows(db, `select 1 from ekwo.reporting_entry_lines`));
+    const seen = await asSession(LOGIN, () => rows(db, `select 1 from ekwo.reporting_entry_lines`));
     expect(seen).toEqual([]);
+  });
+});
+
+describe('a login given its companies by the keys issued for it', () => {
+  const BOUND = 'reporting_views_bound_login';
+  const OTHER = 'reporting_views_other_login';
+  let thirdCompanyId: string;
+  let thirdOwnerId: string;
+  let boundKeyId: string;
+  let boundSecret: string;
+  let otherBoundKeyId: string;
+  let thirdKeyHash: string;
+
+  beforeAll(async () => {
+    ({ companyId: thirdCompanyId, ownerId: thirdOwnerId } = await newCompany(db, {
+      country: (await one<{ country: string }>(db, `select country from companies where id = $1`, [companyId])).country,
+      name: 'Not bound',
+    }));
+    await db.exec(`create role ${BOUND} login in role ekwo_reporting;
+                   create role ${OTHER} login in role ekwo_reporting;
+                   grant ${BOUND} to ${OTHER};
+                   grant ${LOGIN} to ${BOUND};`);
+    ({ api_key_id: boundKeyId, secret: boundSecret } = await issue(companyId, ownerId, BOUND));
+    ({ api_key_id: otherBoundKeyId } = await issue(otherCompanyId, otherOwnerId, BOUND));
+    // A key of the third company, issued for nobody: the login never holds it.
+    thirdKeyHash = await hashOf((await issue(thirdCompanyId, thirdOwnerId, null)).secret);
+  }, 180_000);
+
+  it('reads every company it holds a key of, and nothing else', async () => {
+    expect(await companiesSeen(BOUND)).toEqual([companyId, otherCompanyId].sort());
+  });
+
+  it('reads the figures trial_balance() gives, company by company', async () => {
+    for (const company of [companyId, otherCompanyId]) {
+      const balance = await one<{ debit: string; credit: string }>(
+        db,
+        `select sum(debit)::text as debit, sum(credit)::text as credit from trial_balance($1, $2, $3)`,
+        [company, FROM, TO],
+      );
+      const viewed = await asSession(BOUND, () =>
+        one<{ debit: string; credit: string }>(
+          db,
+          `select sum(debit)::text as debit, sum(credit)::text as credit from ekwo.reporting_entry_lines
+            where company_id = $1 and entry_date between $2 and $3`,
+          [company, FROM, TO],
+        ),
+      );
+      expect([cents(viewed.debit), cents(viewed.credit)]).toEqual([cents(balance.debit), cents(balance.credit)]);
+      expect(n(viewed.debit)).toBeGreaterThan(0);
+    }
+  });
+
+  it('reads empty views as a login no key was issued for', async () => {
+    expect(await companiesSeen(OTHER)).toEqual([]);
+  });
+
+  it('is read by session_user: a set role neither gives nor takes away a company', async () => {
+    // The bound login stepping into another role still reads its own keys…
+    expect(await companiesSeen(BOUND, { then: `set role ${LOGIN};` })).toEqual([companyId, otherCompanyId].sort());
+    // …and another login stepping into the bound one reads none of them.
+    expect(await companiesSeen(OTHER, { then: `set role ${BOUND};` })).toEqual([]);
+  });
+
+  it('reads what it read before, whatever it writes into request.jwt.claims or ekwo.api_key', async () => {
+    const own = [companyId, otherCompanyId].sort();
+    // A member of a company none of its keys names, by the id members see.
+    expect(await companiesSeen(BOUND, { claims: claimsOf(thirdOwnerId) })).toEqual(own);
+    // Another company's key issued for nobody, by its hash.
+    expect(await companiesSeen(BOUND, { hash: thirdKeyHash })).toEqual(own);
+    expect(await companiesSeen(BOUND, { claims: claimsOf(thirdOwnerId), hash: thirdKeyHash })).toEqual(own);
+  });
+
+  it('is never presented: not through use_api_key(), and its hash gives another login nothing', async () => {
+    expect(await expectError(db, `select use_api_key($1)`, [boundSecret])).toMatch(/^api_key_bound_to_login:/);
+    const hash = await hashOf(boundSecret);
+    expect(await companiesSeen(OTHER, { hash })).toEqual([]);
+    expect(await companiesSeen(OTHER_LOGIN, { hash })).toEqual([otherCompanyId]);
+  });
+
+  it('is issued only for a reporting login, by someone who may issue the key', async () => {
+    expect(await asUser(db, ownerId, () => expectError(db, `select * from create_api_key($1, 'x', '["entries.read"]'::jsonb, null, 'review', 'no_such_login')`, [companyId]))).toMatch(
+      /^unknown_database_role:/,
+    );
+    // The installer's login, and an API role: neither reads as a BI login.
+    for (const role of ['postgres', 'authenticated']) {
+      expect(await asUser(db, ownerId, () => expectError(db, `select * from create_api_key($1, 'x', '["entries.read"]'::jsonb, null, 'review', $2)`, [companyId, role])), role).toMatch(
+        /^database_role_not_reporting:/,
+      );
+    }
+    // The checks of any key come first: who may not issue it may not bind it.
+    expect(await asUser(db, otherOwnerId, () => expectError(db, `select * from create_api_key($1, 'x', '["entries.read"]'::jsonb, null, 'review', $2)`, [companyId, BOUND]))).toMatch(
+      /^not_allowed:/,
+    );
+  });
+
+  it('leaves last_used_at as it was, and its issuing on the audit trail', async () => {
+    await companiesSeen(BOUND);
+    const key = await one<{ last_used_at: string | null; database_role: string; audited: number }>(
+      db,
+      `select k.last_used_at::text, k.database_role::text,
+              (select count(*) from audit_log a where a.table_name = 'api_keys' and a.record_id = k.id and a.operation = 'insert')::int as audited
+         from api_keys k where k.id = $1`,
+      [boundKeyId],
+    );
+    expect(key).toEqual({ last_used_at: null, database_role: BOUND, audited: 1 });
+  });
+
+  it('loses a company the moment its key is withdrawn, and the other when it expires', async () => {
+    await asUser(db, ownerId, () => db.query(`select revoke_api_key($1)`, [boundKeyId]));
+    expect(await companiesSeen(BOUND)).toEqual([otherCompanyId]);
+    await db.query(
+      `update api_keys set created_at = now() - interval '2 days', expires_at = now() - interval '1 second' where id = $1`,
+      [otherBoundKeyId],
+    );
+    expect(await companiesSeen(BOUND)).toEqual([]);
   });
 });
