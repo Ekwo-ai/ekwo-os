@@ -9,6 +9,7 @@ one line written to the ledger**.
 | `budgets.budgets` | One budget of one company, usually for one financial year. |
 | `budgets.lines` | What one account is expected to carry over one period. |
 | `budgets.variance(company, budget, from, to)` | The plan against the ledger, per account. |
+| `budgets.reporting_lines` | The budget lines, one row each with their account, for a BI tool reading under the role `ekwo_reporting`: [`docs/bi-tools.md`](../../docs/bi-tools.md). |
 
 ```sql
 insert into budgets.budgets (company_id, fiscal_year_id, code, name)

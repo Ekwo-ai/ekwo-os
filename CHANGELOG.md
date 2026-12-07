@@ -25,6 +25,19 @@ somewhere has already run it.
   (`tax_report_templates.filed_by`). Belgium declares the deposit of the
   annual accounts and the annual customer listing, filed by the companies
   identified for VAT (pack 1.27.0).
+- **The books, read from a BI tool** (`20261207160216_reporting_views`,
+  `budgets` `20261207160217_budgets_reporting_lines`, `docs/bi-tools.md`).
+  Six read-only views in `ekwo` — `reporting_entry_lines`,
+  `reporting_analytic_shares`, `reporting_accounts`, `reporting_fiscal_years`,
+  `reporting_analytic_axes`, `reporting_analytic_values` — and
+  `budgets.reporting_lines`, one row per fact with columns named for a
+  person, and a role, `ekwo_reporting`, that reads them and nothing else. A
+  total read through them is the figure of `trial_balance()`,
+  `journal_book()`, `analytic_report()` and `budgets.variance()`, drafts left
+  out as they leave them out; a line split nowhere on an axis is a row of
+  that axis. A login made a member of the role sees the company of the machine
+  key its session presents, with that key's capabilities, and no row without
+  one. No table, no column and no function changes.
 - **What the unpaid invoices are still owed, as an MCP tool.**
   `owed_on_documents` asks `owed_on_documents()` (0.32.0) for a company: per
   side and currency, how many invoices are posted and not paid in full, what
