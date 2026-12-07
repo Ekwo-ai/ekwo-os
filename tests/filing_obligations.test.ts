@@ -12,7 +12,7 @@ import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
 /**
  * A pack declares the obligations of the year (`20261207160000`).
  *
- * A form whose role is `obligation` is filed by every company of the pack's
+ * A form whose role is `obligation` is filed by the companies of the pack's
  * country without a row of `company_filing_periods`, may have no boxes, and
  * may be due several months after its period (`deadline.months`). Its periods
  * start in the month the form names or, where it names none, in the month the

@@ -76,7 +76,7 @@ comment on column ekwo.tax_report_templates.deadline_months is
   'Months added to the end of the period before deadline_rule is read: 0, the default, is the month that follows the period; 6 with last_day_of_month_after_period is the last day of the seventh month after it — a deposit of annual accounts due seven months after the close of the financial year. Only beside a rule that produces a date. Written by the pack; read by filing_deadline().';
 
 -- ---------------------------------------------------------------------------
--- 2. An obligation of every company of the country
+-- 2. An obligation of the companies of the country
 -- ---------------------------------------------------------------------------
 
 alter table ekwo.tax_report_templates
@@ -85,7 +85,7 @@ alter table ekwo.tax_report_templates
   add constraint tax_report_templates_role check (role in ('periodic', 'annual', 'obligation'));
 
 comment on column ekwo.tax_report_templates.role is
-  'What the form is to the companies that file it, from packs/<cc>/tax_report.json: periodic, the return the tax postings are for; annual, a return filed once a year beside it or instead of it under a scheme that says so; obligation, a form every company of the country files — a deposit of annual accounts, a yearly listing — on the form''s default cadence, with no row of company_filing_periods and often no boxes. Null where the pack carries one form and says nothing, which is_periodic_return already answers; when set it agrees with is_periodic_return.';
+  'What the form is to the companies that file it, from packs/<cc>/tax_report.json: periodic, the return the tax postings are for; annual, a return filed once a year beside it or instead of it under a scheme that says so; obligation, a form the companies of the country file — every one, or those filed_by names — a deposit of annual accounts, a yearly listing — on the form''s default cadence, with no row of company_filing_periods and often no boxes. Null where the pack carries one form and says nothing, which is_periodic_return already answers; when set it agrees with is_periodic_return.';
 
 -- The month an obligation's periods start in may be the company's: null.
 alter table ekwo.tax_report_templates

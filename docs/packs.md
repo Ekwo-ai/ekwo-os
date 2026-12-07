@@ -2312,6 +2312,17 @@ year starts, read from `fiscal_years`; a company with no financial year yet
 has no period of it. A company that records a cadence of its own for the form
 keeps it.
 
+**Who files it** is `filed_by`, from a closed vocabulary of what a company
+records, never an expression. Absent, every company of the country files it.
+`vat_identified` is a company that records a VAT number
+(`companies.vat_number`): a yearly listing of customers is filed by those and
+no other, and a company without one does not see it on its calendar. Only an
+obligation says it; every other form already follows `company_filing_periods`
+and the VAT schemes. A legal form or a size is not in the vocabulary, because
+a company records its legal form as free text and no size at all: where the
+law names those, the form stays on every company's calendar and the pack
+README says who really files it.
+
 ```json
 {
   "code": "XX-ACCOUNTS", "name": "…", "role": "obligation",
@@ -2321,7 +2332,7 @@ keeps it.
 }
 ```
 
-Both arrived with `20261207160000`, after many packs' `schema_min`. The seed
+All three arrived with `20261207160000`, after many packs' `schema_min`. The seed
 writes an obligation, and any form whose deadline names `months`, inside a
 block that runs only where `tax_report_templates.deadline_months` exists: an
 installation on an older schema loads the rest of the pack and its calendar

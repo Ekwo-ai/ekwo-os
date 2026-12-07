@@ -903,8 +903,9 @@ export interface PackRounding {
  * the ledger's tax lines are posted for, and the one `companies.vat_period`
  * mirrors; a pack carries at most one. `annual` is a return filed once a year
  * beside it or instead of it, under a scheme that says so. `obligation` is a
- * form every company of the country files without a cadence of its own — the
- * deposit of the annual accounts, a yearly listing — often without boxes; its
+ * form the companies of the country file without a cadence of its own — every
+ * one, or those `filed_by` names; the deposit of the annual accounts, a yearly
+ * listing — often without boxes; its
  * periods start in the month it names or, where it names none, in the month
  * the company's financial year starts.
  */
