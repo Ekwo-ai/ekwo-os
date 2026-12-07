@@ -115,7 +115,10 @@ describe('describePack', () => {
   it('names the brick that writes the deposited file, or says it is filed by hand', () => {
     for (const { pack, description } of described) {
       for (const declaration of description.declarations) {
-        expect(declaration.file.brick).toBe(pack.report?.file_format ?? null);
+        // Each form of the pack its own: a deposit filed on a portal beside a
+        // return written by a brick.
+        const form = pack.reports.find((r) => r.code === declaration.code);
+        expect(declaration.file.brick).toBe(form?.file_format ?? null);
         expect(declaration.file.byHand).toBe(declaration.file.brick === null);
       }
     }
