@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.33.0",
-  "migration": "20261207160217",
+  "migration": "20261207201000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -6157,12 +6157,16 @@
         "arguments": "p_from date, p_to date"
       },
       {
+        "name": "portfolio_lines",
+        "arguments": "p_from date, p_to date, p_on date, p_company_ids uuid[]"
+      },
+      {
         "name": "portfolio_overview",
         "arguments": "p_on date"
       },
       {
         "name": "portfolio_upcoming_filings",
-        "arguments": "p_from date, p_to date"
+        "arguments": "p_from date, p_to date, p_company_ids uuid[]"
       },
       {
         "name": "post_document",
@@ -12679,6 +12683,17 @@
           ]
         },
         {
+          "name": "portfolio_lines",
+          "arguments": "p_from date, p_to date, p_on date, p_company_ids uuid[]",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
           "name": "portfolio_overview",
           "arguments": "p_on date",
           "anon": [],
@@ -12691,7 +12706,7 @@
         },
         {
           "name": "portfolio_upcoming_filings",
-          "arguments": "p_from date, p_to date",
+          "arguments": "p_from date, p_to date, p_company_ids uuid[]",
           "anon": [],
           "authenticated": [
             "execute"
