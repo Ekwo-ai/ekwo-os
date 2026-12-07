@@ -750,10 +750,28 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
   // The month the form's periods start in, the same way: only on a form that
   // names one, so that every other seed still loads on a schema from before
   // `20261130073112`.
+  //
+  // An obligation always writes it: null there is the company's financial
+  // year, which the column's default of January would otherwise overwrite.
   const anchor = report.period_anchor_month;
-  const anchorColumns = anchor === null ? '' : ', period_anchor_month';
-  const anchorValues = anchor === null ? '' : `, ${number(anchor)}`;
-  const anchorUpdate = anchor === null ? [] : ['  period_anchor_month = excluded.period_anchor_month,'];
+  const obligation = report.role === 'obligation';
+  const anchorNamed = anchor !== null || obligation;
+  const anchorColumns = anchorNamed ? ', period_anchor_month' : '';
+  const anchorValues = anchorNamed ? `, ${number(anchor)}` : '';
+  const anchorUpdate = anchorNamed ? ['  period_anchor_month = excluded.period_anchor_month,'] : [];
+
+  // The months a deadline is read after, only where the pack names some.
+  const months = report.deadline?.months ?? null;
+  const monthsColumns = months === null ? '' : ', deadline_months';
+  const monthsValues = months === null ? '' : `, ${number(months)}`;
+  const monthsUpdate = months === null ? [] : ['  deadline_months     = excluded.deadline_months,'];
+
+  // An obligation, and a deadline read months after the period, arrived with
+  // `20261207160000`. Unlike the columns above, a pack that uses them keeps
+  // its schema_min: the form and its boxes are written inside a guard that
+  // runs only where `deadline_months` exists, so an installation on an older
+  // schema loads the rest of the seed and its calendar stays the one it had.
+  const guarded = obligation || months !== null;
 
   // The day the tax is paid, the same way: only where the pack names one apart
   // from the day the form is filed, so that every other seed still loads on a
@@ -773,11 +791,11 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
           '  payment_plus_days   = excluded.payment_plus_days,',
         ];
 
-  const out = [
+  const form = [
     'insert into tax_report_templates',
     '  (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,',
     '   is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,',
-    `   deadline_reference, deadline_source_key, file_format${roundingColumns}${paymentColumns}${shortColumns}${territoryColumns}${anchorColumns}${formColumns})`,
+    `   deadline_reference, deadline_source_key, file_format${roundingColumns}${paymentColumns}${shortColumns}${territoryColumns}${anchorColumns}${monthsColumns}${formColumns})`,
     'values',
     `  (${text(country)}, ${text(report.code)}, ${text(report.name)}, ${periods(report.periods)}, ` +
       `${enumeration(report.period_default, 'declaration_period')}, ` +
@@ -786,7 +804,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
       `${enumeration(report.deadline?.rule ?? null, 'filing_deadline_rule')}, ` +
       `${number(report.deadline?.day ?? null)}, ${number(report.deadline?.plus_days ?? null)}, ` +
       `${text(report.deadline?.legal_reference ?? null)}, ${text(report.deadline?.source ?? null)}, ` +
-      `${text(report.file_format)}${roundingValues}${paymentValues}${shortValues}${territoryValues}${anchorValues}${formValues})`,
+      `${text(report.file_format)}${roundingValues}${paymentValues}${shortValues}${territoryValues}${anchorValues}${monthsValues}${formValues})`,
     'on conflict (country, code) do update set',
     '  name                = excluded.name,',
     '  periods             = excluded.periods,',
@@ -805,6 +823,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
     ...shortUpdate,
     ...territoryUpdate,
     ...anchorUpdate,
+    ...monthsUpdate,
     ...formUpdate,
     '  file_format         = excluded.file_format;',
     '',
@@ -823,7 +842,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
       `${text(b.source)}${sourced ? `, ${array(b.from)}, ${text(b.reads)}` : ''})`,
   );
 
-  out.push(
+  const boxStatement = [
     'insert into tax_report_box_templates',
     '  (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,',
     '   plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,',
@@ -846,8 +865,35 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
     '  legal_reference = excluded.legal_reference,',
     '  source_key      = excluded.source_key;',
     '',
-  );
-  return out;
+  ];
+  // An obligation may have no boxes, and then writes none.
+  const statements = values.length === 0 ? [form] : [form, boxStatement];
+  return guarded ? guard(statements) : statements.flat();
+}
+
+/**
+ * Statements that use what a pack's schema_min may not have — a column of
+ * `20261207160000` and the role it allows — run only where the schema has
+ * it: each is the same statement, given to `execute`, inside a block that
+ * asks for `tax_report_templates.deadline_months` first. On an older schema
+ * nothing is written and nothing is refused.
+ */
+function guard(statements: string[][]): string[] {
+  const quote = '$ekwo_guarded$';
+  const bodies = statements.map((lines) => lines.join('\n').trim().replace(/;$/, ''));
+  if (bodies.some((body) => body.includes(quote))) throw new Error(`a guarded statement holds ${quote}`);
+  return [
+    'do $ekwo_guard$',
+    'begin',
+    '  if exists (select 1 from pg_attribute',
+    "              where attrelid = 'tax_report_templates'::regclass",
+    "                and attname = 'deadline_months' and not attisdropped) then",
+    ...bodies.map((body) => `    execute ${quote}\n${body}\n${quote};`),
+    '  end if;',
+    'end',
+    '$ekwo_guard$;',
+    '',
+  ];
 }
 
 function defaults(pack: Pack, country: string): string[] {

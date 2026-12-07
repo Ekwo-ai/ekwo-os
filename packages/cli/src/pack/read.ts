@@ -858,6 +858,13 @@ export interface PackDeadline {
   rule: 'day_of_month_after_period' | 'last_day_of_month_after_period' | 'depends_on_taxpayer';
   day: number | null;
   plus_days: number | null;
+  /**
+   * Months added to the end of the period before the rule is read, for a day
+   * several months after it: the last day of the seventh month after the
+   * close of a financial year is `last_day_of_month_after_period` with 6.
+   * Null for none, the month that follows the period.
+   */
+  months: number | null;
   legal_reference: string;
   source: string | null;
   /**
@@ -895,9 +902,13 @@ export interface PackRounding {
  * vocabulary. `periodic` is the return filed every month, quarter or year that
  * the ledger's tax lines are posted for, and the one `companies.vat_period`
  * mirrors; a pack carries at most one. `annual` is a return filed once a year
- * beside it or instead of it, under a scheme that says so.
+ * beside it or instead of it, under a scheme that says so. `obligation` is a
+ * form every company of the country files without a cadence of its own — the
+ * deposit of the annual accounts, a yearly listing — often without boxes; its
+ * periods start in the month it names or, where it names none, in the month
+ * the company's financial year starts.
  */
-export const REPORT_ROLES = ['periodic', 'annual'] as const;
+export const REPORT_ROLES = ['periodic', 'annual', 'obligation'] as const;
 export type PackReportRole = (typeof REPORT_ROLES)[number];
 
 /** One declaration form of `tax_report.json` and its boxes. */
@@ -2854,6 +2865,7 @@ function normaliseDeadline(raw: unknown): PackDeadline | null {
     rule: d['rule'] as PackDeadline['rule'],
     day: (d['day'] as number | undefined) ?? null,
     plus_days: (d['plus_days'] as number | undefined) ?? null,
+    months: (d['months'] as number | undefined) ?? null,
     legal_reference: String(d['legal_reference'] ?? ''),
     source: (d['source'] as string | undefined) ?? null,
     payment: normalisePayment(d['payment']),
@@ -4327,6 +4339,12 @@ function reportReferences(report: PackReport | null, taxes: PackTax[]): Issue[] 
     if (deadline.rule !== 'day_of_month_after_period' && deadline.day !== null) {
       issues.push({ path: `${where} deadline`, message: `${deadline.rule} takes no day` });
     }
+    if (deadline.rule === 'depends_on_taxpayer' && deadline.months !== null) {
+      issues.push({
+        path: `${where} deadline`,
+        message: 'depends_on_taxpayer produces no date, so there are no months to read it after',
+      });
+    }
     if (deadline.rule === 'depends_on_taxpayer' && deadline.plus_days !== null) {
       issues.push({
         path: `${where} deadline`,
@@ -4403,6 +4421,15 @@ function reportReferences(report: PackReport | null, taxes: PackTax[]): Issue[] 
       message:
         `${report.period_default} is not a cadence ${report.code} is filed on ` +
         `(${report.periods.join(', ') || 'none declared'})`,
+    });
+  }
+
+  // A return over the postings has boxes; only an obligation — a deposit, a
+  // listing filed elsewhere — may have none.
+  if (report.boxes.length === 0 && report.role !== 'obligation') {
+    issues.push({
+      path: where,
+      message: `${report.code} has no boxes; only a form whose role is obligation is filed without any`,
     });
   }
 

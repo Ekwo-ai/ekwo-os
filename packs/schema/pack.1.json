@@ -1644,8 +1644,7 @@
       "title": "tax_report.json",
       "description": "Deferred (P0-3): accepted and validated here, compiled when tax_report_templates exists. The boxes of a periodic return and the totals derived from them. No expression language: a plus list, a minus list and a floor at zero cover the Belgian 71/72, the French 16/23/25/28 and the British box 5, and a rate applied to one other box covers the lines an American sales tax return states as a multiplication.",
       "required": [
-        "code",
-        "boxes"
+        "code"
       ],
       "additionalProperties": false,
       "properties": {
@@ -1661,9 +1660,10 @@
         "role": {
           "enum": [
             "periodic",
-            "annual"
+            "annual",
+            "obligation"
           ],
-          "description": "What the form is to the companies that file it, from a closed vocabulary. `periodic` (the default) is the return the tax postings are for and `companies.vat_period` mirrors; a pack carries one for the whole country, or one for each territory a form names with `territory`. `annual` is a return filed once a year beside it or instead of it, under the schemes of vat_schemes.json that name it. Only a pack whose tax_report.json is a list of forms needs to say it."
+          "description": "What the form is to the companies that file it, from a closed vocabulary. `periodic` (the default) is the return the tax postings are for and `companies.vat_period` mirrors; a pack carries one for the whole country, or one for each territory a form names with `territory`. `annual` is a return filed once a year beside it or instead of it, under the schemes of vat_schemes.json that name it. `obligation` is a form every company of the country files with no cadence of its own to record — the deposit of the annual accounts, a yearly listing of customers — on its `period_default`, whose periods start in the month `period_anchor_month` names or, where it names none, in the month the company's financial year starts; it may have no boxes. Only a pack whose tax_report.json is a list of forms needs to say it."
         },
         "reads_postings_of": {
           "$ref": "#/$defs/code",
@@ -1720,9 +1720,9 @@
         },
         "period_anchor_month": {
           "type": "integer",
-          "minimum": 2,
+          "minimum": 1,
           "maximum": 12,
-          "description": "The month one of this form's periods starts in, for every filer, where it is not January: New York State's sales tax quarters run March to May, June to August, September to November and December to February, so its ST-100 says 3. Every cadence of the form is counted from it. Leave it out on a form whose periods start on 1 January, as most do; a company whose own periods start in another month records that on its cadence, not here."
+          "description": "The month one of this form's periods starts in, for every filer, where it is not January: New York State's sales tax quarters run March to May, June to August, September to November and December to February, so its ST-100 says 3. Every cadence of the form is counted from it. Leave it out on a form whose periods start on 1 January, as most do; a company whose own periods start in another month records that on its cadence, not here. On an obligation, leaving it out means the company's financial year, and 1 says the calendar year."
         },
         "period_default": {
           "enum": [
@@ -1757,6 +1757,7 @@
         "boxes": {
           "type": "array",
           "minItems": 1,
+          "description": "The boxes of the form. Required on every form but an obligation, which a company may file without any — a deposit of accounts, a listing.",
           "items": {
             "$ref": "#/$defs/tax_report_box"
           }
@@ -1788,6 +1789,12 @@
               "minimum": 0,
               "maximum": 60,
               "description": "Days added to the date the rule produces, for an administration that grants an extension — the seven days the United Kingdom adds for a return filed online."
+            },
+            "months": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "description": "Months added to the end of the period before the rule is read, for a day several months after it: the last day of the seventh month after the close of a financial year is `last_day_of_month_after_period` with 6. Refused beside `depends_on_taxpayer`. Leave it out for the month that follows the period."
             },
             "legal_reference": {
               "type": "string",

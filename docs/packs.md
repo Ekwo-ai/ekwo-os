@@ -1107,6 +1107,14 @@ is the one meaning a missing deadline has, and the country page prints it as a
 gap. `filing_deadline()` answers null for both — the core cannot know which
 slice of a per-taxpayer schedule a company falls in.
 
+**A day several months after the period** is `deadline.months`, 1 to 24: the
+rule is read that many months after the end of the period. The deposit of
+Belgian annual accounts, due seven months after the close of the financial
+year, is `{ "rule": "last_day_of_month_after_period", "months": 6 }` — the
+last day of the seventh month; a listing due on 31 March after a calendar year
+is the same rule with `2`. It is refused beside `depends_on_taxpayer`. The seed
+writes such a form inside a guard (below), so the pack keeps its `schema_min`.
+
 **When the tax is paid, where that is another day,** is `deadline.payment`, a
 second rule of the same two that produce a date, with its own `day` and
 `plus_days`:
@@ -2285,12 +2293,39 @@ its forms as a list in `tax_report.json`:
 
 A list carries at most one form whose `role` is `periodic` for the whole
 country — the one the postings are for, and the one a single-form pack has
-without saying so — and every other form says it is `annual`. A country with
+without saying so — and every other form says it is `annual` or `obligation`. A country with
 no national return and one per state is the exception, below. A form that restates another names it in
 `reads_postings_of`, and each of its base or tax boxes names the boxes of that
 form it adds up in `from`; a tax box may instead `reads` the payments on
 account of the declaration, `instalments_paid` or `instalments_due`. A pack
 whose `tax_report.json` holds one object compiles to exactly what it did.
+
+**An obligation of the year** — the deposit of the annual accounts, a yearly
+listing of customers — is a form whose `role` is `obligation`. Every company
+of the country files it: it needs no row of `company_filing_periods` and no
+VAT scheme, and the calendar (`upcoming_filings()`, and the portfolio over it)
+lists it beside the returns, on its `period_default`. It may have no `boxes`:
+it is filed elsewhere, and `vat_return()` answers no line for it. Its periods
+start in the month `period_anchor_month` names — `1` for a listing of the
+calendar year — or, where it names none, in the month the company's financial
+year starts, read from `fiscal_years`; a company with no financial year yet
+has no period of it. A company that records a cadence of its own for the form
+keeps it.
+
+```json
+{
+  "code": "XX-ACCOUNTS", "name": "…", "role": "obligation",
+  "period": ["year"], "period_default": "year",
+  "legal_reference": "…", "source": "…",
+  "deadline": { "rule": "last_day_of_month_after_period", "months": 6, "legal_reference": "…", "source": "…" }
+}
+```
+
+Both arrived with `20261207160000`, after many packs' `schema_min`. The seed
+writes an obligation, and any form whose deadline names `months`, inside a
+block that runs only where `tax_report_templates.deadline_months` exists: an
+installation on an older schema loads the rest of the pack and its calendar
+stays the one it had, without these rows and without an error.
 
 ```json
 [

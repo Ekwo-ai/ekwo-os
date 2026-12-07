@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.33.0",
-  "migration": "20261205083000",
+  "migration": "20261207160000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -4185,6 +4185,10 @@
           },
           {
             "name": "deadline_day",
+            "type": "smallint"
+          },
+          {
+            "name": "deadline_months",
             "type": "smallint"
           },
           {
