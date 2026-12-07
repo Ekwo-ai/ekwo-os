@@ -1216,6 +1216,13 @@ export const CreateApiKeyInput = z.object({
     .describe(
       'How the key posts a document, fixed for good: review (the default) — as the company\u2019s agent_posting says, so a person approves each draft unless the company chose autopilot; autopilot — directly, on the audit trail. Autopilot needs company.write, is refused where the company is review_only, and is refused to a session that is not itself in autopilot there. Only on the user\u2019s explicit request: a key is never raised afterwards, another one is issued.',
     ),
+  database_role: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'The database login a BI tool connects as, a member of ekwo_reporting, for which the key is issued: that login then reads this company in the reporting views without presenting anything, and the key can never be presented otherwise. Leave it out for any other key. The secret that comes back is then of no use to anyone: say so rather than asking the user to keep it.',
+    ),
 });
 
 export async function createApiKey(

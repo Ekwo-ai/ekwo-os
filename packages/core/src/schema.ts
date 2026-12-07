@@ -374,6 +374,18 @@ export const SCHEMA_FEATURES = {
     columns: [],
     functions: ['owed_on_documents'],
   },
+  /**
+   * A key issued for a database login, which a BI tool connects as and holds
+   * without presenting it (`api_keys.database_role`,
+   * `20261207160216_reporting_views`, `docs/bi-tools.md`). Below it, the
+   * column is left out of the list of keys and issuing a key for a login is
+   * refused by name; every other key is issued as it was.
+   */
+  key_database_role: {
+    since: '0.34.0',
+    columns: ['api_keys.database_role'],
+    functions: [],
+  },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;

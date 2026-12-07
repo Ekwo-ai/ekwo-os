@@ -13,6 +13,7 @@ import {
   SCHEMA_FEATURES,
   SCHEMA_MIN,
   backendSupports,
+  createApiKey,
   createDocument,
   generalLedger,
   missingFeatures,
@@ -42,15 +43,16 @@ describe('supports()', () => {
 
   it('lists what a version lacks, in the order the features are declared', () => {
     expect(missingFeatures(SCHEMA_MIN)).toEqual(Object.keys(SCHEMA_FEATURES));
-    expect(missingFeatures('0.20.0')).toEqual(['documents_in_one_statement', 'agent_posting', 'invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.21.0')).toEqual(['invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.24.0')).toEqual(['invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.25.0')).toEqual(['subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.26.0')).toEqual(['stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.27.0')).toEqual(['stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.28.0')).toEqual(['line_product_naming', 'document_analytics', 'owed_on_documents']);
-    expect(missingFeatures('0.32.1')).toEqual(['line_product_naming', 'document_analytics']);
-    expect(missingFeatures('0.33.0')).toEqual([]);
+    expect(missingFeatures('0.20.0')).toEqual(['documents_in_one_statement', 'agent_posting', 'invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.21.0')).toEqual(['invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.24.0')).toEqual(['invoice_labels_by_pack', 'late_payment_mention', 'contact_statement', 'create_bank_account', 'archive_in_pages', 'subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.25.0')).toEqual(['subledger', 'ledger_by_contact', 'filing_short_name', 'statement_profile', 'portfolio_overview', 'quote_answer', 'stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.26.0')).toEqual(['stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.27.0')).toEqual(['stated_tax', 'buyer_certificates', 'account_identifier_pairs', 'currency_revaluation', 'exchange_rate_on', 'payment_deadline', 'line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.28.0')).toEqual(['line_product_naming', 'document_analytics', 'owed_on_documents', 'key_database_role']);
+    expect(missingFeatures('0.32.1')).toEqual(['line_product_naming', 'document_analytics', 'key_database_role']);
+    expect(missingFeatures('0.33.0')).toEqual(['key_database_role']);
+    expect(missingFeatures('0.34.0')).toEqual([]);
   });
 });
 
@@ -167,6 +169,29 @@ describe('onSocle() on a database older than a feature', () => {
     );
     expect(calls).not.toContain('set_line_product');
     expect(calls).not.toContain('set_line_products');
+  });
+
+  it('issues a key as before below 0.34.0, and refuses one for a database login by name', async () => {
+    const { inner, selects, calls } = recorder('0.33.0');
+    const sent: unknown[] = [];
+    const answer = inner.rpc.bind(inner);
+    inner.rpc = async <T>(fn: string, args?: Record<string, unknown>, schema?: string): Promise<T[]> => {
+      if (fn !== 'create_api_key') return answer<T>(fn, args, schema);
+      calls.push(fn);
+      sent.push(args);
+      return [{ api_key_id: 'k' }] as T[];
+    };
+    const backend = onSocle(inner, socle);
+    const key = { company_id: 'c', name: 'BI tool', capabilities: ['entries.read'] };
+    await createApiKey(backend, key);
+    expect(sent).toEqual([{ p_company_id: 'c', p_name: 'BI tool', p_capabilities: ['entries.read'], p_expires_at: null, p_posting_mode: 'review' }]);
+    await expect(createApiKey(backend, { ...key, database_role: 'bi_login' })).rejects.toThrow(
+      /^schema_too_old_for: a key issued for a database login needs schema 0\.34\.0 \(key_database_role\), and this database is at 0\.33\.0/,
+    );
+    expect(calls.filter((c) => c === 'create_api_key')).toHaveLength(1);
+    await backend.select({ table: 'api_keys', columns: ['id', 'posting_mode', 'database_role'] });
+    // country-literal: `id` is the column of every table, not a country.
+    expect(selects.at(-1)?.columns).toEqual(['id', 'posting_mode']);
   });
 
   it('reads the general ledger as before, and refuses by name what 0.26.0 brought to it', async () => {

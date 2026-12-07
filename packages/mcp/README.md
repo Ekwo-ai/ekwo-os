@@ -306,7 +306,7 @@ once the list is whole; every row comes on exactly one page.
 | `set_preferences` | Your own language, timezone, formats and default company |
 | `invite_member` / `revoke_invitation` | Invites an address into a company, or withdraws the invitation. The token is shown once |
 | `remove_member` / `set_member_role` | Takes a member out of a company — leaving oneself needs no `members.manage` — or moves them to another preset, clearing their per-member adjustments. The last owner is neither removed nor demoted |
-| `create_api_key` / `revoke_api_key` | A key for a machine, scoped to one company and a list of capabilities |
+| `create_api_key` / `revoke_api_key` | A key for a machine, scoped to one company and a list of capabilities; with `database_role`, a key held by the database login of a BI tool, never presented ([`docs/bi-tools.md`](../../docs/bi-tools.md)) |
 | `share_document` / `list_shares` / `revoke_share` | Publishes a posted sales document behind a link the customer opens without an account, lists the links with how often each was opened, or withdraws one ([`docs/sharing.md`](../../docs/sharing.md)) |
 
 **`list_accounts` answers with the working chart, not the whole one.** A

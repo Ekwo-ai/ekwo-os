@@ -458,6 +458,7 @@ export const API_KEY = [
   'prefix',
   'capabilities',
   'posting_mode',
+  'database_role',
   'created_by',
   'created_at::text',
   'expires_at::text',

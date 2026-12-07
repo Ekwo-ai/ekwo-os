@@ -55,6 +55,12 @@ export interface CreateApiKeyArgs {
   expires_at?: string | null | undefined;
   /** Fixed for good. `autopilot` needs company.write, and a company that is not review_only. */
   posting_mode?: KeyPosting | undefined;
+  /**
+   * The database login the key is issued for, a member of `ekwo_reporting`:
+   * that login holds the key by connecting, and nobody presents it. Left out,
+   * the key is presented like any other.
+   */
+  database_role?: string | null | undefined;
 }
 
 export async function createApiKey(backend: Backend, args: CreateApiKeyArgs): Promise<unknown> {
@@ -73,9 +79,22 @@ export async function createApiKey(backend: Backend, args: CreateApiKeyArgs): Pr
     const installed = (await (backend as SocleBackend).schemaVersion()) ?? 'an older version';
     throw schemaTooOldFor('agent_posting', installed, 'a key in autopilot');
   }
+  // Sent only when asked for, so a schema older than the column (0.34.0)
+  // issues every other key exactly as before, and a key for a login there is
+  // refused by name.
+  if (args.database_role !== undefined && args.database_role !== null) {
+    if (!(await backendSupports(backend, 'key_database_role'))) {
+      const installed = (await (backend as SocleBackend).schemaVersion()) ?? 'an older version';
+      throw schemaTooOldFor('key_database_role', installed, 'a key issued for a database login');
+    }
+    call['p_database_role'] = args.database_role;
+  }
   const created = only(await backend.rpc<Row>('create_api_key', call), 'the key could not be issued');
   return {
     api_key: created,
-    note: 'The secret is in this answer and nowhere else — only its hash is stored. Show it to the user once, and tell them it cannot be read back.',
+    note:
+      call['p_database_role'] === undefined
+        ? 'The secret is in this answer and nowhere else — only its hash is stored. Show it to the user once, and tell them it cannot be read back.'
+        : 'The key is held by the database login it was issued for, as soon as it connects; its secret is refused wherever it is presented, so there is nothing to keep.',
   };
 }
