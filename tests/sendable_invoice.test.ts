@@ -83,6 +83,9 @@ const SNAPSHOT = [
   // Replaces set_line_product() and the guard of an issued line again, and
   // comments on set_line_products(), which 20261204124528 defines.
   '20261204141715_an_issued_line_is_not_named_in_a_closed_year.sql',
+  // Creates the reporting views over entry_lines.debit, credit and balance,
+  // which 20261123203000 retypes and drops, so it comes after it.
+  '20261207160216_reporting_views.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

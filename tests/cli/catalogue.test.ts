@@ -164,11 +164,12 @@ describe('what the comparison reports', () => {
   });
 
   it('names a column whose type has moved, and does not call it missing', async () => {
-    await db.exec('alter table ekwo.accounts alter column name type varchar(120);');
+    // A column no view reads: Postgres refuses to retype one a view depends on.
+    await db.exec('alter table ekwo.accounts alter column notes type varchar(120);');
     const comparison = await compareCatalogue(db, expected);
     const socle = comparison.sections.find((s) => s.code === 'socle');
     expect(socle?.columns.missing).toEqual([]);
-    expect(socle?.columns.changed).toEqual(['accounts.name is character varying(120), expected text']);
+    expect(socle?.columns.changed).toEqual(['accounts.notes is character varying(120), expected text']);
     expect(comparison.changed).toBe(1);
   });
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.33.0",
-  "migration": "20261207160000",
+  "migration": "20261207160217",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -4971,7 +4971,13 @@
       "document_header",
       "document_legal_mentions",
       "document_line_items",
-      "document_tax_summary"
+      "document_tax_summary",
+      "reporting_accounts",
+      "reporting_analytic_axes",
+      "reporting_analytic_shares",
+      "reporting_analytic_values",
+      "reporting_entry_lines",
+      "reporting_fiscal_years"
     ],
     "functions": [
       {
@@ -9653,6 +9659,42 @@
           "service_role": [
             "select"
           ]
+        },
+        {
+          "name": "reporting_accounts",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_analytic_axes",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_analytic_shares",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_analytic_values",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_entry_lines",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_fiscal_years",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
         }
       ],
       "sequences": [
@@ -14761,7 +14803,9 @@
           ]
         }
       ],
-      "views": [],
+      "views": [
+        "reporting_lines"
+      ],
       "functions": [
         {
           "name": "accounts_in_use",
@@ -14870,7 +14914,14 @@
             ]
           }
         ],
-        "views": [],
+        "views": [
+          {
+            "name": "reporting_lines",
+            "anon": [],
+            "authenticated": [],
+            "service_role": []
+          }
+        ],
         "sequences": [],
         "functions": [
           {
