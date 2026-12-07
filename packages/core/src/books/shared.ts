@@ -42,9 +42,19 @@ export function onlyVisible<T>(rows: T[], what: string): T {
  * them here: `truncated` is true when that extra row came back, so more rows
  * match than the answer holds. One row more is the whole cost; nothing is
  * counted a second time.
+ *
+ * `next_offset` is where the next page starts when the list was cut — the
+ * `offset` the rows were read from, plus the rows returned — and null when
+ * nothing is left, so a reader goes through a long list page by page instead
+ * of stopping at its first one.
  */
-export function cutAt<T>(rows: T[], limit: number): { rows: T[]; truncated: boolean } {
-  return { rows: rows.length > limit ? rows.slice(0, limit) : rows, truncated: rows.length > limit };
+export function cutAt<T>(
+  rows: T[],
+  limit: number,
+  offset = 0,
+): { rows: T[]; truncated: boolean; next_offset: number | null } {
+  const truncated = rows.length > limit;
+  return { rows: truncated ? rows.slice(0, limit) : rows, truncated, next_offset: truncated ? offset + limit : null };
 }
 
 

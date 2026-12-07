@@ -41,11 +41,41 @@ afterAll(async () => {
 
 describe('cutAt', () => {
   it('keeps the limit and says whether a row past it came back', () => {
-    expect(cutAt([1, 2, 3], 2)).toEqual({ rows: [1, 2], truncated: true });
-    expect(cutAt([1, 2], 2)).toEqual({ rows: [1, 2], truncated: false });
-    expect(cutAt([], 2)).toEqual({ rows: [], truncated: false });
+    expect(cutAt([1, 2, 3], 2)).toEqual({ rows: [1, 2], truncated: true, next_offset: 2 });
+    expect(cutAt([1, 2], 2)).toEqual({ rows: [1, 2], truncated: false, next_offset: null });
+    expect(cutAt([], 2)).toEqual({ rows: [], truncated: false, next_offset: null });
+  });
+
+  it('names the offset of the next page, counted from the one the rows were read from', () => {
+    expect(cutAt([5, 6, 7], 2, 4)).toEqual({ rows: [5, 6], truncated: true, next_offset: 6 });
+    expect(cutAt([5], 2, 4)).toEqual({ rows: [5], truncated: false, next_offset: null });
   });
 });
+
+/**
+ * Every row of a list, read page by page from offset 0 along `next_offset`
+ * until it is null, with the number of pages it took.
+ */
+async function everyPage(
+  read: (offset: number) => Promise<unknown>,
+  key: string,
+  idOf: (row: Record<string, unknown>) => string = (row) => String(row['id']),
+): Promise<{ ids: string[]; pages: number }> {
+  const ids: string[] = [];
+  let offset: number | null = 0;
+  let pages = 0;
+  while (offset !== null) {
+    const answer = record(await read(offset));
+    const rows = answer[key] as Record<string, unknown>[];
+    expect(answer['count']).toBe(rows.length);
+    expect(answer['truncated']).toBe(answer['next_offset'] !== null);
+    ids.push(...rows.map(idOf));
+    offset = answer['next_offset'] as number | null;
+    pages += 1;
+    expect(pages).toBeLessThan(100);
+  }
+  return { ids, pages };
+}
 
 describe('list_documents', () => {
   beforeAll(async () => {
@@ -206,5 +236,80 @@ describe('the other list tools', () => {
   it('read_audit_log says truncated when more changes match than the limit', async () => {
     const cut = record(await readTools.readAuditLog(backend, { company_id: fx.companyId, table: 'contacts', limit: 1 }));
     expect(cut).toMatchObject({ count: 1, truncated: true });
+  });
+});
+
+describe('a long list read page by page', () => {
+  beforeAll(async () => {
+    // Several documents and contacts sharing a date or a name: only an order
+    // that ends on a unique column gives each of them exactly one page.
+    for (let i = 0; i < 4; i += 1) {
+      await newDocument(db, fx.companyId, { docType: 'sale_invoice', contactId: customer, date: '2026-05-05', lines: [] });
+      await newContact(db, fx.companyId, { country: pack.manifest.country, name: 'Quillfeather Supplies' });
+    }
+  });
+
+  it('list_documents: next_offset walks every document once, in the order of a single read', async () => {
+    const whole = record(await readTools.listDocuments(backend, { company_id: fx.companyId, limit: 200 }));
+    expect(whole).toMatchObject({ truncated: false, next_offset: null });
+    const all = (whole['documents'] as { id: string }[]).map((d) => d.id);
+    expect(all.length).toBeGreaterThanOrEqual(7);
+
+    const paged = await everyPage((offset) => readTools.listDocuments(backend, { company_id: fx.companyId, limit: 2, offset }), 'documents');
+    expect(paged.ids).toEqual(all);
+    expect(paged.pages).toBe(Math.ceil(all.length / 2));
+  });
+
+  it('search_contacts: contacts of one name come once each across pages, with or without their balance', async () => {
+    const whole = record(await readTools.searchContacts(backend, { company_id: fx.companyId, query: 'quillfeather', limit: 200 }));
+    const all = (whole['contacts'] as { id: string }[]).map((c) => c.id);
+    expect(all).toHaveLength(4);
+
+    for (const with_balance of [false, true]) {
+      const paged = await everyPage(
+        (offset) => readTools.searchContacts(backend, { company_id: fx.companyId, query: 'quillfeather', limit: 3, offset, with_balance }),
+        'contacts',
+      );
+      expect(paged.ids).toEqual(all);
+      expect(paged.pages).toBe(2);
+    }
+  });
+
+  it('list_bank_transactions, list_accounts and read_audit_log page the same way', async () => {
+    const bank = record(await readTools.listBankTransactions(backend, { company_id: fx.companyId, state: 'all', limit: 200 }));
+    const bankIds = (bank['transactions'] as { id: string }[]).map((t) => t.id);
+    expect(bankIds.length).toBeGreaterThan(1);
+    expect(
+      (await everyPage((offset) => readTools.listBankTransactions(backend, { company_id: fx.companyId, state: 'all', limit: 1, offset }), 'transactions')).ids,
+    ).toEqual(bankIds);
+
+    const chart = record(await readTools.listAccounts(backend, { company_id: fx.companyId, include_all: true, limit: 2000 }));
+    const accountIds = (chart['accounts'] as { id: string }[]).map((a) => a.id);
+    expect(
+      (await everyPage((offset) => readTools.listAccounts(backend, { company_id: fx.companyId, include_all: true, limit: 25, offset }), 'accounts')).ids,
+    ).toEqual(accountIds);
+
+    const trail = record(await readTools.readAuditLog(backend, { company_id: fx.companyId, table: 'contacts', limit: 200 }));
+    // The trail returns no id: a change is its whole row.
+    const change = (row: Record<string, unknown>): string => JSON.stringify(row);
+    const changes = (trail['changes'] as Record<string, unknown>[]).map(change);
+    expect(new Set(changes).size).toBe(changes.length);
+    expect(changes.length).toBeGreaterThan(1);
+    expect(
+      (await everyPage((offset) => readTools.readAuditLog(backend, { company_id: fx.companyId, table: 'contacts', limit: 3, offset }), 'changes', change)).ids,
+    ).toEqual(changes);
+  });
+
+  it('an offset past the end is an empty, whole page', async () => {
+    expect(record(await readTools.listDocuments(backend, { company_id: fx.companyId, offset: 10_000 }))).toMatchObject({
+      documents: [],
+      count: 0,
+      truncated: false,
+      next_offset: null,
+    });
+  });
+
+  it('refuses a negative offset', () => {
+    expect(readTools.ListDocumentsInput.safeParse({ company_id: fx.companyId, offset: -1 }).success).toBe(false);
   });
 });

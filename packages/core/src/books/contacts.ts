@@ -66,6 +66,8 @@ export interface SearchContactsArgs {
    */
   include_merged?: boolean | undefined;
   limit?: number | undefined;
+  /** Rows skipped before the first one returned: the `next_offset` of the page before. */
+  offset?: number | undefined;
   /**
    * True adds to each contact returned where its account stands at
    * `balance_at`: `balance`, debit minus credit of its posted lines on the
@@ -108,18 +110,24 @@ export async function searchContacts(
   if (args.include_merged === false) where.push({ column: 'merged_into', op: 'is', value: null });
 
   const limit = args.limit ?? 50;
-  const { rows: contacts, truncated } = cutAt(
+  const offset = args.offset ?? 0;
+  const { rows: contacts, truncated, next_offset } = cutAt(
     await backend.select<Row>({
       table: 'contacts',
       columns: [...columns.CONTACT, 'merged_into'],
       where,
-      order: [{ column: 'name' }],
+      // The id after the name: two contacts of one name keep their order
+      // from one page to the next.
+      order: [{ column: 'name' }, { column: 'id' }],
       limit: limit + 1,
+      offset,
     }),
     limit,
+    offset,
   );
-  if (args.with_balance !== true && args.balance_at === undefined) return { contacts, count: contacts.length, truncated };
-  return { ...(await withBalances(backend, args.company_id, contacts, args.balance_at)), count: contacts.length, truncated };
+  const page = { count: contacts.length, truncated, next_offset };
+  if (args.with_balance !== true && args.balance_at === undefined) return { contacts, ...page };
+  return { ...(await withBalances(backend, args.company_id, contacts, args.balance_at)), ...page };
 }
 
 /**

@@ -146,6 +146,8 @@ export interface ListDocumentsArgs {
   /** The document's number, whole or in part, any case: `DEV-2025-0043`, `2025-0043`, `0043`. */
   number?: string | undefined;
   limit?: number | undefined;
+  /** Rows skipped before the first one returned: the `next_offset` of the page before. */
+  offset?: number | undefined;
 }
 
 export interface GetDocumentArgs {
@@ -831,15 +833,20 @@ export async function listDocuments(
   // unpaid credit note is still owed. The tool says so, and `doc_types` asks
   // for the invoices alone.
   const limit = args.limit ?? 50;
-  const { rows: documents, truncated } = cutAt(
+  const offset = args.offset ?? 0;
+  const { rows: documents, truncated, next_offset } = cutAt(
     await backend.select<Row>({
       table: 'documents',
       columns: columns.DOCUMENT,
       where,
-      order: [{ column: 'document_date', ascending: false }],
+      // The id last: documents of one day come in the same order on every
+      // page, so a list read page by page holds each of them once.
+      order: [{ column: 'document_date', ascending: false }, { column: 'id' }],
       limit: limit + 1,
+      offset,
     }),
     limit,
+    offset,
   );
   const names = await namesOf(backend, 'contacts', documents.map((doc) => doc['contact_id'] as string));
 
@@ -850,6 +857,7 @@ export async function listDocuments(
     })),
     count: documents.length,
     truncated,
+    next_offset,
   };
 }
 

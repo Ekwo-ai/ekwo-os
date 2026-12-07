@@ -54,6 +54,12 @@ export interface SelectQuery {
   where?: Filter[];
   order?: Order[];
   limit?: number;
+  /**
+   * Rows skipped before the first one returned, in the order of `order` — the
+   * next page of a list read with `limit`. An order that ends on a unique
+   * column gives every row exactly one page.
+   */
+  offset?: number;
 }
 
 export type Row = Record<string, unknown>;

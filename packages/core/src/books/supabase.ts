@@ -174,7 +174,11 @@ export function supabaseBackend(client: SupabaseClientLike, options: SupabaseBac
       for (const order of query.order ?? []) {
         builder = builder.order(identifier(order.column), { ascending: order.ascending !== false });
       }
-      if (query.limit !== undefined) builder = builder.limit(query.limit);
+      if (query.offset !== undefined && query.offset > 0) {
+        builder = builder.range(query.offset, query.offset + (query.limit ?? Number.MAX_SAFE_INTEGER - query.offset) - 1);
+      } else if (query.limit !== undefined) {
+        builder = builder.limit(query.limit);
+      }
       return unwrap(await builder, `select from ${query.table}`) as T[];
     },
 

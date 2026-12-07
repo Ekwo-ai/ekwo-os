@@ -105,6 +105,20 @@ export function listLimit(max: number, byDefault: number) {
     );
 }
 
+/**
+ * The `offset` of a list tool that reads a long list page by page: the
+ * answer's `next_offset` is the one to ask for next, and null once the list
+ * is whole.
+ */
+export const listOffset = z
+  .number()
+  .int()
+  .min(0)
+  .optional()
+  .describe(
+    'Rows skipped before the first one returned, 0 by default. When truncated is true, next_offset in the answer is the offset of the next page: ask again with it, the other inputs unchanged, until next_offset is null — every row comes on exactly one page, in the same order. A count, a total or an absence drawn from the list holds only once every page is read.',
+  );
+
 // ---------------------------------------------------------------------------
 // Companies and their settings
 // ---------------------------------------------------------------------------
@@ -165,6 +179,7 @@ export const ListAccountsInput = z.object({
     .optional()
     .describe('Include deprecated accounts. A deprecated account is never in use, so this returns the whole chart.'),
   limit: listLimit(2000, 200),
+  offset: listOffset,
 });
 
 /**
@@ -218,6 +233,7 @@ export async function listAccounts(
         accounts: [],
         count: 0,
         truncated: false,
+        next_offset: null,
         scope,
         note: 'No account of this company is in use yet. Pass include_all to see the whole chart.',
       };
@@ -226,20 +242,24 @@ export async function listAccounts(
   }
 
   const limit = args.limit ?? 200;
-  const { rows: accounts, truncated } = cutAt(
+  const offset = args.offset ?? 0;
+  const { rows: accounts, truncated, next_offset } = cutAt(
     await backend.select<Row>({
       table: 'accounts',
       columns: columns.ACCOUNT,
       where,
-      order: [{ column: 'code' }],
+      order: [{ column: 'code' }, { column: 'id' }],
       limit: limit + 1,
+      offset,
     }),
     limit,
+    offset,
   );
   return {
     accounts,
     count: accounts.length,
     truncated,
+    next_offset,
     scope,
     note:
       scope === 'in_use'
@@ -260,6 +280,7 @@ export const SearchContactsInput = z.object({
       'Default true: a contact merged into another one is returned too, inactive, its merged_into naming the contact that holds its history. false leaves them out, as the contact list of the application does.',
     ),
   limit: listLimit(200, 50),
+  offset: listOffset,
   with_balance: z
     .boolean()
     .optional()
@@ -316,6 +337,7 @@ export const ListDocumentsInput = z.object({
     .optional()
     .describe('The document number, whole or in part, any case — "DEV-2025-0043", "2025-0043". A draft has no number yet.'),
   limit: listLimit(200, 50),
+  offset: listOffset,
 });
 
 export const GetDocumentInput = z.object({ document_id: uuid });
@@ -381,6 +403,7 @@ export const ListBankTransactionsInput = z.object({
       'Default true: the lines and the accounts of every bank account of the company, closed ones included. false keeps the active accounts only, as the bank screen of the application does.',
     ),
   limit: listLimit(200, 50),
+  offset: listOffset,
 });
 
 export async function listBankTransactions(
@@ -405,23 +428,27 @@ export async function listBankTransactions(
   });
   if (activeOnly) {
     const ids = bankAccounts.map((account) => account['id'] as string);
-    if (ids.length === 0) return { transactions: [], count: 0, truncated: false, bank_accounts: bankAccounts };
+    if (ids.length === 0) return { transactions: [], count: 0, truncated: false, next_offset: null, bank_accounts: bankAccounts };
     where.push({ column: 'bank_account_id', op: 'in', value: ids });
   }
 
   const limit = args.limit ?? 50;
-  const { rows: transactions, truncated } = cutAt(
+  const offset = args.offset ?? 0;
+  const { rows: transactions, truncated, next_offset } = cutAt(
     await backend.select<Row>({
       table: 'bank_transactions',
       columns: columns.BANK_TRANSACTION,
       where,
-      order: [{ column: 'transaction_date', ascending: false }],
+      // The id last: lines of one day keep their order from page to page.
+      order: [{ column: 'transaction_date', ascending: false }, { column: 'id' }],
       limit: limit + 1,
+      offset,
     }),
     limit,
+    offset,
   );
 
-  return { transactions, count: transactions.length, truncated, bank_accounts: bankAccounts };
+  return { transactions, count: transactions.length, truncated, next_offset, bank_accounts: bankAccounts };
 }
 
 // ---------------------------------------------------------------------------
@@ -1112,6 +1139,7 @@ export const ReadAuditLogInput = z.object({
   from: isoDate.optional().describe('Earliest date, inclusive.'),
   to: isoDate.optional().describe('Latest date, inclusive — the whole of that day.'),
   limit: listLimit(200, 50),
+  offset: listOffset,
 });
 
 export async function readAuditLog(
@@ -1132,21 +1160,28 @@ export async function readAuditLog(
   }
 
   const limit = args.limit ?? 50;
-  const { rows: entries, truncated } = cutAt(
+  const offset = args.offset ?? 0;
+  const { rows: entries, truncated, next_offset } = cutAt(
     await backend.select<Row>({
       table: 'audit_log',
       columns: columns.AUDIT_LOG,
       where,
+      // The instant and the order of the change within its transaction:
+      // one change each in a company, so one page each. The id is not granted
+      // to a person, and is not needed for it.
       order: [{ column: 'occurred_at', ascending: false }, { column: 'sequence', ascending: false }],
       limit: limit + 1,
+      offset,
     }),
     limit,
+    offset,
   );
 
   return {
     changes: entries,
     count: entries.length,
     truncated,
+    next_offset,
     note: 'Append-only for every client. Nothing writes this trail but the database itself, and no client removes a row from it: rows leave only through a dated purge by the operator, which leaves a line saying so.',
   };
 }

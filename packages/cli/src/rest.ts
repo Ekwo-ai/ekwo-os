@@ -280,6 +280,7 @@ export class UserClient {
           params.set('order', query.order.map((o) => `${o.column}.${o.ascending === false ? 'desc' : 'asc'}`).join(','));
         }
         if (query.limit !== undefined) params.set('limit', String(query.limit));
+        if (query.offset !== undefined && query.offset > 0) params.set('offset', String(query.offset));
         const response = await this.request(`/rest/v1/${encodeURIComponent(query.table)}?${params.toString()}`, {
           method: 'GET',
           headers: profile(query.schema, false),

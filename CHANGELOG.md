@@ -20,6 +20,14 @@ somewhere has already run it.
   `aged_balance` the unmatched lines, so an agent names the difference rather
   than picking one figure. Gated by `SCHEMA_FEATURES.owed_on_documents`
   (0.32.0); below it the call is refused by name.
+- **A long list read page by page.** `list_accounts`, `search_contacts`,
+  `list_documents`, `list_bank_transactions` and `read_audit_log` take an
+  `offset`, and their answer says `next_offset`: the offset of the next page
+  when the list was cut, null once it is whole. Each list is ordered down to a
+  unique column, so every row comes on exactly one page. `SelectQuery` carries
+  the `offset` to all three backends, and `cutAt()` returns `next_offset`.
+  Nothing a call without `offset` returned changes, but for the order of rows
+  that shared a date or a name.
 
 ### Changed
 

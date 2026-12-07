@@ -218,7 +218,10 @@ the only place that decides what may be read or written.
 Every write names its company explicitly. A list reads at most its `limit`:
 `count` is the number of rows it returned, and `truncated` is true when more
 rows match — ask again with a higher limit or a narrower filter before reading
-`count` as a total.
+`count` as a total. `list_accounts`, `search_contacts`, `list_documents`,
+`list_bank_transactions` and `read_audit_log` also read a long list page by
+page: `next_offset` in the answer is the `offset` to ask for next, and null
+once the list is whole; every row comes on exactly one page.
 
 | Tool | What it does |
 |---|---|

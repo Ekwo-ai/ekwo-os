@@ -269,6 +269,10 @@ export function sqlBackend(db: SqlClient, options: SqlBackendOptions): SocleBack
         params.push(query.limit);
         sql += ` limit $${params.length}`;
       }
+      if (query.offset !== undefined && query.offset > 0) {
+        params.push(query.offset);
+        sql += ` offset $${params.length}`;
+      }
       return asUser((tx) => tx.query<T>(sql, params));
     },
 
