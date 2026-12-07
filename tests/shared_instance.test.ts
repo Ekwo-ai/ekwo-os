@@ -741,6 +741,17 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
     reads: [],
     calls: (id) => [{ sql: `select * from general_ledger($1, '1900-01-01'::date, '2999-12-31'::date, $2::uuid[])`, params: [bobBooks, [id]] }],
   },
+  // The companies a portfolio is narrowed to: one of Alice's is not Bob's.
+  'ekwo.portfolio_upcoming_filings': {
+    reads: [],
+    calls: (id) => [{ sql: `select * from portfolio_upcoming_filings('2026-01-01'::date, '2026-12-31'::date, $1::uuid[])`, params: [[id]] }],
+  },
+  // `company_id` is the key it takes out of the rows it answers, never one it reads.
+  'ekwo.portfolio_lines': {
+    reads: [],
+    writesOnly: ['company_id'],
+    calls: (id) => [{ sql: `select * from portfolio_lines('2026-01-01'::date, '2026-12-31'::date, '2026-06-30'::date, $1::uuid[])`, params: [[id]] }],
+  },
   'ekwo.quote_statuses': {
     reads: [],
     calls: (id) => [{ sql: `select * from quote_statuses($1::uuid[])`, params: [[id]] }],
