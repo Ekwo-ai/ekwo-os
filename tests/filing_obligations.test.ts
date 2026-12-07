@@ -34,6 +34,10 @@ import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
  */
 
 const MIGRATION = '20261207160000_a_pack_declares_the_obligations_of_the_year.sql';
+const LATER = [
+  // Redefines portfolio_upcoming_filings() on the columns MIGRATION adds.
+  '20261207201000_a_portfolio_line_is_read_at_once.sql',
+];
 
 const pack = packWhere('declares an obligation of every company that follows the financial year', (p) =>
   p.reports.some((r) => r.role === 'obligation' && r.period_anchor_month === null && r.deadline?.months != null),
@@ -222,7 +226,7 @@ describe('on a database from before the migration', () => {
   let db: PGlite;
 
   beforeAll(async () => {
-    db = await freshDatabase({ withoutMigrations: [MIGRATION] });
+    db = await freshDatabase({ withoutMigrations: [MIGRATION, ...LATER] });
   }, 600_000);
 
   afterAll(async () => {
