@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { freshDatabase, one, rows } from './helpers/db.js';
 import { newCompany, newContact, newDocument } from './helpers/factory.js';
 import { compilePack } from '../packages/cli/src/index.js';
+import type { PackReport } from '../packages/cli/src/pack/read.js';
 import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
 
 /**
@@ -27,10 +28,13 @@ import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
  *      the period that starts in the form's month.
  */
 
+// A form a company records a cadence for; an obligation's month is proved in
+// tests/filing_obligations.test.ts.
+const namesItsMonth = (r: PackReport): boolean => r.period_anchor_month !== null && r.role !== 'obligation';
 const anchoredPack = packWhere('files a form whose periods start in another month than January', (p) =>
-  p.reports.some((r) => r.period_anchor_month !== null),
+  p.reports.some(namesItsMonth),
 );
-const form = anchoredPack.reports.find((r) => r.period_anchor_month !== null)!;
+const form = anchoredPack.reports.find(namesItsMonth)!;
 const anchor = form.period_anchor_month!;
 const country = anchoredPack.manifest.country;
 const cadence = form.period_default ?? form.periods[0]!;
@@ -108,7 +112,11 @@ async function calendar(companyId: string, code: string) {
 
 describe('the seed', () => {
   it('leaves the column out of every pack whose forms name no month', () => {
-    const plain = allPacks.filter((p) => p.reports.every((r) => r.period_anchor_month === null));
+    // An obligation writes the column even without a month: null is then the
+    // company's financial year (`20261207160000`), inside a guard of its own.
+    const plain = allPacks.filter((p) =>
+      p.reports.every((r) => r.period_anchor_month === null && r.role !== 'obligation'),
+    );
     expect(plain.length).toBeGreaterThan(0);
     for (const pack of plain) {
       expect(compilePack(pack), pack.slug).not.toContain('period_anchor_month');
@@ -124,12 +132,11 @@ describe('the seed', () => {
     expect(Number(got.m)).toBe(anchor);
     const others = await one<{ n: number }>(
       db,
-      `select count(*)::int as n from tax_report_templates where period_anchor_month <> 1 and code <> $1`,
+      `select count(*)::int as n from tax_report_templates
+        where period_anchor_month <> 1 and role is distinct from 'obligation' and code <> $1`,
       [form.code],
     );
-    expect(Number(others.n)).toBe(
-      allPacks.flatMap((p) => p.reports).filter((r) => r.period_anchor_month !== null).length - 1,
-    );
+    expect(Number(others.n)).toBe(allPacks.flatMap((p) => p.reports).filter(namesItsMonth).length - 1);
   });
 });
 

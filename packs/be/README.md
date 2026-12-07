@@ -205,9 +205,31 @@ before schemes existed. Two schemes of the Code are not declared yet:
   which has to be read on the article in force, on the SPF Finances site or in
   the Moniteur belge. The SPF Finances page did not answer without a human
   check on the day this was written, and no figure is carried without its text.
-- **The annual customer listing (art. 53quinquies)** a franchise company still
-  files is not a form of this pack.
+- **The annual customer listing (art. 53quinquies)** is declared as an
+  obligation of every company (below); the pack has no scheme yet to say a
+  franchise company files it without a periodic return.
 
 A pack that declares the franchise also declares the normal scheme filing
 `BE-VAT-PERIODIC`, so that the periodic return is filed under a scheme that
 names it and refused under the franchise.
+
+## The obligations of the year: what `tax_report.json` declares beside the return
+
+Two forms of `tax_report.json` have the role `obligation`: the calendar lists
+them for every Belgian company, with no cadence to record, and neither has
+boxes — they are filed on the portal of the Banque nationale and on Intervat.
+
+| Form | Period | Due | Source |
+|---|---|---|---|
+| `BE-ANNUAL-ACCOUNTS`, the deposit of the annual accounts | the company's financial year | the last day of the seventh month after its close (`months: 6`) | Code des sociétés et des associations, art. 3:1, 3:10 and 3:12 (`csa-depot`); the National Bank's « When to file? » (`bnb-delai-depot`) |
+| `BE-VAT-CLIENT-LISTING`, the annual customer listing | the calendar year (`period_anchor_month: 1`) | 31 March of the next year (`months: 2`) | Code de la TVA, art. 53quinquies; arrêté royal n° 23 du 9 décembre 2009 (`ar-23-listing`) |
+
+| Not carried | Why |
+|---|---|
+| The deposit within thirty days of the approval, when that comes before the seventh month | It depends on the date of the general meeting, a fact of each company; the calendar shows the outer limit. |
+| Who files | Every company of the pack is listed. An association or a foundation deposits under art. 3:47 and 3:51 and only above their thresholds; a company not identified for VAT files no listing. Neither fact is recorded on a company yet. |
+| A postponement the administration grants for a given year (the listing of 2025 was moved to 30 April 2026) | A decision of one year, not a rule; the calendar keeps the legal date. |
+| The listing's replacement by e-reporting from 2028 | No text in force yet (section *Fiscalisation / e-reporting*); the form gets a `valid_to` when one is published. |
+| The corporate income tax return (model 275.1) | Its date is fixed every year by the administration's notice — the last day of the seventh month after the close for most financial years, a set day in October for a year closed on 31 December — and no stable rule of law was read to carry. |
+| The confirmation of the register of beneficial owners (UBO) | Its date counts from a fact of each company, the anniversary of its last confirmation, which no form of a pack can carry. |
+
