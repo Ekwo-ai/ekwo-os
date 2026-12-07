@@ -11,6 +11,16 @@ somewhere has already run it.
 
 ### Added
 
+- **The obligations of the year, declared by the packs.** A form of
+  `tax_report.json` whose `role` is `obligation` is filed by every company of
+  the pack's country — no cadence to record, often no boxes — and
+  `upcoming_filings()` and `portfolio_upcoming_filings()` list it beside the
+  returns, on the company's financial year or on the month the form names.
+  `deadline.months` reads the rule months after the period
+  (`tax_report_templates.deadline_months`, migration `20261207160000`). The
+  seed writes such a form inside a guard, so no `schema_min` moves and an
+  older installation keeps its calendar. Belgium declares the deposit of the
+  annual accounts and the annual customer listing (pack 1.27.0).
 - **What the unpaid invoices are still owed, as an MCP tool.**
   `owed_on_documents` asks `owed_on_documents()` (0.32.0) for a company: per
   side and currency, how many invoices are posted and not paid in full, what
