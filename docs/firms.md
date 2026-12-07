@@ -35,13 +35,14 @@ special plan, no `tenant_id` and no `firms` table.
 > uses the word (*portefeuille de clients*, *klantenportefeuille*,
 > *Mandantenstamm*). The word is about clients, and only clients.
 
-The word appears in three functions, and means the same thing in all of them:
+The word appears in four functions, and means the same thing in all of them:
 
 | Function | The question a firm asks on Monday morning |
 |---|---|
 | `portfolio_upcoming_filings(from, to)` | Across all my clients, which returns fall due between these two dates — and which have I not started? |
 | `portfolio_filings_touched_since(from, to)` | Across all my clients, which returns that already went have had their period written to since? |
 | `portfolio_overview(on)` | Across all my clients, who is paying late, and whom are they late to pay? |
+| `portfolio_lines(from, to, on, company_ids)` | Across all my clients, one line each for my cockpit: what falls due, what waits to be posted or matched, and the figures of the year |
 
 Each is the per-company reading (`upcoming_filings()`,
 `filings_touched_since()`, `aged_balance()`) asked of every company of the
@@ -50,6 +51,16 @@ row per company: what customers owe it and what it owes its suppliers, the
 part past its due date and the part more than ninety days past it, and how
 many parties are late on each side, in the company's currency — rows in
 different currencies are never added together. See [`filing.md`](filing.md#several-companies-at-once)
+for the columns.
+
+`portfolio_lines()` is the line a cockpit draws per company, in one call
+instead of seven readings: the filings of the window, when the books were last
+written to and last changed, the drafts and the bank lines still to match —
+counted by the database — and `financial_analysis()` over the financial year
+holding the day. Its portfolio is that of the filings, `filings.read`; a column
+whose own capability the caller lacks on a company is null, never zero. Its
+fourth argument narrows the answer to some companies, so that a large
+installation is read in slices. See [`filing.md`](filing.md#one-line-per-company)
 for the columns.
 
 **Your portfolio keeps itself up to date.** It is "the companies on which the

@@ -54,5 +54,6 @@ month after it overlaps the window.
 
 - `tests/filing_portfolio.test.ts`
 - `tests/portfolio_overview.test.ts`
+- `tests/portfolio_lines.test.ts`
 - [0038 A deadline is a rule of the country](0038-a-deadline-is-a-rule-of-the-country.md)
 - [`firms.md`](../firms.md)

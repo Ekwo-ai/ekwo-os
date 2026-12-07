@@ -11,6 +11,18 @@ somewhere has already run it.
 
 ### Added
 
+- **One line per company of a portfolio, in one call**
+  (`20261207201000_a_portfolio_line_is_read_at_once`).
+  `portfolio_lines(from, to, on, company_ids)` answers what a firm's cockpit
+  read seven times per company: the currency, the last entry and the last
+  change, the drafts and the bank lines still to match — counted by the
+  database — the financial year holding the day with its
+  `financial_analysis()`, and the filings of the window with the name of each
+  form. A column whose capability the caller lacks is null. `company_ids`
+  narrows the answer, so a large installation is read in slices under the
+  statement timeout; `portfolio_upcoming_filings()` takes the same third
+  argument, null by default, and a call with two dates answers as before.
+  The columns are in `docs/filing.md`.
 - **The obligations of the year, declared by the packs.** A form of
   `tax_report.json` whose `role` is `obligation` is filed by the companies of
   the pack's country — no cadence to record, often no boxes — and

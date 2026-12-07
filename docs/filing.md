@@ -276,6 +276,39 @@ row with no date carries a `reason` — `no_deadline_rule` where the pack names
 no day for the form, `nothing_due`, `no_form` — so a firm plans its fortnight
 on a list that holds every client.
 
+`portfolio_upcoming_filings(from, to, company_ids)` takes a third argument,
+null by default: the companies to answer for, within the portfolio, never
+beyond it.
+
+### One line per company
+
+`portfolio_lines(from, to, on, company_ids default null)` answers, in one call,
+the line a firm's cockpit draws for each company of the portfolio — the
+companies on which the caller holds `filings.read`, narrowed to `company_ids`
+when given. A person's session gets every company of the portfolio; a machine
+key, the one company it was issued on. One row per company:
+
+| Column | Type | What it holds |
+|---|---|---|
+| `company_id` | `uuid` | the company |
+| `company_name` | `text` | its name |
+| `currency_code` | `text` | the currency its figures are in |
+| `last_entry_at` | `timestamptz` | when an entry was last written; null without `entries.read` or without an entry |
+| `last_change_at` | `timestamptz` | the last event of its audit trail |
+| `drafts` | `bigint` | invoices and credit notes, sold and bought, in draft; null without `documents.read` |
+| `pending_bank_lines` | `bigint` | bank lines still to reconcile; null without `bank.read` |
+| `fiscal_year_name` | `text` | the financial year read; null when the company has none the caller may read |
+| `fiscal_year_start` | `date` | its first day |
+| `read_to` | `date` | the last day read |
+| `analysis` | `jsonb` | the rows of `financial_analysis(company, fiscal_year_start, read_to)` in their order — `aggregate`, `amount`, `accounts`, `source`; null without `entries.read` or without a year |
+| `filings` | `jsonb` | the rows of `portfolio_upcoming_filings(from, to)` for the company, in their order, without `company_id` and `company_name` — each with `report_name`, and a `reason` where it has no date |
+
+**The financial year read** is the year that holds `on`; failing that, the
+latest one that started before `on`; failing that, the one that starts last.
+It is read to `on` while it runs (`start_date <= on < end_date`) and to its
+last day otherwise. The counts are made by the database; nothing is
+downloaded to be counted.
+
 ---
 
 ## What each pack can do today
