@@ -911,6 +911,14 @@ export interface PackRounding {
 export const REPORT_ROLES = ['periodic', 'annual', 'obligation'] as const;
 export type PackReportRole = (typeof REPORT_ROLES)[number];
 
+/**
+ * Who among the companies of the country files an obligation, from a closed
+ * vocabulary of what a company records: `vat_identified` is a company that
+ * records a VAT number. Absent, every company files it.
+ */
+export const REPORT_FILERS = ['vat_identified'] as const;
+export type PackReportFiler = (typeof REPORT_FILERS)[number];
+
 /** One declaration form of `tax_report.json` and its boxes. */
 export interface PackReport {
   code: string;
@@ -983,6 +991,12 @@ export interface PackReport {
    * Null on a form whose periods start on 1 January, as most do.
    */
   period_anchor_month: number | null;
+  /**
+   * Who among the companies of the country files the form, on an
+   * obligation only: `vat_identified` for a yearly listing of customers.
+   * Null for every company.
+   */
+  filed_by: PackReportFiler | null;
   boxes: PackReportBox[];
 }
 
@@ -2844,6 +2858,7 @@ function normaliseReport(raw: Record<string, unknown>): PackReport {
     short_name: (raw['short_name'] as string | undefined) ?? null,
     territory: (raw['territory'] as string | undefined) ?? null,
     period_anchor_month: (raw['period_anchor_month'] as number | undefined) ?? null,
+    filed_by: (raw['filed_by'] as PackReportFiler | undefined) ?? null,
     boxes,
   };
 }
@@ -4421,6 +4436,15 @@ function reportReferences(report: PackReport | null, taxes: PackTax[]): Issue[] 
       message:
         `${report.period_default} is not a cadence ${report.code} is filed on ` +
         `(${report.periods.join(', ') || 'none declared'})`,
+    });
+  }
+
+  // Who files is said of an obligation; every other form already says it
+  // through company_filing_periods and the schemes.
+  if (report.filed_by !== null && report.role !== 'obligation') {
+    issues.push({
+      path: `${where} filed_by`,
+      message: `${report.code} says who files it, which only a form whose role is obligation does`,
     });
   }
 

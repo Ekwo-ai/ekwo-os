@@ -321,13 +321,14 @@
     "code": "BE-VAT-CLIENT-LISTING",
     "name": "Liste annuelle des clients assujettis à la TVA",
     "role": "obligation",
+    "filed_by": "vat_identified",
     "period": [
       "year"
     ],
     "period_default": "year",
     "period_anchor_month": 1,
     "valid_from": "2010-01-01",
-    "legal_reference": "Code de la TVA, art. 53quinquies — l'assujetti dépose chaque année la liste des clients assujettis en Belgique auxquels il a fourni des biens ou des services pendant l'année civile écoulée ; arrêté royal n° 23 du 9 décembre 2009 relatif à la liste annuelle des clients assujettis à la taxe sur la valeur ajoutée, qui en fixe les modalités et remplace l'arrêté royal n° 23 du 29 décembre 1992. La période est l'année civile, quel que soit l'exercice comptable. Une société qui n'est pas identifiée à la TVA ne la dépose pas : voir packs/be/README.md",
+    "legal_reference": "Code de la TVA, art. 53quinquies — l'assujetti dépose chaque année la liste des clients assujettis en Belgique auxquels il a fourni des biens ou des services pendant l'année civile écoulée ; arrêté royal n° 23 du 9 décembre 2009 relatif à la liste annuelle des clients assujettis à la taxe sur la valeur ajoutée, qui en fixe les modalités et remplace l'arrêté royal n° 23 du 29 décembre 1992. La période est l'année civile, quel que soit l'exercice comptable. Elle est déposée par l'assujetti identifié à la TVA, d'où `filed_by` : une société qui n'enregistre pas de numéro de TVA ne la voit pas au calendrier ; les dispenses que le calcul ne lit pas sont dans packs/be/README.md",
     "source": "ar-23-listing",
     "deadline": {
       "rule": "last_day_of_month_after_period",

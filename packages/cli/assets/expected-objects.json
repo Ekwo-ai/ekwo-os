@@ -4212,6 +4212,10 @@
             "type": "text"
           },
           {
+            "name": "filed_by",
+            "type": "text"
+          },
+          {
             "name": "is_periodic_return",
             "type": "boolean"
           },

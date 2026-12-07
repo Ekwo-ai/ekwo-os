@@ -32,6 +32,15 @@
 --     `fiscal_years`. A company that writes a row of `company_filing_periods`
 --     for the form keeps its own answer. A company with no financial year
 --     yet has no period to anchor, and the obligation waits for one.
+--   * `tax_report_templates.filed_by`: who among those companies files the
+--     obligation, from a closed vocabulary the pack picks from. Null is every
+--     company of the country; `vat_identified` is a company that records a
+--     VAT number (`companies.vat_number`), the one fact a company records
+--     today that says it is identified for VAT — a yearly listing of
+--     customers is filed by those and no other. A legal form or a size is
+--     not a value of the vocabulary: a company records its legal form as
+--     free text and no size at all, so a pack says in its README what the
+--     calendar cannot tell rather than approximating it.
 --   * A form without boxes is a deposit or a listing filed elsewhere: nothing
 --     in the schema asked for boxes, the pack format did. `vat_return()` of
 --     such a form answers no line.
@@ -44,7 +53,7 @@
 -- `deadline_months` exists, so a pack keeps its `schema_min` and loads on a
 -- schema from before this file without those rows.
 --
--- Smallest change: two columns' constraints, one column, two functions
+-- Smallest change: two columns' constraints, two columns, two functions
 -- replaced with the same signatures.
 
 -- ---------------------------------------------------------------------------
@@ -91,6 +100,20 @@ alter table ekwo.tax_report_templates
 
 comment on column ekwo.tax_report_templates.period_anchor_month is
   'The month one of this form''s periods starts in for every filer, 1 to 12: 3 for New York State''s sales tax quarters, March to May. 1, the default, is the calendar year''s anchoring. Null only on an obligation, whose periods then start in the month the company''s financial year starts (fiscal_years). A company that starts its periods in another month says so on company_filing_periods.anchor_month. Written by the pack; read by upcoming_filings().';
+
+-- Who among the companies of the country files an obligation.
+alter table ekwo.tax_report_templates
+  add column if not exists filed_by text;
+
+alter table ekwo.tax_report_templates
+  drop constraint if exists tax_report_templates_filed_by;
+alter table ekwo.tax_report_templates
+  add constraint tax_report_templates_filed_by check (
+    filed_by is null or (filed_by in ('vat_identified') and role is not distinct from 'obligation')
+  );
+
+comment on column ekwo.tax_report_templates.filed_by is
+  'Who among the companies of the country files this obligation, from a closed vocabulary: null, every company; vat_identified, a company that records a VAT number (companies.vat_number) — a yearly listing of customers. Only on a form whose role is obligation. Written by the pack; read by upcoming_filings().';
 
 -- ---------------------------------------------------------------------------
 -- 3. The day a form is due, the months after
@@ -187,6 +210,9 @@ as $$
       join companies c on c.id = p_company_id
      where t.role = 'obligation'
        and t.country in (c.country, c.fiscal_country)
+       -- Only the companies the pack says file it.
+       and (t.filed_by is null
+            or (t.filed_by = 'vat_identified' and nullif(btrim(c.vat_number), '') is not null))
        and not exists (select 1 from company_filing_periods p
                         where p.company_id = p_company_id
                           and p.report_code = t.code)
@@ -298,7 +324,7 @@ as $$
 $$;
 
 comment on function ekwo.upcoming_filings(uuid, date, date) is
-  'What this company has to file and pay on account between two dates: the periods its cadences produce — any whole number of months, starting in the month company_filing_periods.anchor_month gives for the form, else the month the form itself names (tax_report_templates.period_anchor_month), else January — and the periods of every obligation of its country (role obligation: a deposit of accounts, a yearly listing), on the form''s cadence, starting in the month the form names or else in the month its financial year starts; the day each is due where the pack says, and the declaration already prepared or sent against it; and the instalments its scheme asks for, one row each with instalment set to its sequence and the month it falls due in as its period. report_name is the official name of the form and report_short_name how the accountants of the country name it, null where the pack does not say. payment_due_date is the day the tax of the period is paid where the pack names one apart from the day the form is filed, and null where it names none — the form then names one day, due_date — and on an instalment, whose due_date is already a payment. The periodic return is left out of the periods a regime of turnover_tax_regimes that replaces VAT covers entirely, and a form is left out of the periods the company''s VAT scheme does not file it in. Read-only; sending the reminder is somebody else''s job, because a reminder needs a channel and somebody to operate it.';
+  'What this company has to file and pay on account between two dates: the periods its cadences produce — any whole number of months, starting in the month company_filing_periods.anchor_month gives for the form, else the month the form itself names (tax_report_templates.period_anchor_month), else January — and the periods of every obligation of its country it files (role obligation: a deposit of accounts, a yearly listing; filed_by vat_identified, only where it records a VAT number), on the form''s cadence, starting in the month the form names or else in the month its financial year starts; the day each is due where the pack says, and the declaration already prepared or sent against it; and the instalments its scheme asks for, one row each with instalment set to its sequence and the month it falls due in as its period. report_name is the official name of the form and report_short_name how the accountants of the country name it, null where the pack does not say. payment_due_date is the day the tax of the period is paid where the pack names one apart from the day the form is filed, and null where it names none — the form then names one day, due_date — and on an instalment, whose due_date is already a payment. The periodic return is left out of the periods a regime of turnover_tax_regimes that replaces VAT covers entirely, and a form is left out of the periods the company''s VAT scheme does not file it in. Read-only; sending the reminder is somebody else''s job, because a reminder needs a channel and somebody to operate it.';
 
 revoke execute on function ekwo.upcoming_filings(uuid, date, date) from public, anon;
 grant execute on function ekwo.upcoming_filings(uuid, date, date) to authenticated, service_role;

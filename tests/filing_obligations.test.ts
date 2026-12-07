@@ -1,8 +1,11 @@
 import type { PGlite } from '@electric-sql/pglite';
+import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asUser, freshDatabase, one, rows } from './helpers/db.js';
 import { newCompany } from './helpers/factory.js';
-import { compilePack } from '../packages/cli/src/index.js';
+import { compilePack, packsDir, readPack } from '../packages/cli/src/index.js';
 import type { PackReport } from '../packages/cli/src/pack/read.js';
 import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
 
@@ -22,8 +25,11 @@ import { allPacks, cadenceMonths, packWhere } from './helpers/packs.js';
  *      year, and is due on its rule read the months after the period;
  *   3. an obligation that names its month keeps it whatever the financial year;
  *   4. a company with no financial year yet has no period of the first;
- *   5. the portfolio lists them, with no change of its answer's shape;
- *   6. a database from before the migration loads today's seeds without them
+ *   5. an obligation the pack says only a company identified for VAT files
+ *      (`filed_by: vat_identified`) is listed where the company records a VAT
+ *      number, and nowhere else;
+ *   6. the portfolio lists them, with no change of its answer's shape;
+ *   7. a database from before the migration loads today's seeds without them
  *      and answers its calendar as before.
  */
 
@@ -35,6 +41,13 @@ const pack = packWhere('declares an obligation of every company that follows the
 const country = pack.manifest.country;
 const yearly = pack.reports.find((r) => r.role === 'obligation' && r.period_anchor_month === null)!;
 const named = pack.reports.find((r) => r.role === 'obligation' && r.period_anchor_month !== null);
+const vatOnly = allPacks
+  .flatMap((p) => p.reports.map((r) => ({ country: p.manifest.country, form: r })))
+  .find(({ form }) => form.role === 'obligation' && form.filed_by === 'vat_identified');
+
+/** A VAT number for a test company: no format is checked on companies. */
+const recordVatNumber = (db: PGlite, companyId: string) =>
+  db.query(`update companies set vat_number = country || '0000000097' where id = $1`, [companyId]);
 
 const iso = (d: Date): string => d.toISOString().slice(0, 10);
 const day = (value: string | Date | null): string | null =>
@@ -89,6 +102,26 @@ describe('the seed', () => {
     }
   });
 
+  it('writes who files an obligation inside the guard, and refuses it on another form', async () => {
+    const { form } = vatOnly!;
+    const owner = allPacks.find((p) => p.reports.includes(form))!;
+    const seed = compilePack(owner);
+    const at = seed.indexOf(`'${form.code}'`);
+    expect(seed.slice(seed.lastIndexOf('do $ekwo_guard$', at), seed.indexOf('$ekwo_guard$;', at))).toContain(
+      "'vat_identified'",
+    );
+
+    const dir = await mkdtemp(join(tmpdir(), 'ekwo-filed-by-'));
+    await cp(join(packsDir(), 'schema'), join(dir, 'schema'), { recursive: true });
+    await cp(join(packsDir(), owner.slug), join(dir, owner.slug), { recursive: true });
+    const file = join(dir, owner.slug, 'tax_report.json');
+    const forms = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>[];
+    const periodic = forms.find((f) => f['code'] === owner.report!.code)!;
+    periodic['filed_by'] = 'vat_identified';
+    await writeFile(file, JSON.stringify(forms), 'utf8');
+    await expect(readPack(owner.slug, dir)).rejects.toThrow(/only a form whose role is obligation does/);
+  });
+
   it('writes an obligation inside a guard that asks for the column first', () => {
     const seed = compilePack(pack);
     const at = seed.indexOf(`'${yearly.code}'`);
@@ -130,6 +163,7 @@ describe('on a database with the migration', () => {
       name: 'Named month',
       fiscalYear: { name: 'From April', start: '2025-04-01', end: '2026-03-31' },
     });
+    if (named.filed_by === 'vat_identified') await recordVatNumber(db, companyId);
     const got = await calendar(db, companyId, named.code);
     const want = periodsOf(named, named.period_anchor_month!, '2026-01-01', '2026-12-31');
     expect(got.map((g) => [day(g.period_start), day(g.period_end)])).toEqual(want);
@@ -140,6 +174,32 @@ describe('on a database with the migration', () => {
     const { companyId } = await newCompany(db, { country, name: 'No year yet' });
     await db.query(`delete from fiscal_years where company_id = $1`, [companyId]);
     expect(await calendar(db, companyId, yearly.code)).toEqual([]);
+  });
+
+  it('lists an obligation of the companies identified for VAT only where a VAT number is recorded', async () => {
+    expect(vatOnly, 'a pack declares an obligation filed_by vat_identified').toBeDefined();
+    const { country: where, form } = vatOnly!;
+    const { companyId } = await newCompany(db, { country: where, name: 'Identified later' });
+    expect(await calendar(db, companyId, form.code)).toEqual([]);
+
+    await db.query(`update companies set vat_number = '  ' where id = $1`, [companyId]);
+    expect(await calendar(db, companyId, form.code)).toEqual([]);
+
+    await recordVatNumber(db, companyId);
+    const month = form.period_anchor_month ?? 1;
+    const want = periodsOf(form, month, '2026-01-01', '2026-12-31');
+    const got = await calendar(db, companyId, form.code);
+    expect(got.map((g) => [day(g.period_start), day(g.period_end)])).toEqual(want);
+  });
+
+  it('refuses filed_by on a form that is not an obligation', async () => {
+    await expect(
+      db.query(
+        `update tax_report_templates set filed_by = 'vat_identified'
+          where country = $1 and is_periodic_return`,
+        [country],
+      ),
+    ).rejects.toThrow(/tax_report_templates_filed_by/);
   });
 
   it('is in the portfolio when it falls due in the window, with the same columns', async () => {

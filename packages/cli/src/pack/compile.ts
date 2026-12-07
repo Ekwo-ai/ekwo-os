@@ -766,6 +766,12 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
   const monthsValues = months === null ? '' : `, ${number(months)}`;
   const monthsUpdate = months === null ? [] : ['  deadline_months     = excluded.deadline_months,'];
 
+  // Who files an obligation, the same way; an obligation is always guarded.
+  const filedBy = report.filed_by;
+  const filedByColumns = filedBy === null ? '' : ', filed_by';
+  const filedByValues = filedBy === null ? '' : `, ${text(filedBy)}`;
+  const filedByUpdate = filedBy === null ? [] : ['  filed_by            = excluded.filed_by,'];
+
   // An obligation, and a deadline read months after the period, arrived with
   // `20261207160000`. Unlike the columns above, a pack that uses them keeps
   // its schema_min: the form and its boxes are written inside a guard that
@@ -795,7 +801,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
     'insert into tax_report_templates',
     '  (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,',
     '   is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,',
-    `   deadline_reference, deadline_source_key, file_format${roundingColumns}${paymentColumns}${shortColumns}${territoryColumns}${anchorColumns}${monthsColumns}${formColumns})`,
+    `   deadline_reference, deadline_source_key, file_format${roundingColumns}${paymentColumns}${shortColumns}${territoryColumns}${anchorColumns}${monthsColumns}${filedByColumns}${formColumns})`,
     'values',
     `  (${text(country)}, ${text(report.code)}, ${text(report.name)}, ${periods(report.periods)}, ` +
       `${enumeration(report.period_default, 'declaration_period')}, ` +
@@ -804,7 +810,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
       `${enumeration(report.deadline?.rule ?? null, 'filing_deadline_rule')}, ` +
       `${number(report.deadline?.day ?? null)}, ${number(report.deadline?.plus_days ?? null)}, ` +
       `${text(report.deadline?.legal_reference ?? null)}, ${text(report.deadline?.source ?? null)}, ` +
-      `${text(report.file_format)}${roundingValues}${paymentValues}${shortValues}${territoryValues}${anchorValues}${monthsValues}${formValues})`,
+      `${text(report.file_format)}${roundingValues}${paymentValues}${shortValues}${territoryValues}${anchorValues}${monthsValues}${filedByValues}${formValues})`,
     'on conflict (country, code) do update set',
     '  name                = excluded.name,',
     '  periods             = excluded.periods,',
@@ -824,6 +830,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
     ...territoryUpdate,
     ...anchorUpdate,
     ...monthsUpdate,
+    ...filedByUpdate,
     ...formUpdate,
     '  file_format         = excluded.file_format;',
     '',

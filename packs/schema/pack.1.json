@@ -1718,6 +1718,12 @@
           "$ref": "#/$defs/territory",
           "description": "The territory inside the country this form is filed in, where it is not the whole country's: a country with no national return and one per state names the state on each (`US-CA`, `US-NY`). A company's periodic return is the one of the territory it is established in, and a form of another territory is one it files where it records a cadence for it. Leave it out on a form of the whole country."
         },
+        "filed_by": {
+          "enum": [
+            "vat_identified"
+          ],
+          "description": "Who among the companies of the country files an obligation, from a closed vocabulary of what a company records: `vat_identified` is a company that records a VAT number, which files a yearly listing of its customers. Leave it out for every company. Only on a form whose role is `obligation`. A legal form or a size is not in the vocabulary, because a company records the first as free text and the second not at all: write in the pack README what the calendar cannot tell."
+        },
         "period_anchor_month": {
           "type": "integer",
           "minimum": 1,

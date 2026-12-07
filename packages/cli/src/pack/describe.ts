@@ -99,6 +99,8 @@ export interface DescribedDeclaration {
   territory: string | null;
   /** The month the form's periods start in for every filer, where it is not January; null otherwise. */
   periodAnchorMonth: number | null;
+  /** Who among the companies of the country files an obligation — `vat_identified` — and null for every company. */
+  filedBy: string | null;
   /** `periodic` for the return the transactions are for, `annual` for a form filed once a year under a scheme. */
   role: string;
   /** The cadences the form is filed on, from the shortest to the longest. */
@@ -351,6 +353,7 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
       shortName: report.short_name,
       territory: report.territory,
       periodAnchorMonth: report.period_anchor_month,
+      filedBy: report.filed_by,
       role: report.role,
       periods: report.periods,
       periodDefault: report.period_default,
