@@ -7,7 +7,10 @@ a person. Nothing is exported and nothing is copied; the dashboard reads the
 same rows the reports read.
 
 The views are read-only, and the login that reads them reads nothing else: no
-table, no function of the books, and only the company it was given.
+table, no function of the books, and only the companies it was given. They
+answer that login only: a person signed in, or a machine key presented over
+the API, reads nothing through them — they read the tables under their
+policies, and the reports.
 
 ## What a figure read here equals
 
@@ -117,44 +120,53 @@ select p.account_code, p.budget,
   from planned p;
 ```
 
-## Create the login and give it a company
+## Create the login and give it its companies
 
-Three steps, by somebody who administers the company and holds the database
-password of the project.
+Three steps. The first needs the database password of the project; the second
+is done by somebody who may issue keys in each company the login is to read.
 
-**1. A read-only key of the company.** A login reads the company of the
-machine key it holds, with that key's capabilities: `entries.read` and
-`settings.read` for the lines, the analytic shares and the dimensions,
-`contacts.read` for the contacts' names, `budgets.read` for the budget lines.
-
-```sh
-ekwo use "<company>"
-ekwo key create "BI tool" --capability entries.read --capability settings.read \
-  --capability contacts.read --capability budgets.read
-```
-
-Note the key's prefix (`ekwo key list` shows it again); the secret is not
-needed for what follows.
-
-**2. The login.** In the SQL editor of the project, or `psql` connected as
+**1. The login.** In the SQL editor of the project, or `psql` connected as
 `postgres`:
 
 ```sql
 create role bi_reader login password '<a long random password>' in role ekwo_reporting;
 alter role bi_reader set default_transaction_read_only = on;
-
-do $$
-begin
-  execute format('alter role bi_reader set ekwo.api_key = %L',
-                 (select key_hash from ekwo.api_keys where prefix = '<the key prefix>'));
-end;
-$$;
+alter role bi_reader set statement_timeout = '60s';
 ```
 
 `ekwo_reporting` is the role the views are granted to, and the only thing the
-login is a member of. The last statement makes every session of the login
-present the key, by its stored hash; the hash is not the secret, and the
-secret is never typed here.
+login is a member of. The timeout stops a report that runs away after a
+minute, so a heavy dashboard never holds the database the books are kept in;
+raise it for a login whose reports are known to need more.
+
+**2. A read-only key for that login, in each company it reads.** A login reads
+every company in which a live key was issued for it, with that key's
+capabilities: `entries.read` and `settings.read` for the lines, the analytic
+shares and the dimensions, `contacts.read` for the contacts' names,
+`budgets.read` for the budget lines.
+
+```sh
+ekwo use "<company>"
+ekwo key create "BI tool" --database-role bi_reader \
+  --capability entries.read --capability settings.read \
+  --capability contacts.read --capability budgets.read
+```
+
+The MCP tool `create_api_key` takes the same `database_role`. Repeat it in
+each company the login is to read. Nothing is stored on the login, and nothing
+is to be kept: the views show a session of `bi_reader` the companies of the
+live keys issued for it, from the moment it connects. The key is never
+presented: `use_api_key()`, the door a key goes through over the API, refuses
+it (`api_key_bound_to_login`).
+
+The login is the one the session connected as (`session_user`), so a `set
+role` to another role neither gives a company nor takes one away. The views
+ask one function, `reporting_companies()`, which reads nothing a session can
+write: a login that writes `request.jwt.claims` with somebody's id, or
+`ekwo.api_key` with the hash of a key, reads exactly what it read before. A
+key is issued only for a login that is a member of `ekwo_reporting` and may
+not act as the owner of the schema (`database_role_not_reporting`), and only
+by somebody who may issue that key.
 
 **3. Check it.** Connected as `bi_reader`:
 
@@ -162,24 +174,23 @@ secret is never typed here.
 select company_name, count(*) from ekwo.reporting_entry_lines group by 1;
 ```
 
-One company, the one of the key. A login with no key, or whose key was
-withdrawn or has expired, reads empty views: it sees nothing rather than
+The companies of its keys, and no other. A login with no key, or whose keys
+were withdrawn or have expired, reads empty views: it sees nothing rather than
 everything.
 
-**Take it back** by withdrawing the key (`revoke_api_key()`), which empties
-the views for that login at once, or with `drop role bi_reader`.
+**Take a company back** by withdrawing its key (`revoke_api_key()`), which
+empties the views of that company for the login at once. **Take the login
+back** with `drop role bi_reader`, after withdrawing its keys: a key names the
+login, and a login created later under the same name would hold it.
 
-### What today's grant does not do
+### What the grant does not do
 
-- **One company per login.** A key belongs to one company, so a login reads
-  one company. A controller of several companies uses one login for each.
-- **The hash is visible to other logins of the same database.** Role settings
-  are readable by every role, and a login that knows a key's hash can present
-  it in its own session. Give the BI logins of one installation the same
-  trust, or keep to one.
 - **The key's issuer bounds it.** A key never reads more than the person who
   issued it holds today; if that person leaves the company, the login reads
-  nothing until a new key is issued.
+  nothing of it until a new key is issued.
+- **Its use is not stamped.** A key held by a login is resolved inside the
+  read, which may run read-only, so its `last_used_at` stays empty. The
+  database's own connection log says when the login connected.
 
 ## Connect the tool
 

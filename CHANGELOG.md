@@ -35,9 +35,25 @@ somewhere has already run it.
   total read through them is the figure of `trial_balance()`,
   `journal_book()`, `analytic_report()` and `budgets.variance()`, drafts left
   out as they leave them out; a line split nowhere on an axis is a row of
-  that axis. A login made a member of the role sees the company of the machine
-  key its session presents, with that key's capabilities, and no row without
-  one. No table, no column and no function changes.
+  that axis. A login made a member of the role reads every company in which a
+  live machine key was issued for it — `api_keys.database_role`, set by
+  `create_api_key(…, p_database_role)`, `ekwo key create --database-role` and
+  the MCP tool's `database_role` — with that key's capabilities, and no row
+  without one. The views filter with one function, `reporting_companies()`,
+  which reads the keys naming the session's `session_user` and nothing a
+  session can write — not `request.jwt.claims`, not `ekwo.api_key` — so a
+  `set role`, or a login writing somebody's id or a key's hash into those
+  settings, changes nothing it reads; and a person or a key presented over the
+  API reads nothing through them. No secret or hash is stored in the role's
+  settings, and the helpers the policies call are unchanged. A key issued for
+  a login is never presented: `use_api_key()` refuses it
+  (`api_key_bound_to_login`); it is issued only for a member of
+  `ekwo_reporting` that may not act as the owner of the schema
+  (`unknown_database_role`, `database_role_not_reporting`), by whoever may
+  issue the key. Gated
+  by `SCHEMA_FEATURES.key_database_role` (0.34.0): below it the column is left
+  out of the list of keys and a key for a login is refused by name; the floor
+  stays at 0.19.0.
 - **What the unpaid invoices are still owed, as an MCP tool.**
   `owed_on_documents` asks `owed_on_documents()` (0.32.0) for a company: per
   side and currency, how many invoices are posted and not paid in full, what
