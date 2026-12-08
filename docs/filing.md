@@ -309,6 +309,11 @@ It is read to `on` while it runs (`start_date <= on < end_date`) and to its
 last day otherwise. The counts are made by the database; nothing is
 downloaded to be counted.
 
+The MCP server reads the same function as the tool `portfolio_lines`: `from`
+and `to` are required, as for `portfolio_upcoming_filings`, and `on` is today
+when left out, as for `portfolio_overview`. The amounts of `analysis` come
+back as decimal strings.
+
 ---
 
 ## What each pack can do today

@@ -33,6 +33,12 @@ somewhere has already run it.
   statement timeout; `portfolio_upcoming_filings()` takes the same third
   argument, null by default, and a call with two dates answers as before.
   The columns are in `docs/filing.md`.
+- **The MCP tool `portfolio_lines`**, beside `portfolio_overview`: the same
+  `portfolio_lines()` the cockpit of a firm reads, so a screen and an agent get
+  one answer. `from` and `to` are required, `on` is today when left out,
+  `company_ids` is optional; the amounts of `analysis` are decimal strings.
+  On a schema older than 0.34.0 the call is refused by name
+  (`SCHEMA_FEATURES.portfolio_lines`).
 - **The obligations of the year, declared by the packs.** A form of
   `tax_report.json` whose `role` is `obligation` is filed by the companies of
   the pack's country — no cadence to record, often no boxes — and

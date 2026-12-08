@@ -684,6 +684,18 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
   );
 
   register(
+    'portfolio_lines',
+    {
+      title: 'One line per company, across your companies',
+      description:
+        'The line a firm\'s cockpit draws for each company of its portfolio — every company you may read the declarations of — in one call: the currency, when an entry was last written and when anything last changed, the invoices and credit notes waiting in draft, the bank lines still to reconcile, the financial year holding the day with its figures (financial_analysis up to that day) and the returns falling due between two dates, each form named. A screen and this tool read the same function, so they give the same answer. A column is null, never zero, where you lack its capability on that company: null is "not read", not "nothing waiting". company_ids narrows the answer to some companies, to read a large portfolio in slices. No country rule lives in this tool. It reads; it prepares, posts and files nothing.',
+      inputSchema: read.PortfolioLinesInput.shape,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => guard(() => read.portfolioLines(backend, args)),
+  );
+
+  register(
     'list_statements',
     {
       title: 'List financial statements',

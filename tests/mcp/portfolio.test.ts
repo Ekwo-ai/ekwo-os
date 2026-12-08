@@ -159,3 +159,93 @@ describe('portfolio_overview', () => {
     expect(answer.note).toContain('no portfolio');
   });
 });
+
+interface LinesAnswer {
+  window: { from: string; to: string };
+  on: string;
+  companies: number;
+  lines: {
+    company_id: string;
+    currency_code: string;
+    drafts: number | null;
+    pending_bank_lines: number | null;
+    analysis: { aggregate: string; amount: string | null }[] | null;
+    filings: unknown[];
+  }[];
+  note: string;
+}
+
+describe('portfolio_lines', () => {
+  // `portfolio_lines()` is read on a schema that says it has it
+  // (`SCHEMA_FEATURES.portfolio_lines`), as `portfolio_overview` above.
+  let definition: string;
+  const sayVersion = (version: string) =>
+    db.query(
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${version}'::text $$`,
+    );
+  beforeAll(async () => {
+    const version = await db.query<{ definition: string }>(
+      `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`,
+    );
+    definition = version.rows[0]!.definition;
+    await sayVersion(SCHEMA_FEATURES.portfolio_lines.since);
+  });
+  afterAll(async () => {
+    await db.query(definition);
+  });
+
+  it('draws one line for every company the caller keeps, and no other', async () => {
+    const answer = (await readTools.portfolioLines(backendFor(db, accountantId), {
+      from: '2026-01-01',
+      to: '2026-12-31',
+      on: '2026-06-30',
+    })) as LinesAnswer;
+    expect(answer.on).toBe('2026-06-30');
+    expect(answer.window).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(answer.companies).toBe(2);
+    expect(answer.lines.map((l) => l.company_id).sort()).toEqual([...kept].sort());
+    for (const line of answer.lines) {
+      expect(line.currency_code).toMatch(/^[A-Z]{3}$/);
+      // An accountant reads the documents and the bank: counted, not null.
+      expect(Number(line.drafts)).toBe(0);
+      expect(Number(line.pending_bank_lines)).toBe(0);
+      expect(Array.isArray(line.filings)).toBe(true);
+      // Amounts cross as decimal strings, like every other tool.
+      for (const row of line.analysis ?? []) {
+        expect(row.amount === null || typeof row.amount === 'string').toBe(true);
+      }
+    }
+    expect(answer.note).toContain('null never means zero');
+  });
+
+  it('reads today when no day is given, and narrows to the companies named', async () => {
+    const answer = (await readTools.portfolioLines(backendFor(db, accountantId), {
+      from: '2026-01-01',
+      to: '2026-12-31',
+      company_ids: [kept[0]!, notKept],
+    })) as LinesAnswer;
+    expect(answer.on).toBe(new Date().toISOString().slice(0, 10));
+    // Narrowed within the portfolio, never beyond it.
+    expect(answer.lines.map((l) => l.company_id)).toEqual([kept[0]]);
+  });
+
+  it('tells somebody with no company that nothing was read', async () => {
+    const answer = (await readTools.portfolioLines(backendFor(db, strangerId), {
+      from: '2026-01-01',
+      to: '2026-12-31',
+    })) as LinesAnswer;
+    expect(answer.lines).toEqual([]);
+    expect(answer.note).toContain('no portfolio');
+  });
+
+  it('is refused by name on a schema older than the one that brought it', async () => {
+    await sayVersion('0.33.0');
+    try {
+      await expect(
+        readTools.portfolioLines(backendFor(db, accountantId), { from: '2026-01-01', to: '2026-12-31' }),
+      ).rejects.toThrow(/schema_too_old_for: portfolio_lines\(\) needs schema/);
+    } finally {
+      await sayVersion(SCHEMA_FEATURES.portfolio_lines.since);
+    }
+  });
+});

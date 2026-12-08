@@ -53,6 +53,7 @@ const READ_TOOLS = [
   'portfolio_upcoming_filings',
   'portfolio_filings_touched_since',
   'portfolio_overview',
+  'portfolio_lines',
   'list_statements',
   'financial_statement',
   'financial_analysis',

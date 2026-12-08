@@ -869,6 +869,46 @@ export async function portfolioOverview(
   };
 }
 
+export const PortfolioLinesInput = z.object({
+  from: isoDate.describe('First day a return may fall due on, for the filings of each line. Go back a few days to catch what is already late.'),
+  to: isoDate.describe('Last day a return may fall due on, for the filings of each line.'),
+  on: isoDate
+    .optional()
+    .describe('The day the line is read on: the financial year holding it, and its figures up to it. Defaults to today.'),
+  company_ids: z
+    .array(uuid)
+    .optional()
+    .describe('Only these companies of your portfolio, by id — to read a large portfolio in slices. Leave it out for every company.'),
+});
+
+export async function portfolioLines(
+  backend: Backend,
+  args: z.infer<typeof PortfolioLinesInput>,
+): Promise<unknown> {
+  const on = args.on ?? today();
+  const rows = await backend.rpc<Record<string, unknown>>('portfolio_lines', {
+    p_from: args.from,
+    p_to: args.to,
+    p_on: on,
+    p_company_ids: args.company_ids ?? null,
+  });
+  return {
+    window: { from: args.from, to: args.to },
+    on,
+    companies: rows.length,
+    lines: rows.map((row) => ({
+      ...row,
+      analysis: Array.isArray(row['analysis'])
+        ? moneyFields(row['analysis'] as Record<string, unknown>[], ['amount'])
+        : row['analysis'],
+    })),
+    note:
+      rows.length === 0
+        ? 'You hold filings.read on no company of this installation, or on none of the company_ids named, so there is no portfolio to read. It is not the same as nothing to do: a company you could read would be listed even with nothing waiting.'
+        : 'One line per company you hold filings.read on, every one of them unless company_ids narrowed the answer. last_entry_at is when an entry was last written, last_change_at the last event of the audit trail; drafts counts the invoices and credit notes in draft, pending_bank_lines the bank lines still to reconcile. A column is null where you lack its capability on that company — entries.read for last_entry_at and analysis, documents.read for drafts, bank.read for pending_bank_lines — and null never means zero: say it was not read. fiscal_year_name, fiscal_year_start and read_to are the financial year read — the one holding on, else the latest that started before it, else the latest — and analysis is financial_analysis over it, from its first day to read_to (null as well where the company has no financial year). filings are the rows of portfolio_upcoming_filings for the company between from and to, read as that tool explains. Amounts are in the currency_code of each line; never add two lines of different currencies. It reads; it prepares, posts and files nothing.',
+  };
+}
+
 export const PortfolioFilingsTouchedSinceInput = z.object({
   from: isoDate.optional().describe('Only declarations whose period ends on or after this day.'),
   to: isoDate.optional().describe('Only declarations whose period starts on or before this day.'),

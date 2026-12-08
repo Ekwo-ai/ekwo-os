@@ -386,6 +386,18 @@ export const SCHEMA_FEATURES = {
     columns: ['api_keys.database_role'],
     functions: [],
   },
+  /**
+   * One line per company of the caller's portfolio, in one call
+   * (`20261207201000_a_portfolio_line_is_read_at_once`). Below it,
+   * `portfolio_lines()` — the MCP server's `portfolio_lines` — is refused by
+   * name; `portfolio_overview` and `portfolio_upcoming_filings` still answer
+   * their part of it.
+   */
+  portfolio_lines: {
+    since: '0.34.0',
+    columns: [],
+    functions: ['portfolio_lines'],
+  },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;
