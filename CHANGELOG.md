@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.34.0] — 2026-12-08
+
 ### Added
 
 - **The invoices and credit notes, read from a BI tool**
@@ -101,6 +103,9 @@ somewhere has already run it.
   that shared a date or a name.
 
 ### Changed
+
+- **The schema is 0.34.0** (`20261208075000_schema_version_0_34_0`); the floor
+  of the packages stays at 0.19.0.
 
 - **A key in use is stamped once a minute and never waited for**
   (`20261205083000_a_key_in_use_is_stamped_once_a_minute`). `touch_api_key()`
