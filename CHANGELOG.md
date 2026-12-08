@@ -11,6 +11,16 @@ somewhere has already run it.
 
 ### Added
 
+- **The invoices and credit notes, read from a BI tool**
+  (`20261208071000_reporting_documents`, `docs/bi-tools.md`).
+  `ekwo.reporting_documents` gives a reporting login one row per posted
+  invoice or credit note, sales and purchases: the customer or supplier, the
+  dates (issued, booked, due), the amounts before tax, of tax and in total,
+  what was paid and what is left to pay, and the payment state, in the
+  document's currency with the rate to the company's. Summed over the
+  invoices still unpaid, what is left to pay is `owed_on_documents()`, the
+  figure of the screens and of the MCP tool. A key issued for the login reads
+  it with `documents.read`; drafts and cancelled documents are left out.
 - **One line per company of a portfolio, in one call**
   (`20261207201000_a_portfolio_line_is_read_at_once`).
   `portfolio_lines(from, to, on, company_ids)` answers what a firm's cockpit

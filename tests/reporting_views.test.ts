@@ -5,7 +5,8 @@
  * What is guarded: each view gives the figure the reader of the same question
  * gives, for the same company and period — `trial_balance()` per account,
  * `journal_book()` per journal, `analytic_report()` per value, unassigned part
- * and total — with a draft entry left out exactly as they leave it out; a
+ * and total, `owed_on_documents()` per side and currency — with a draft entry
+ * or document left out exactly as they leave it out; a
  * line split nowhere on an axis is a row of that axis; and the role reads the
  * views and nothing else: no table, no write, no function of the books, and
  * no row of a company it was not given — with no key, with a key of another
@@ -37,6 +38,7 @@ let otherOwnerId: string;
 let sales: string;
 let purchase: string;
 let draftEntryId: string;
+let draftDocumentId: string;
 let projectAxis: string;
 let siteAxis: string;
 let keyId: string;
@@ -45,7 +47,7 @@ let unboundKeyHash: string;
 const hashOf = async (secret: string): Promise<string> =>
   (await one<{ h: string }>(db, `select encode(sha256(convert_to($1, 'UTF8')), 'hex') as h`, [secret])).h;
 
-const READING = '["entries.read", "settings.read", "contacts.read"]';
+const READING = '["entries.read", "settings.read", "contacts.read", "documents.read"]';
 
 /** A key on `company`, issued by `owner` for the login `login` (or for nobody). */
 const issue = async (company: string, owner: string, login: string | null): Promise<{ api_key_id: string; secret: string }> =>
@@ -100,6 +102,7 @@ const VIEWS = [
   'ekwo.reporting_fiscal_years',
   'ekwo.reporting_analytic_axes',
   'ekwo.reporting_analytic_values',
+  'ekwo.reporting_documents',
 ];
 
 /** The companies a session of `login` sees a row of, across every view. */
@@ -183,6 +186,35 @@ beforeAll(async () => {
   });
   await db.query(`select post_document($1)`, [sale]);
   await db.query(`select post_document($1)`, [bought]);
+
+  // A part of the sale paid and matched, so what is left to pay is not the total.
+  const payment = (
+    await one<{ id: string }>(
+      db,
+      `insert into payments (company_id, direction, payment_date, amount, contact_id, journal_id)
+       select d.company_id, 'inbound', date '2026-03-20', 500, d.contact_id,
+              (select j.id from journals j where j.company_id = d.company_id and j.journal_type = 'bank' order by j.code limit 1)
+         from documents d where d.id = $1
+       returning id`,
+      [sale],
+    )
+  ).id;
+  await db.query(`select post_payment($1)`, [payment]);
+  await db.query(
+    `select reconcile(
+       (select l.id from entry_lines l join documents d on d.entry_id = l.entry_id
+          join accounts a on a.id = l.account_id where d.id = $1 and a.reconcilable),
+       (select l.id from entry_lines l join payments p on p.entry_id = l.entry_id
+          join accounts a on a.id = l.account_id where p.id = $2 and a.reconcilable))`,
+    [sale, payment],
+  );
+  // A draft invoice: no reader counts it.
+  draftDocumentId = await newDocument(db, companyId, {
+    docType: 'sale_invoice',
+    contactId: customer,
+    date: '2026-05-02',
+    lines: [{ name: 'Draft sale', unitPrice: 9999, accountCode: sales, taxCode: null }],
+  });
 
   // A draft entry, inside the period, on the sales account: no reader counts it.
   draftEntryId = (
@@ -348,6 +380,60 @@ describe('one question, one answer', () => {
     ]);
   });
 
+  it('gives owed_on_documents(): what is left to pay on the invoices, side by side', async () => {
+    const owed = await rows<{ side: string; currency_code: string; invoices: number; owed: string }>(
+      db,
+      `select side, currency_code, invoices, owed::text from owed_on_documents($1, $2::date)`,
+      [companyId, TO],
+    );
+    const viewed = await asSession(LOGIN, () =>
+      rows<{ side: string; currency_code: string; invoices: number; owed: string }>(
+        db,
+        `select side, currency_code, count(*)::int as invoices, sum(amount_residual)::text as owed
+           from ekwo.reporting_documents
+          where company_id = $1 and document_type in ('sale_invoice', 'purchase_invoice')
+            and payment_state in ('not_paid', 'partially_paid')
+          group by 1, 2 order by 1 desc, 2`,
+        [companyId],
+      ),
+    );
+    expect(owed.map((r) => r.side)).toEqual(['sale', 'purchase']);
+    expect(viewed.map((r) => [r.side, r.currency_code, r.invoices, cents(r.owed)])).toEqual(
+      owed.map((r) => [r.side, r.currency_code, r.invoices, cents(r.owed)]),
+    );
+  });
+
+  it('gives each invoice its total, what was paid and what is left, against the books', async () => {
+    const docs = await asSession(LOGIN, () =>
+      rows<{ document_id: string; side: string; contact_name: string | null; currency_code: string; company_currency_code: string;
+             amount_total: string; amount_paid: string; amount_residual: string; payment_state: string; booked: string | null }>(
+        db,
+        `select d.document_id, d.side, d.contact_name, d.currency_code, d.company_currency_code,
+                d.amount_total::text, d.amount_paid::text, d.amount_residual::text, d.payment_state,
+                (select sum(abs(l.balance)) / 2 from ekwo.reporting_entry_lines l where l.entry_id = d.entry_id)::text as booked
+           from ekwo.reporting_documents d
+          where d.company_id = $1 order by d.side desc`,
+        [companyId],
+      ),
+    );
+    expect(docs.map((d) => [d.side, d.contact_name, cents(d.amount_total), cents(d.amount_paid), cents(d.amount_residual), d.payment_state])).toEqual([
+      ['sale', 'A customer', '1300.00', '500.00', '800.00', 'partially_paid'],
+      ['purchase', 'A supplier', '400.00', '0.00', '400.00', 'not_paid'],
+    ]);
+    // Untaxed, in the company's currency: the entry it booked moves the same amount.
+    for (const d of docs) {
+      expect(d.currency_code).toBe(d.company_currency_code);
+      expect(cents(d.booked)).toBe(cents(d.amount_total));
+    }
+  });
+
+  it('leaves a draft document out', async () => {
+    const seen = await asSession(LOGIN, () => rows(db, `select 1 from ekwo.reporting_documents where document_id = $1`, [draftDocumentId]));
+    expect(seen).toEqual([]);
+    const drafted = await one<{ state: string }>(db, `select state::text from documents where id = $1`, [draftDocumentId]);
+    expect(drafted.state).toBe('draft');
+  });
+
   it('gives the dimensions the rows join on, for the same company', async () => {
     const counts = await asSession(LOGIN, () =>
       one<{ accounts: number; years: number; axes: number; values: number; unjoined: number }>(
@@ -370,7 +456,7 @@ describe('one question, one answer', () => {
 
 describe('the role a BI tool logs in under', () => {
   it('reads no table of the books', async () => {
-    for (const table of ['ekwo.entries', 'ekwo.entry_lines', 'ekwo.accounts', 'ekwo.companies', 'ekwo.api_keys', 'budgets.lines']) {
+    for (const table of ['ekwo.entries', 'ekwo.entry_lines', 'ekwo.accounts', 'ekwo.companies', 'ekwo.documents', 'ekwo.api_keys', 'budgets.lines']) {
       const message = await asSession(LOGIN, () => expectError(db, `select 1 from ${table} limit 1`));
       expect(message, table).toMatch(/permission denied/);
     }
@@ -379,6 +465,7 @@ describe('the role a BI tool logs in under', () => {
   it('writes nothing, through a view or a function of the books', async () => {
     for (const statement of [
       `delete from ekwo.reporting_entry_lines`,
+      `update ekwo.reporting_documents set amount_residual = 0`,
       `update ekwo.reporting_accounts set account_name = 'x'`,
       `insert into ekwo.reporting_fiscal_years (fiscal_year_name) values ('x')`,
       `select ekwo.post_document(gen_random_uuid())`,

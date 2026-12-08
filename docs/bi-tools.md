@@ -26,6 +26,7 @@ reader:
 | `reporting_entry_lines`, the lines of a period | `journal_book()` — `ekwo journal` |
 | `reporting_analytic_shares`, per value of one axis | `analytic_report()` — `ekwo analytic report` |
 | `budgets.reporting_lines` joined to `reporting_entry_lines` as below | `budgets.variance()` |
+| `reporting_documents`, `amount_residual` of the invoices still unpaid, per side and currency | `owed_on_documents()` — the MCP tool `owed_on_documents` |
 
 Only posted entries are there. A draft is not a line of the books until it is
 posted, and a reversal is a posted entry like any other, as in every report.
@@ -81,6 +82,41 @@ select l.entry_date, l.account_code, l.line_label, s.amount
 | `percentage` | The share of the line, out of 100 |
 | `amount` | The amount of the share, signed like `balance`: an income share is negative |
 | `is_assigned` | False for the part no value of the axis carries |
+
+### `ekwo.reporting_documents` — one row per posted invoice or credit note
+
+Sales and purchases, with what each customer was invoiced, what each supplier
+billed and what is still left to pay. Drafts and cancelled documents are not
+there: neither is in the books. Unlike the other views, amounts are in the
+currency of the **document**; `exchange_rate` turns them into the company's,
+and the entry the document booked is in `reporting_entry_lines` (`entry_id`,
+or `document_id` there).
+
+What customers still owe, invoice by invoice, by how late:
+
+```sql
+select contact_name, document_number, due_date, currency_code, amount_residual,
+       current_date - due_date as days_late
+  from ekwo.reporting_documents
+ where side = 'sale' and document_type = 'sale_invoice'
+   and payment_state in ('not_paid', 'partially_paid')
+ order by due_date;
+```
+
+| Column | What it holds |
+|---|---|
+| `document_id`, `company_id`, `company_name` | The document and its company |
+| `side` | `sale` or `purchase` |
+| `document_type` | `sale_invoice`, `sale_credit_note`, `purchase_invoice` or `purchase_credit_note` |
+| `document_number`, `supplier_reference` | Its number, and the supplier's own reference on a purchase |
+| `document_date`, `accounting_date`, `due_date` | The date it bears, the date it is booked on, the date it falls due |
+| `contact_id`, `contact_name` | The customer or supplier |
+| `currency_code`, `company_currency_code`, `exchange_rate` | The currency of the amounts, the company's, and the rate between them |
+| `amount_untaxed`, `amount_tax`, `amount_total` | Before tax, the tax, and the total |
+| `amount_paid`, `amount_residual` | What was paid against it, and what is left to pay |
+| `payment_state` | `not_paid`, `partially_paid`, `paid`, `overpaid` or `reversed` |
+| `credited_document_id` | On a credit note, the invoice it names |
+| `entry_id` | The entry it booked |
 
 ### The dimensions
 
@@ -143,13 +179,15 @@ raise it for a login whose reports are known to need more.
 every company in which a live key was issued for it, with that key's
 capabilities: `entries.read` and `settings.read` for the lines, the analytic
 shares and the dimensions, `contacts.read` for the contacts' names,
-`budgets.read` for the budget lines.
+`documents.read` for the invoices and credit notes, `budgets.read` for the
+budget lines.
 
 ```sh
 ekwo use "<company>"
 ekwo key create "BI tool" --database-role bi_reader \
   --capability entries.read --capability settings.read \
-  --capability contacts.read --capability budgets.read
+  --capability contacts.read --capability documents.read \
+  --capability budgets.read
 ```
 
 The MCP tool `create_api_key` takes the same `database_role`. Repeat it in
@@ -213,7 +251,8 @@ the pooler the user name carries the project: `bi_reader.<project ref>`.
 5. In the **Model** view, relate the lines to the dimensions by their
    identifiers: `account_id` to `reporting_accounts`, `fiscal_year_id` to
    `reporting_fiscal_years`, `entry_line_id` from `reporting_analytic_shares`
-   to `reporting_entry_lines`, `value_id` to `reporting_analytic_values`.
+   to `reporting_entry_lines`, `value_id` to `reporting_analytic_values`,
+   `entry_id` from `reporting_documents` to `reporting_entry_lines`.
 
 ### Excel
 

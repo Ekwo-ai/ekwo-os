@@ -86,6 +86,9 @@ const SNAPSHOT = [
   // Creates the reporting views over entry_lines.debit, credit and balance,
   // which 20261123203000 retypes and drops, so it comes after it.
   '20261207160216_reporting_views.sql',
+  // Creates reporting_documents over documents.amount_*, which 20261123203000
+  // retypes, and over reporting_companies(), which the file above defines.
+  '20261208071000_reporting_documents.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */
