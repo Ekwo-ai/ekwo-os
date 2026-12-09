@@ -9,6 +9,19 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **The bank statement lines, read from a BI tool**
+  (`20261209070000_reporting_bank_lines`, `docs/bi-tools.md`).
+  `ekwo.reporting_bank_lines` gives a reporting login one row per bank
+  statement line: the bank account and its account, the statement that
+  brought it, the dates, the signed amount in its currency, what the bank
+  says of the counterpart, the contact, and whether it is still to reconcile,
+  reconciled — with the entry that settled it — or set aside. Counted on the
+  lines still to reconcile, it is the `pending_bank_lines` of
+  `portfolio_lines()`, the figure of a firm's cockpit. A key issued for the
+  login reads it with `bank.read`.
+
 ## [0.34.0] — 2026-12-08
 
 ### Added

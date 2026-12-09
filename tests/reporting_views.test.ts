@@ -5,7 +5,8 @@
  * What is guarded: each view gives the figure the reader of the same question
  * gives, for the same company and period — `trial_balance()` per account,
  * `journal_book()` per journal, `analytic_report()` per value, unassigned part
- * and total, `owed_on_documents()` per side and currency — with a draft entry
+ * and total, `owed_on_documents()` per side and currency, `portfolio_lines()`
+ * for the bank lines still to reconcile — with a draft entry
  * or document left out exactly as they leave it out; a
  * line split nowhere on an axis is a row of that axis; and the role reads the
  * views and nothing else: no table, no write, no function of the books, and
@@ -42,12 +43,14 @@ let draftDocumentId: string;
 let projectAxis: string;
 let siteAxis: string;
 let keyId: string;
+let bankAccountId: string;
+let settledBankLine: string;
 let unboundKeyHash: string;
 
 const hashOf = async (secret: string): Promise<string> =>
   (await one<{ h: string }>(db, `select encode(sha256(convert_to($1, 'UTF8')), 'hex') as h`, [secret])).h;
 
-const READING = '["entries.read", "settings.read", "contacts.read", "documents.read"]';
+const READING = '["entries.read", "settings.read", "contacts.read", "documents.read", "bank.read"]';
 
 /** A key on `company`, issued by `owner` for the login `login` (or for nobody). */
 const issue = async (company: string, owner: string, login: string | null): Promise<{ api_key_id: string; secret: string }> =>
@@ -103,6 +106,7 @@ const VIEWS = [
   'ekwo.reporting_analytic_axes',
   'ekwo.reporting_analytic_values',
   'ekwo.reporting_documents',
+  'ekwo.reporting_bank_lines',
 ];
 
 /** The companies a session of `login` sees a row of, across every view. */
@@ -208,6 +212,51 @@ beforeAll(async () => {
           join accounts a on a.id = l.account_id where p.id = $2 and a.reconcilable))`,
     [sale, payment],
   );
+  // A bank account with one statement: a customer's transfer still to
+  // reconcile, bank charges settled on their own, a line set aside.
+  const bankAccount = async (company: string): Promise<string> =>
+    (
+      await one<{ id: string }>(
+        db,
+        `insert into bank_accounts (company_id, name, currency_code, journal_id)
+         select c.id, 'Current account', c.currency_code,
+                (select j.id from journals j where j.company_id = c.id and j.journal_type = 'bank' order by j.code limit 1)
+           from companies c where c.id = $1
+         returning id`,
+        [company],
+      )
+    ).id;
+  const bankLine = async (company: string, account: string, statement: string | null, sequence: number, amount: number, opts: { contact?: string; state?: string } = {}): Promise<string> =>
+    (
+      await one<{ id: string }>(
+        db,
+        `insert into bank_transactions (company_id, bank_account_id, statement_id, sequence, transaction_date, amount, currency_code, contact_id, state, description)
+         select $1, $2, $3, $4::int, date '2026-03-25', $5, c.currency_code, $6, $7::bank_transaction_state, 'Line ' || $4::text from companies c where c.id = $1
+         returning id`,
+        [company, account, statement, sequence, amount, opts.contact ?? null, opts.state ?? 'pending'],
+      )
+    ).id;
+  bankAccountId = await bankAccount(companyId);
+  const statement = (
+    await one<{ id: string }>(
+      db,
+      `insert into bank_statements (company_id, bank_account_id, name, statement_date) values ($1, $2, 'March', date '2026-03-31') returning id`,
+      [companyId, bankAccountId],
+    )
+  ).id;
+  await bankLine(companyId, bankAccountId, statement, 1, 250, { contact: customer });
+  const charges = await bankLine(companyId, bankAccountId, statement, 2, -15);
+  await bankLine(companyId, bankAccountId, statement, 3, 40, { state: 'ignored' });
+  settledBankLine = await asUser(db, ownerId, async () =>
+    (
+      await one<{ id: string }>(
+        db,
+        `select id from settle_from_statement($1, null, null, jsonb_build_array(jsonb_build_object('account', $2::text, 'amount', 15)))`,
+        [charges, purchase],
+      )
+    ).id,
+  );
+
   // A draft invoice: no reader counts it.
   draftDocumentId = await newDocument(db, companyId, {
     docType: 'sale_invoice',
@@ -241,6 +290,7 @@ beforeAll(async () => {
     lines: [{ name: 'Their sale', unitPrice: 777, accountCode: sales, taxCode: null }],
   });
   await db.query(`select post_document($1)`, [theirs]);
+  await bankLine(otherCompanyId, await bankAccount(otherCompanyId), null, 1, 777);
 
   await db.exec(`create role ${LOGIN} login in role ekwo_reporting;
                  create role ${OTHER_LOGIN} login in role ekwo_reporting;
@@ -373,8 +423,11 @@ describe('one question, one answer', () => {
     );
     expect(unsplit.map((r) => [r.axis_code, r.line_label, n(r.percentage), r.is_assigned])).toEqual([
       ['PROJECT', 'Half split sale', 50, false],
+      // The bank charges, settled from the statement line on their own.
+      ['PROJECT', 'Line 2', 100, false],
       ['PROJECT', 'Unsplit purchase', 100, false],
       ['SITE', 'Half split sale', 100, false],
+      ['SITE', 'Line 2', 100, false],
       ['SITE', 'Split sale', 100, false],
       ['SITE', 'Unsplit purchase', 100, false],
     ]);
@@ -434,6 +487,48 @@ describe('one question, one answer', () => {
     expect(drafted.state).toBe('draft');
   });
 
+  it('gives the bank lines still to reconcile that portfolio_lines() counts', async () => {
+    const counted = await asUser(db, ownerId, () =>
+      one<{ pending_bank_lines: number }>(
+        db,
+        `select pending_bank_lines::int from portfolio_lines($1::date, $2::date, $2::date, array[$3::uuid])`,
+        [FROM, TO, companyId],
+      ),
+    );
+    const viewed = await asSession(LOGIN, () =>
+      one<{ pending: number }>(db, `select count(*)::int as pending from ekwo.reporting_bank_lines where company_id = $1 and state = 'pending'`, [companyId]),
+    );
+    expect(counted.pending_bank_lines).toBe(1);
+    expect(viewed.pending).toBe(counted.pending_bank_lines);
+  });
+
+  it('gives each bank line its account, statement, state and the entry that settled it', async () => {
+    const lines = await asSession(LOGIN, () =>
+      rows<{ bank_line_id: string; bank_account_id: string; statement_name: string | null; amount: string; contact_name: string | null;
+             state: string; entry_id: string | null; booked: string | null; account_known: boolean }>(
+        db,
+        `select b.bank_line_id, b.bank_account_id, b.statement_name, b.amount::text, b.contact_name, b.state, b.entry_id,
+                (select sum(abs(l.balance)) / 2 from ekwo.reporting_entry_lines l where l.entry_id = b.entry_id)::text as booked,
+                b.account_id is null or exists (select 1 from ekwo.reporting_accounts a where a.account_id = b.account_id) as account_known
+           from ekwo.reporting_bank_lines b
+          where b.company_id = $1 order by b.line_sequence`,
+        [companyId],
+      ),
+    );
+    expect(lines.map((l) => [l.statement_name, cents(l.amount), l.contact_name, l.state, l.entry_id !== null])).toEqual([
+      ['March', '250.00', 'A customer', 'pending', false],
+      ['March', '-15.00', null, 'reconciled', true],
+      ['March', '40.00', null, 'ignored', false],
+    ]);
+    const settled = lines.find((l) => l.state === 'reconciled');
+    expect(settled?.bank_line_id).toBe(settledBankLine);
+    expect(cents(settled?.booked)).toBe('15.00');
+    expect(lines.every((l) => l.bank_account_id === bankAccountId && l.account_known)).toBe(true);
+    // Summed over the account, the movement its lines hold, each counted once.
+    const held = await one<{ total: string }>(db, `select sum(amount)::text as total from bank_transactions where bank_account_id = $1`, [bankAccountId]);
+    expect(cents(lines.reduce((sum, l) => sum + n(l.amount), 0))).toBe(cents(held.total));
+  });
+
   it('gives the dimensions the rows join on, for the same company', async () => {
     const counts = await asSession(LOGIN, () =>
       one<{ accounts: number; years: number; axes: number; values: number; unjoined: number }>(
@@ -456,7 +551,7 @@ describe('one question, one answer', () => {
 
 describe('the role a BI tool logs in under', () => {
   it('reads no table of the books', async () => {
-    for (const table of ['ekwo.entries', 'ekwo.entry_lines', 'ekwo.accounts', 'ekwo.companies', 'ekwo.documents', 'ekwo.api_keys', 'budgets.lines']) {
+    for (const table of ['ekwo.entries', 'ekwo.entry_lines', 'ekwo.accounts', 'ekwo.companies', 'ekwo.documents', 'ekwo.bank_transactions', 'ekwo.api_keys', 'budgets.lines']) {
       const message = await asSession(LOGIN, () => expectError(db, `select 1 from ${table} limit 1`));
       expect(message, table).toMatch(/permission denied/);
     }
@@ -466,6 +561,7 @@ describe('the role a BI tool logs in under', () => {
     for (const statement of [
       `delete from ekwo.reporting_entry_lines`,
       `update ekwo.reporting_documents set amount_residual = 0`,
+      `update ekwo.reporting_bank_lines set state = 'reconciled'`,
       `update ekwo.reporting_accounts set account_name = 'x'`,
       `insert into ekwo.reporting_fiscal_years (fiscal_year_name) values ('x')`,
       `select ekwo.post_document(gen_random_uuid())`,

@@ -27,6 +27,7 @@ reader:
 | `reporting_analytic_shares`, per value of one axis | `analytic_report()` — `ekwo analytic report` |
 | `budgets.reporting_lines` joined to `reporting_entry_lines` as below | `budgets.variance()` |
 | `reporting_documents`, `amount_residual` of the invoices still unpaid, per side and currency | `owed_on_documents()` — the MCP tool `owed_on_documents` |
+| `reporting_bank_lines`, the lines whose `state` is `pending`, counted per company | `pending_bank_lines` of `portfolio_lines()` — the MCP tool `portfolio_lines` |
 
 Only posted entries are there. A draft is not a line of the books until it is
 posted, and a reversal is a posted entry like any other, as in every report.
@@ -118,6 +119,38 @@ select contact_name, document_number, due_date, currency_code, amount_residual,
 | `credited_document_id` | On a credit note, the invoice it names |
 | `entry_id` | The entry it booked |
 
+### `ekwo.reporting_bank_lines` — one row per bank statement line
+
+What came in and went out of each bank account, and which movements the books
+have already matched. A line is there once, under the first statement that
+brought it, however later statements overlap it. `amount` is signed, positive
+is money in, in the line's own currency. A reconciled line names the entry that
+settled it, in `reporting_entry_lines`.
+
+The movement of each account, month by month, and what is still to match:
+
+```sql
+select bank_account_name, date_trunc('month', transaction_date) as month,
+       sum(amount) as movement,
+       sum(amount) filter (where state = 'pending') as still_to_match
+  from ekwo.reporting_bank_lines
+ group by 1, 2
+ order by 1, 2;
+```
+
+| Column | What it holds |
+|---|---|
+| `bank_line_id`, `company_id`, `company_name` | The line and its company |
+| `bank_account_id`, `bank_account_name`, `account_id` | The bank account, and its account in `reporting_accounts` |
+| `statement_id`, `statement_name`, `statement_date` | The statement that brought it, when it came from one |
+| `line_sequence` | Its place in that statement |
+| `transaction_date`, `value_date` | The day of the movement, and its value date |
+| `amount`, `currency_code`, `company_currency_code` | The signed amount, its currency, and the company's |
+| `description`, `counterpart_name`, `reference`, `structured_reference` | What the bank says about it |
+| `contact_id`, `contact_name` | The contact it was put on |
+| `state` | `pending` (still to reconcile), `reconciled` or `ignored` |
+| `entry_id` | On a reconciled line, the entry that settled it |
+
 ### The dimensions
 
 | View | Columns |
@@ -179,15 +212,15 @@ raise it for a login whose reports are known to need more.
 every company in which a live key was issued for it, with that key's
 capabilities: `entries.read` and `settings.read` for the lines, the analytic
 shares and the dimensions, `contacts.read` for the contacts' names,
-`documents.read` for the invoices and credit notes, `budgets.read` for the
-budget lines.
+`documents.read` for the invoices and credit notes, `bank.read` for the bank
+lines, `budgets.read` for the budget lines.
 
 ```sh
 ekwo use "<company>"
 ekwo key create "BI tool" --database-role bi_reader \
   --capability entries.read --capability settings.read \
   --capability contacts.read --capability documents.read \
-  --capability budgets.read
+  --capability bank.read --capability budgets.read
 ```
 
 The MCP tool `create_api_key` takes the same `database_role`. Repeat it in
@@ -252,7 +285,8 @@ the pooler the user name carries the project: `bi_reader.<project ref>`.
    identifiers: `account_id` to `reporting_accounts`, `fiscal_year_id` to
    `reporting_fiscal_years`, `entry_line_id` from `reporting_analytic_shares`
    to `reporting_entry_lines`, `value_id` to `reporting_analytic_values`,
-   `entry_id` from `reporting_documents` to `reporting_entry_lines`.
+   `entry_id` from `reporting_documents` and from `reporting_bank_lines` to
+   `reporting_entry_lines`.
 
 ### Excel
 
