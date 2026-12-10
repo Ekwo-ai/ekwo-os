@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.34.0",
-  "migration": "20261209070000",
+  "migration": "20261210070000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -4981,6 +4981,7 @@
       "reporting_analytic_shares",
       "reporting_analytic_values",
       "reporting_bank_lines",
+      "reporting_document_lines",
       "reporting_documents",
       "reporting_entry_lines",
       "reporting_fiscal_years"
@@ -9700,6 +9701,12 @@
         },
         {
           "name": "reporting_bank_lines",
+          "anon": [],
+          "authenticated": [],
+          "service_role": []
+        },
+        {
+          "name": "reporting_document_lines",
           "anon": [],
           "authenticated": [],
           "service_role": []

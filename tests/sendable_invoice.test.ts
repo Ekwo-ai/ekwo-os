@@ -92,6 +92,10 @@ const SNAPSHOT = [
   // Creates reporting_bank_lines over bank_transactions.amount, which
   // 20261123203000 retypes, and over reporting_companies(), defined above.
   '20261209070000_reporting_bank_lines.sql',
+  // Creates reporting_document_lines over document_lines.amount_untaxed and
+  // documents.exchange_rate, which 20261123203000 retypes, and over
+  // reporting_companies(), defined above.
+  '20261210070000_reporting_document_lines.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

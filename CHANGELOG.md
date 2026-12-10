@@ -11,6 +11,16 @@ somewhere has already run it.
 
 ### Added
 
+- **The lines of the invoices and credit notes, read from a BI tool**
+  (`20261210070000_reporting_document_lines`, `docs/bi-tools.md`).
+  `ekwo.reporting_document_lines` gives a reporting login one row per line of
+  a posted invoice or credit note, sales and purchases: the product, the
+  quantity and its unit, the price, the discount, the amount before tax, the
+  account and the tax — what a dashboard of sales by product and by customer
+  reads. Summed over a document, the lines give its untaxed amount in
+  `reporting_documents`. A key issued for the login reads it with
+  `documents.read`, and the products' codes and names with `products.read`.
+
 - **The bank statement lines, read from a BI tool**
   (`20261209070000_reporting_bank_lines`, `docs/bi-tools.md`).
   `ekwo.reporting_bank_lines` gives a reporting login one row per bank

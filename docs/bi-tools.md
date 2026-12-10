@@ -28,6 +28,8 @@ reader:
 | `budgets.reporting_lines` joined to `reporting_entry_lines` as below | `budgets.variance()` |
 | `reporting_documents`, `amount_residual` of the invoices still unpaid, per side and currency | `owed_on_documents()` — the MCP tool `owed_on_documents` |
 | `reporting_bank_lines`, the lines whose `state` is `pending`, counted per company | `pending_bank_lines` of `portfolio_lines()` — the MCP tool `portfolio_lines` |
+| `reporting_document_lines`, `amount_untaxed` summed per document | `amount_untaxed` of that document in `reporting_documents` |
+| `reporting_document_lines`, the sales on an account, credit notes subtracted | that account in `trial_balance()`, for documents in the company's currency |
 
 Only posted entries are there. A draft is not a line of the books until it is
 posted, and a reversal is a posted entry like any other, as in every report.
@@ -118,6 +120,41 @@ select contact_name, document_number, due_date, currency_code, amount_residual,
 | `payment_state` | `not_paid`, `partially_paid`, `paid`, `overpaid` or `reversed` |
 | `credited_document_id` | On a credit note, the invoice it names |
 | `entry_id` | The entry it booked |
+
+### `ekwo.reporting_document_lines` — one row per line of an invoice or credit note
+
+What was sold, of which product, to which customer, at which price — and the
+same of what was bought. The lines of the documents `reporting_documents`
+holds, and of those alone; a section or a note carries no amount and is not a
+row. Amounts are in the currency of the document, as there: join on
+`document_id` to read its `exchange_rate`. A credit note's lines are positive,
+as the credit note is, so a figure of sales subtracts them.
+
+Sales by product and by customer, month by month:
+
+```sql
+select date_trunc('month', document_date) as month, product_code, contact_name, currency_code,
+       sum(case when document_type = 'sale_credit_note' then -amount_untaxed
+                else amount_untaxed end) as sold
+  from ekwo.reporting_document_lines
+ where side = 'sale'
+ group by 1, 2, 3, 4
+ order by 1, 2, 3;
+```
+
+| Column | What it holds |
+|---|---|
+| `document_line_id`, `document_id`, `company_id`, `company_name` | The line, its document in `reporting_documents`, and its company |
+| `side`, `document_type`, `document_number` | As on the document |
+| `document_date`, `accounting_date` | The date the document bears, and the date it is booked on |
+| `contact_id`, `contact_name` | The document's customer or supplier |
+| `line_sequence`, `line_name` | The order of the line in its document, and its wording |
+| `product_id`, `product_code`, `product_name` | The product, when the line names one |
+| `quantity`, `unit_code` | How many, and of what unit (UN/ECE Recommendation 20, `C62` is one) |
+| `unit_price`, `discount_percent`, `amount_untaxed` | The price of one unit, the discount off the line, and the line's amount before tax |
+| `currency_code`, `company_currency_code`, `exchange_rate` | The currency of the amounts, the company's, and the rate between them |
+| `account_id` | The account the line is booked on, in `reporting_accounts` |
+| `tax_id`, `tax_code`, `vat_category`, `vat_rate` | The tax, and the category and rate the line was issued with |
 
 ### `ekwo.reporting_bank_lines` — one row per bank statement line
 
@@ -212,7 +249,8 @@ raise it for a login whose reports are known to need more.
 every company in which a live key was issued for it, with that key's
 capabilities: `entries.read` and `settings.read` for the lines, the analytic
 shares and the dimensions, `contacts.read` for the contacts' names,
-`documents.read` for the invoices and credit notes, `bank.read` for the bank
+`documents.read` for the invoices, credit notes and their lines,
+`products.read` for the products' codes and names, `bank.read` for the bank
 lines, `budgets.read` for the budget lines.
 
 ```sh
@@ -220,7 +258,7 @@ ekwo use "<company>"
 ekwo key create "BI tool" --database-role bi_reader \
   --capability entries.read --capability settings.read \
   --capability contacts.read --capability documents.read \
-  --capability bank.read --capability budgets.read
+  --capability products.read --capability bank.read --capability budgets.read
 ```
 
 The MCP tool `create_api_key` takes the same `database_role`. Repeat it in
@@ -286,7 +324,8 @@ the pooler the user name carries the project: `bi_reader.<project ref>`.
    `reporting_fiscal_years`, `entry_line_id` from `reporting_analytic_shares`
    to `reporting_entry_lines`, `value_id` to `reporting_analytic_values`,
    `entry_id` from `reporting_documents` and from `reporting_bank_lines` to
-   `reporting_entry_lines`.
+   `reporting_entry_lines`, `document_id` from `reporting_document_lines` to
+   `reporting_documents`.
 
 ### Excel
 
