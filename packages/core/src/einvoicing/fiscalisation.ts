@@ -35,6 +35,7 @@
  * call to the authority is the host's; nothing here dials anybody.
  */
 
+import { FR_EREPORTING } from '@ekwo-ai/fr-ereporting';
 import { VERIFACTU } from '@ekwo-ai/verifactu';
 import { BooksError, type Backend, type Row } from '../books/backend.js';
 import { EINVOICE_FORMATS, type EinvoiceViolation } from './formats.js';
@@ -85,7 +86,55 @@ export interface FiscalRecordInput {
   previous: { taxId: string; series: string; number: string; issuedOn: string; hash: string } | null;
 }
 
-/** What a brick of `packages/formats/` provides for one fiscalisation format. */
+/** What a reporting brick reads: the posted documents or the payments of one period, as the books hold them. */
+export interface FiscalReportInput {
+  /** What the file carries, as the pack's `submission.cadence` names it: `transactions`, `payments`. */
+  data: string;
+  period: { start: string; end: string };
+  /** The identifier of the transmission, which the regime wants unique per period and declarant. */
+  transmissionId: string;
+  /** The first transmission of the period, or the one that replaces it whole. */
+  kind?: 'initial' | 'corrective';
+  /** ISO 8601 with its offset. */
+  generatedAt: string;
+  /** Who carries the file to the authority, where the regime names a carrier: its registration number and its name. */
+  platform: { id: string; name: string } | null;
+  documents: readonly FiscalReportDocument[];
+  payments: readonly { document: FiscalReportDocument; paidOn: string; amount: string | number }[];
+}
+
+/** One posted document: the header, the lines and the tax rows the socle's views publish, and its tax in the company's currency. */
+export interface FiscalReportDocument {
+  header: Readonly<Row>;
+  lines: readonly Readonly<Row>[];
+  taxes: readonly Readonly<Row>[];
+  accounting?: { currency: string; rate: string; taxes: Readonly<Record<string, string>> } | null;
+}
+
+/** What a reporting brick writes for a period: its files, and the documents it left out with the reason. */
+export interface FiscalReport {
+  files: {
+    content: string;
+    filename: string;
+    mediaType: string;
+    data: string;
+    role: string;
+    invoices: number;
+    totals: number;
+    violations: (EinvoiceViolation & { document?: string })[];
+  }[];
+  skipped: { document: string; reason: string }[];
+}
+
+/**
+ * What a brick of `packages/formats/` provides for one fiscalisation format.
+ *
+ * A chained regime keeps one record per invoice, so its brick writes, hashes
+ * and links one record: `hashInput`, `hash`, `write`, `verificationUrl`. A
+ * reporting regime tells the authority about a period at a time, so its brick
+ * writes the files of a period: `report`. A brick provides the methods of its
+ * regime, and the core refuses by name to ask one for the other.
+ */
 export interface FiscalisationFormat {
   /** The name a pack declares in `einvoicing.fiscalisation.format`. */
   format: string;
@@ -94,17 +143,20 @@ export interface FiscalisationFormat {
   /** What the record declares it follows. */
   specification: string;
   /** The exact text the regime hashes. */
-  hashInput(input: FiscalRecordInput): string;
+  hashInput?(input: FiscalRecordInput): string;
   /** Its digest, as the record carries it. */
-  hash(input: FiscalRecordInput): string;
-  write(input: FiscalRecordInput): { content: string; filename: string; mediaType: string; violations: EinvoiceViolation[] };
+  hash?(input: FiscalRecordInput): string;
+  write?(input: FiscalRecordInput): { content: string; filename: string; mediaType: string; violations: EinvoiceViolation[] };
   /** What the QR code of the invoice encodes, for a mode of submission. */
-  verificationUrl(input: FiscalRecordInput, mode: FiscalSubmissionMode, environment?: 'production' | 'test'): string;
+  verificationUrl?(input: FiscalRecordInput, mode: FiscalSubmissionMode, environment?: 'production' | 'test'): string;
+  /** The files of a period, under a reporting regime. */
+  report?(input: FiscalReportInput): FiscalReport;
 }
 
 /** Every fiscalisation format a brick of this release writes, by the name a pack declares it under. */
 export const FISCALISATION_FORMATS: Readonly<Record<string, FiscalisationFormat>> = {
   [VERIFACTU.format]: VERIFACTU,
+  [FR_EREPORTING.format]: FR_EREPORTING,
 };
 
 /**
@@ -315,6 +367,13 @@ export async function fiscaliseDocument(
       `fiscal_regime_without_chain: the country pack of this company declares a reporting regime, ${regime.format}: the data of its documents are reported to the authority and nothing is chained, so ${what} has no record to chain. The report is written by ${format.brick}, not by fiscaliseDocument().`,
     );
   }
+  if (format.hashInput === undefined || format.hash === undefined || format.write === undefined || format.verificationUrl === undefined) {
+    throw new BooksError(
+      `fiscal_regime_without_chain: ${format.brick} writes the report of a period for ${format.format}, not a chained record, so ${what} has no record to chain.`,
+    );
+  }
+  // Called on the brick itself, which may read its own methods through `this`.
+  const brick = format as FiscalisationFormat & Required<Pick<FiscalisationFormat, 'hashInput' | 'hash' | 'write' | 'verificationUrl'>>;
   const hashRule = regime.hash;
   const kind = options.kind ?? 'alta';
   const mode = options.mode ?? regime.submission.mode;
@@ -395,10 +454,10 @@ export async function fiscaliseDocument(
           },
   };
 
-  const written = format.write(input);
-  const hashInput = format.hashInput(input);
-  const hash = format.hash(input);
-  const verificationUrl = format.verificationUrl(input, mode, options.environment ?? 'production');
+  const written = brick.write(input);
+  const hashInput = brick.hashInput(input);
+  const hash = brick.hash(input);
+  const verificationUrl = brick.verificationUrl(input, mode, options.environment ?? 'production');
   const fields = hashRule.fields[kind] ?? hashRule.fields['*'] ?? [];
   const record = hashRule.separator === null ? null : hashedFields(hashInput, fields, hashRule.separator);
   if (record === null) {
@@ -477,6 +536,233 @@ export async function fiscaliseDocument(
         ? 'It is kept, and handed over when the authority asks.'
         : 'It is to be sent to the authority: its file is an issue of artefact fiscal_record, sent by a transport the host brings.'
     }`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Reporting: the files of a period
+// ---------------------------------------------------------------------------
+
+/** The documents a report reads: every sale and purchase, and nothing else. */
+const REPORTED_TYPES = ['sale_invoice', 'sale_credit_note', 'purchase_invoice', 'purchase_credit_note'];
+
+const REPORT_LINES = ['document_id', 'sequence', 'line_type', 'item_name', 'product_kind', 'tax_id', 'vat_category', 'vat_rate::text', 'amount_untaxed::text'];
+
+export interface FiscalReportOptions {
+  /** The first and the last day of the period, ISO 8601. */
+  from: string;
+  to: string;
+  /** What the file carries, one of the `data` of the pack's cadence: `transactions`, `payments`. */
+  data: string;
+  /** Who carries the file, where the regime names a carrier: its registration number and its name. Stated by the operator, never invented. */
+  platform?: { id: string; name: string } | null;
+  /** Unique per period and declarant. Defaults to the kind of data and the period. */
+  transmissionId?: string;
+  kind?: 'initial' | 'corrective';
+  generatedAt?: string;
+  /** Hand back the text of each file. */
+  includeFile?: boolean;
+}
+
+/**
+ * A posted document as a report reads it: the header the socle publishes,
+ * with the supplier's own number a purchase is known by, the lines with the
+ * kind of what they sold, the tax rows with whether each falls due on
+ * receipt and what the regime adds to the tax (`tax_attributes`), and its
+ * tax in the company's currency.
+ */
+async function reportedDocument(backend: Backend, documentId: string, regime: FiscalRegime): Promise<FiscalReportDocument> {
+  const source = await readEinvoiceSource(backend, documentId);
+  const [own] = await backend.select<Row>({ table: 'documents', columns: ['supplier_reference'], where: [{ column: 'id', op: 'eq', value: documentId }] });
+  const lines = await backend.select<Row>({
+    table: 'document_line_items',
+    columns: REPORT_LINES,
+    where: [{ column: 'document_id', op: 'eq', value: documentId }],
+    order: [{ column: 'sequence' }],
+  });
+  const taxIds = [...new Set(source.taxes.map((tax) => tax['tax_id']).filter((id): id is string => typeof id === 'string'))];
+  const onReceipt = new Set(
+    taxIds.length === 0
+      ? []
+      : (await backend.select<Row>({ table: 'taxes', columns: ['id', 'cash_basis'], where: [{ column: 'id', op: 'in', value: taxIds }] }))
+          .filter((tax) => tax['cash_basis'] === true)
+          .map((tax) => String(tax['id'])),
+  );
+  return {
+    header: {
+      ...source.header,
+      supplier_reference: own?.['supplier_reference'] ?? null,
+      ...(source.preceding === null ? {} : { rectified_number: source.preceding.number, rectified_date: source.preceding.issueDate }),
+    },
+    lines,
+    taxes: source.taxes.map((tax) => ({
+      ...tax,
+      cash_basis: onReceipt.has(String(tax['tax_id'])),
+      ...(regime.tax_attributes[String(tax['tax_code'])] ?? {}),
+    })),
+    accounting: source.accounting ?? null,
+  };
+}
+
+/**
+ * The payments received in a period, as far as each settled a posted sale:
+ * the posted inbound payments dated in it, the lines of their entries, the
+ * matchings of those lines, and the sale whose entry holds the other side.
+ * What a payment settled of a document is the amount of the matching.
+ */
+async function paymentsOf(backend: Backend, companyId: string, from: string, to: string): Promise<{ documentId: string; paidOn: string; amount: string }[]> {
+  const payments = await backend.select<Row>({
+    table: 'payments',
+    columns: ['id', 'entry_id', 'payment_date::text'],
+    where: [
+      { column: 'company_id', op: 'eq', value: companyId },
+      { column: 'direction', op: 'eq', value: 'inbound' },
+      { column: 'state', op: 'eq', value: 'posted' },
+      { column: 'payment_date', op: 'gte', value: from },
+      { column: 'payment_date', op: 'lte', value: to },
+    ],
+    order: [{ column: 'payment_date' }, { column: 'id' }],
+  });
+  const entries = payments.map((p) => p['entry_id']).filter((id): id is string => typeof id === 'string');
+  if (entries.length === 0) return [];
+  const paidOn = new Map(payments.map((p) => [String(p['entry_id']), String(p['payment_date'])]));
+  const paymentLines = await backend.select<Row>({ table: 'entry_lines', columns: ['id', 'entry_id'], where: [{ column: 'entry_id', op: 'in', value: entries }] });
+  const lineEntry = new Map(paymentLines.map((l) => [String(l['id']), String(l['entry_id'])]));
+  if (lineEntry.size === 0) return [];
+  const matchings = await backend.select<Row>({
+    table: 'reconciliations',
+    columns: ['debit_line_id', 'credit_line_id', 'amount::text'],
+    where: [{ column: 'credit_line_id', op: 'in', value: [...lineEntry.keys()] }],
+  });
+  if (matchings.length === 0) return [];
+  const debitLines = await backend.select<Row>({
+    table: 'entry_lines',
+    columns: ['id', 'entry_id'],
+    where: [{ column: 'id', op: 'in', value: [...new Set(matchings.map((m) => String(m['debit_line_id'])))] }],
+  });
+  const debitEntry = new Map(debitLines.map((l) => [String(l['id']), String(l['entry_id'])]));
+  const sales = await backend.select<Row>({
+    table: 'documents',
+    columns: ['id', 'entry_id'],
+    where: [
+      { column: 'company_id', op: 'eq', value: companyId },
+      { column: 'state', op: 'eq', value: 'posted' },
+      { column: 'doc_type', op: 'in', value: ['sale_invoice', 'sale_credit_note'] },
+      { column: 'entry_id', op: 'in', value: [...new Set(debitEntry.values())] },
+    ],
+  });
+  const documentOf = new Map(sales.map((d) => [String(d['entry_id']), String(d['id'])]));
+  const settled: { documentId: string; paidOn: string; amount: string }[] = [];
+  for (const matching of matchings) {
+    const documentId = documentOf.get(debitEntry.get(String(matching['debit_line_id'])) ?? '');
+    const entry = lineEntry.get(String(matching['credit_line_id']));
+    if (documentId === undefined || entry === undefined) continue;
+    settled.push({ documentId, paidOn: paidOn.get(entry) as string, amount: String(matching['amount']) });
+  }
+  return settled;
+}
+
+/**
+ * Writes the report of a period under the company's reporting regime, with
+ * the brick its pack names: the posted sales and purchases dated in the
+ * period for `transactions`, the payments received in it for `payments`.
+ * Records nothing and sends nothing: the files come back with the rules they
+ * break and the documents left out, and a transport the host brings carries
+ * them to the authority's channel.
+ */
+export async function fiscalReport(
+  backend: Backend,
+  companyId: string,
+  options: FiscalReportOptions,
+  formats: Readonly<Record<string, FiscalisationFormat>> = FISCALISATION_FORMATS,
+): Promise<Row> {
+  const regime = await fiscalRegime(backend, companyId);
+  if (regime === null) {
+    throw new BooksError('no_fiscalisation_regime: the country pack of this company declares no fiscalisation regime, so it has nothing to report.', {
+      hint: 'A pack declares one in einvoicing.fiscalisation; describe_pack (ekwo pack describe) shows it.',
+    });
+  }
+  if (regime.kind !== 'reporting') {
+    throw new BooksError(
+      `fiscal_regime_not_reporting: the country pack of this company declares a ${regime.kind} regime, ${regime.format}, which keeps or clears every invoice on its own; there is no report of a period to write.`,
+    );
+  }
+  const format = fiscalisationFormat(regime.format, formats);
+  if (format.report === undefined) {
+    throw new BooksError(`format_without_report: ${format.brick} writes ${format.format} records one invoice at a time, and no report of a period.`);
+  }
+  const kinds = [...new Set(regime.submission.cadence.map((entry) => String(entry['data'])))];
+  if (kinds.length > 0 && !kinds.includes(options.data)) {
+    throw new BooksError(`fiscal_report_data_unknown: the regime of this company reports ${kinds.join(' and ')}, not ${options.data}.`);
+  }
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  if (!day.test(options.from) || !day.test(options.to) || options.to < options.from) {
+    throw new BooksError(`bad_period: a report covers the days from one date to a later one, ISO 8601; given ${options.from} to ${options.to}.`);
+  }
+
+  let documents: FiscalReportDocument[] = [];
+  let payments: FiscalReportInput['payments'] = [];
+  if (options.data === 'payments') {
+    const settled = await paymentsOf(backend, companyId, options.from, options.to);
+    const read = new Map<string, FiscalReportDocument>();
+    for (const { documentId } of settled) {
+      if (!read.has(documentId)) read.set(documentId, await reportedDocument(backend, documentId, regime));
+    }
+    payments = settled.map((s) => ({ document: read.get(s.documentId) as FiscalReportDocument, paidOn: s.paidOn, amount: s.amount }));
+  } else {
+    const posted = await backend.select<Row>({
+      table: 'documents',
+      columns: ['id'],
+      where: [
+        { column: 'company_id', op: 'eq', value: companyId },
+        { column: 'state', op: 'eq', value: 'posted' },
+        { column: 'doc_type', op: 'in', value: REPORTED_TYPES },
+        { column: 'document_date', op: 'gte', value: options.from },
+        { column: 'document_date', op: 'lte', value: options.to },
+      ],
+      order: [{ column: 'document_date' }, { column: 'number' }],
+    });
+    documents = [];
+    for (const row of posted) documents.push(await reportedDocument(backend, String(row['id']), regime));
+  }
+
+  const compact = (date: string): string => date.replaceAll('-', '');
+  const { files, skipped } = format.report({
+    data: options.data,
+    period: { start: options.from, end: options.to },
+    transmissionId: options.transmissionId ?? `${options.data === 'payments' ? 'PA' : 'TR'}-${compact(options.from)}-${compact(options.to)}`,
+    ...(options.kind === undefined ? {} : { kind: options.kind }),
+    generatedAt: options.generatedAt ?? generatedNow(),
+    platform: options.platform ?? null,
+    documents,
+    payments,
+  });
+  const broken = files.filter((file) => file.violations.length > 0).length;
+  return {
+    company_id: companyId,
+    format: format.format,
+    brick: format.brick,
+    specification: format.specification,
+    data: options.data,
+    period: { from: options.from, to: options.to },
+    channel: regime.submission.channel,
+    files: files.map((file) => ({
+      filename: file.filename,
+      media_type: file.mediaType,
+      role: file.role,
+      invoices: file.invoices,
+      totals: file.totals,
+      violations: file.violations,
+      sendable: file.violations.length === 0,
+      ...(options.includeFile === true ? { content: file.content } : {}),
+    })),
+    skipped,
+    note:
+      files.length === 0
+        ? 'Nothing in the period is reported: no file is written, and the regime asks for no empty one.'
+        : broken > 0
+          ? `${broken} of the ${files.length} file(s) break the rules listed. They are completed in the books, then written again; nothing was recorded or sent.`
+          : `${files.length} file(s) break no rule this release re-reads. Nothing was recorded or sent: a transport the host brings carries them${regime.submission.channel === null ? '' : ` through the ${regime.submission.channel}`}.`,
   };
 }
 

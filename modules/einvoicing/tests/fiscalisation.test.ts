@@ -35,8 +35,11 @@ import { sale, seller, standardTaxOf, type Seller } from './helpers.js';
 const FAKE = 'fake-chain';
 const FIELDS = ['number', 'date', 'total', 'previous'];
 
+/** A brick of a chained regime: every method of a chained record, and no report. */
+type ChainedFormat = Required<Omit<FiscalisationFormat, 'report'>>;
+
 /** A format of invented rules: `name=value` pairs joined by `;`, hashed by SHA-256 in lower-case hexadecimal. */
-const fake: FiscalisationFormat = {
+const fake: ChainedFormat = {
   format: FAKE,
   brick: '@ekwo-ai/fake-chain',
   specification: 'An invented record 1.0',
@@ -216,7 +219,7 @@ describe('fiscaliseDocument, with a format of invented rules', () => {
 
   it('refuses a pack and a brick that disagree about what is hashed', async () => {
     const documentId = await sale(db, chained);
-    const disagreeing: FiscalisationFormat = { ...fake, hashInput: (input) => fake.hashInput(input).replace('date=', 'day=') };
+    const disagreeing: ChainedFormat = { ...fake, hashInput: (input) => fake.hashInput(input).replace('date=', 'day=') };
     disagreeing.hash = (input) => createHash('sha256').update(disagreeing.hashInput(input), 'utf8').digest('hex');
     expect(
       await fiscaliseDocument(chained.backend, documentId, { system: SYSTEM }, { [FAKE]: disagreeing }).catch((e: Error) => e.message),
