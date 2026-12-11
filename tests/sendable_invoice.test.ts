@@ -96,6 +96,9 @@ const SNAPSHOT = [
   // documents.exchange_rate, which 20261123203000 retypes, and over
   // reporting_companies(), defined above.
   '20261210070000_reporting_document_lines.sql',
+  // Replaces reporting_entry_lines, created above, with two columns more, read
+  // from entry_lines.matched_amount and balance, which 20261123203000 retypes.
+  '20261211070000_reporting_open_amounts.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

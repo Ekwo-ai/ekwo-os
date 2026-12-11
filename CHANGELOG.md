@@ -11,6 +11,16 @@ somewhere has already run it.
 
 ### Added
 
+- **The aged balance, read from a BI tool**
+  (`20261211070000_reporting_open_amounts`, `docs/bi-tools.md`).
+  `ekwo.reporting_entry_lines` says two things more of each line: `due_date`,
+  the day it falls due, and `amount_open`, the part of its balance no matching
+  has settled. Summed by how late they are, the lines of the customers or of
+  the suppliers give `aged_balance()` on any day, the figure of `ekwo aged`,
+  with the payments nobody matched yet and the opening balances that no
+  invoice carries. The other columns of the view are unchanged, and a key
+  already issued reads the new ones.
+
 - **The lines of the invoices and credit notes, read from a BI tool**
   (`20261210070000_reporting_document_lines`, `docs/bi-tools.md`).
   `ekwo.reporting_document_lines` gives a reporting login one row per line of

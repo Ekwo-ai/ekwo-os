@@ -7,7 +7,8 @@
  * `journal_book()` per journal, `analytic_report()` per value, unassigned part
  * and total, `owed_on_documents()` per side and currency, `portfolio_lines()`
  * for the bank lines still to reconcile, each document's untaxed amount and
- * `trial_balance()` on the sales account for its lines — with a draft entry
+ * `trial_balance()` on the sales account for its lines, `aged_balance()` on
+ * any day for what is open on a line — with a draft entry
  * or document left out exactly as they leave it out; a
  * line split nowhere on an axis is a row of that axis; and the role reads the
  * views and nothing else: no table, no write, no function of the books, and
@@ -226,6 +227,18 @@ beforeAll(async () => {
           join accounts a on a.id = l.account_id where p.id = $2 and a.reconcilable))`,
     [sale, payment],
   );
+  // Money the customer sent and nobody matched: the ledger counts it in what
+  // they owe, and no invoice does.
+  const advance = (
+    await one<{ id: string }>(
+      db,
+      `insert into payments (company_id, direction, payment_date, amount, contact_id, journal_id)
+       select company_id, direction, date '2026-06-01', 120, contact_id, journal_id from payments where id = $1
+       returning id`,
+      [payment],
+    )
+  ).id;
+  await db.query(`select post_payment($1)`, [advance]);
   // A bank account with one statement: a customer's transfer still to
   // reconcile, bank charges settled on their own, a line set aside.
   const bankAccount = async (company: string): Promise<string> =>
@@ -572,6 +585,71 @@ describe('one question, one answer', () => {
       ['purchase', 'Unsplit purchase', null, null, 1, '400.00', '400.00', 'A supplier', null],
     ]);
     expect(lines.filter((l) => l.side === 'sale').every((l) => l.document_id === saleId)).toBe(true);
+  });
+
+  it('gives aged_balance() on any day, receivable and payable: what is open on each line, by how late it is', async () => {
+    const buckets = ['not_due', 'days_1_30', 'days_31_60', 'days_61_90', 'days_over_90', 'total'] as const;
+    const figures = (r: Record<string, string | null>): (string | null)[] => [r.contact_name ?? null, r.account_code ?? null, ...buckets.map((b) => cents(r[b]))];
+    let compared = 0;
+    // Before the advance, between it and today's lateness, and long after.
+    for (const at of ['2026-03-31', '2026-04-30', '2026-06-15', '2026-12-31']) {
+      for (const [group, type, sign] of [
+        ['receivable', 'asset_receivable', 1],
+        ['payable', 'liability_payable', -1],
+      ] as const) {
+        const aged = await rows<Record<string, string | null>>(
+          db,
+          `select contact_name, account_code, ${buckets.map((b) => `${b}::text`).join(', ')}
+             from aged_balance($1, $2, $3) order by contact_name, account_code`,
+          [companyId, at, group],
+        );
+        const viewed = await asSession(LOGIN, () =>
+          rows<Record<string, string | null>>(
+            db,
+            `select contact_name, account_code,
+                    sum(open) filter (where late <= 0)::text as not_due,
+                    sum(open) filter (where late between 1 and 30)::text as days_1_30,
+                    sum(open) filter (where late between 31 and 60)::text as days_31_60,
+                    sum(open) filter (where late between 61 and 90)::text as days_61_90,
+                    sum(open) filter (where late > 90)::text as days_over_90,
+                    sum(open)::text as total
+               from (select contact_name, account_code, amount_open * $4::int as open, $2::date - due_date as late
+                       from ekwo.reporting_entry_lines
+                      where company_id = $1 and entry_date <= $2 and account_type = $3 and amount_open <> 0) o
+              group by contact_name, account_code order by contact_name, account_code`,
+            [companyId, at, type, sign],
+          ),
+        );
+        expect(viewed.map(figures), `${group} on ${at}`).toEqual(aged.map(figures));
+        compared += aged.length;
+      }
+    }
+    expect(compared).toBeGreaterThan(0);
+  });
+
+  it('leaves open what no matching settled, signed like the balance, and says nothing of an account never matched', async () => {
+    const open = await asSession(LOGIN, () =>
+      rows<{ balance: string; amount_open: string }>(
+        db,
+        `select balance::text, amount_open::text from ekwo.reporting_entry_lines
+          where company_id = $1 and account_type = 'asset_receivable' order by entry_date, balance`,
+        [companyId],
+      ),
+    );
+    // The invoice, 500 of it paid; that payment, matched whole; the advance.
+    expect(open.map((r) => [cents(r.balance), cents(r.amount_open)])).toEqual([
+      ['1300.00', '800.00'],
+      ['-500.00', '0.00'],
+      ['-120.00', '-120.00'],
+    ]);
+    const never = await asSession(LOGIN, () =>
+      rows<{ amount_open: string | null; due_date: string | null }>(
+        db,
+        `select distinct amount_open::text, due_date::text from ekwo.reporting_entry_lines where company_id = $1 and account_code = $2`,
+        [companyId, sales],
+      ),
+    );
+    expect(never).toEqual([{ amount_open: null, due_date: null }]);
   });
 
   it('gives the bank lines still to reconcile that portfolio_lines() counts', async () => {

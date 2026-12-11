@@ -24,6 +24,7 @@ reader:
 |---|---|
 | `reporting_entry_lines`, debit and credit per account over a period | `trial_balance()` — `ekwo balance` |
 | `reporting_entry_lines`, the lines of a period | `journal_book()` — `ekwo journal` |
+| `reporting_entry_lines`, `amount_open` of the receivable or payable lines up to a day, by how late `due_date` is | `aged_balance()` — `ekwo aged` |
 | `reporting_analytic_shares`, per value of one axis | `analytic_report()` — `ekwo analytic report` |
 | `budgets.reporting_lines` joined to `reporting_entry_lines` as below | `budgets.variance()` |
 | `reporting_documents`, `amount_residual` of the invoices still unpaid, per side and currency | `owed_on_documents()` — the MCP tool `owed_on_documents` |
@@ -57,6 +58,29 @@ on; codes and names are what a person reads.
 | `debit`, `credit` | The amounts of the line |
 | `balance` | Debit minus credit: the signed amount, positive for a debit |
 | `matching_number` | The matching the line is part of, if any |
+| `due_date` | The day the line falls due, or the day of its entry when it names none; empty on an account whose lines are never matched |
+| `amount_open` | The part of `balance` no matching has settled, signed like it; empty on an account whose lines are never matched |
+
+The aged balance of the customers today — with the payments nobody matched yet
+and the opening balances, which no invoice carries:
+
+```sql
+select contact_name,
+       sum(amount_open) filter (where current_date - due_date <= 0) as not_due,
+       sum(amount_open) filter (where current_date - due_date between 1 and 30) as days_1_30,
+       sum(amount_open) filter (where current_date - due_date between 31 and 60) as days_31_60,
+       sum(amount_open) filter (where current_date - due_date between 61 and 90) as days_61_90,
+       sum(amount_open) filter (where current_date - due_date > 90) as days_over_90,
+       sum(amount_open) as total
+  from ekwo.reporting_entry_lines
+ where account_type = 'asset_receivable' and entry_date <= current_date and amount_open <> 0
+ group by 1
+ order by 1;
+```
+
+For the suppliers, `account_type = 'liability_payable'` and the sign turned
+around. For another day, put it in place of `current_date`: as in `ekwo aged`,
+what was matched since is counted as matched.
 
 ### `ekwo.reporting_analytic_shares` — one row per share of a line on an axis
 
