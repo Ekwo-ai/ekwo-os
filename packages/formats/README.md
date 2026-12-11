@@ -61,6 +61,15 @@ same rows; keeping the chain and sending the record belong to the host:
 |---|---|
 | [`verifactu`](verifactu/) | The Spanish VERI\*FACTU *registro de facturación*, with its chained SHA-256 fingerprint and the URL of its QR code |
 
+**Reports of a period, written.** An administration that wants the data of a
+period reported — the operations that are not domestic electronic invoices,
+and the payments received — gets the files of the period from the same rows;
+choosing the period and sending the files belong to the host:
+
+| Package | Format |
+|---|---|
+| [`fr-ereporting`](fr-ereporting/) | The French e-reporting, flow 10 of the DGFiP external specifications v3.2: transaction data and payment data, every business rule of Annexe 7 by its code |
+
 **Bank statements, read.** They return statements and lines under the same
 field names, which is what `import_bank_statement()` takes:
 

@@ -434,9 +434,9 @@ without any operation sends nothing, and the count is per PA.
 | Franchise en base (art. 293 B) and flat-rate refund (art. 298 quater, 298 quinquies) | Every calendar two-month period, between the 25th and the end of the following month | Same |
 
 **What the pack declares.** `einvoicing.fiscalisation` is a reporting
-regime: format `fr-ereporting` (the transaction and payment flows of the
-external specifications; no brick writes it yet, and the core refuses a report
-by name, `format_without_brick`), `submission.mode` `batch` through the
+regime: format `fr-ereporting` (flow 10 of the external specifications,
+written by [`@ekwo-ai/fr-ereporting`](../../packages/formats/fr-ereporting/):
+`ekwo einvoice report`, `einvoicing_report`), `submission.mode` `batch` through the
 `accredited_platform`, with the eight cadences of the table above — `who` is
 `real_normal_monthly`, `real_normal_quarterly`, `real_simplified` or
 `franchise_or_flat_rate_refund`, `data` is `transactions` or `payments`, each

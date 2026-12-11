@@ -11,6 +11,23 @@ somewhere has already run it.
 
 ### Added
 
+- **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
+  `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
+  writes flow 10 of the DGFiP external specifications v3.2 (30 April 2026):
+  the transaction data of a period — invoices with taxable persons of other
+  countries, sales and purchases, and the daily totals of sales to persons
+  who are not taxable by category and rate — and its payment data — the
+  payments received on taxes due on receipt — one file per declarant role,
+  each checked against the published XSD and every business rule of Annexe 7
+  v1.9 it can re-read, by code. A sale between two taxable persons of the
+  same country is an electronic invoice and is left out, with the reason.
+  `FiscalisationFormat` gains one optional method, `report`, the files of a
+  period, beside the four of a chained record, so that a reporting regime has
+  a brick at last; `fiscalReport()` reads the period through the socle's
+  views and the payments' matchings, and records and sends nothing. No table,
+  no migration: the cadence stays in the pack, the carrier is the user's to
+  name, and the sending is a transport's.
+
 - **The aged balance, read from a BI tool**
   (`20261211070000_reporting_open_amounts`, `docs/bi-tools.md`).
   `ekwo.reporting_entry_lines` says two things more of each line: `due_date`,

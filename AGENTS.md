@@ -211,6 +211,7 @@ reach and whether you may write; without that box ticked, you read.
 | A link the customer opens without an account | — | `share_document` |
 | The PDF of an invoice or a credit note, with the company's logo | `ekwo doc pdf <doc> [--factur-x] [--out file]` | `render_invoice_pdf` |
 | The electronic invoice of a recorded sale (module `einvoicing`) | `ekwo einvoice validate <doc>`, then `ekwo einvoice issue <doc>` | `einvoicing_validate`, then `einvoicing_issue` |
+| The report of a period to the tax administration, where the country reports its operations and payments (module `einvoicing`) — written, never sent | `ekwo einvoice report --data transactions\|payments --from <date> --to <date>` | `einvoicing_report` |
 | The record of a relationship: cards, segments, deals (module `crm`) | `ekwo crm search`, `ekwo crm card <contact>`, `ekwo crm vcard <contact>`, `ekwo crm board`, then `ekwo crm log …` / `ekwo crm deal move <deal> <stage>` | `crm_search`, `crm_card`, `crm_contact_vcard`, `crm_board`, then `crm_log_activity` / `crm_move_deal` |
 | An e-mail logged by address: its contact and the organisation of its domain found or created, never for a generic domain (module `crm`) | `ekwo crm log --email <address> [--name <name>] --kind email_in --source <mailbox> --source-ref <message-id>` | `crm_log_activity` with `email` |
 | A quote carried by a deal, whose answer then wins or loses it (module `crm`) | `ekwo crm deal attach <deal> <doc>`, `ekwo crm deal detach <doc>` | `crm_attach_document`, `crm_detach_document` |

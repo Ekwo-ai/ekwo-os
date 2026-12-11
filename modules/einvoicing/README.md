@@ -28,8 +28,9 @@ invoices.
 | capabilities | `einvoicing.read`, `einvoicing.send` — their area is the module code |
 | pack section | none of its own: it reads the `einvoicing` section every pack already carries |
 | posts to the ledger | no, and a test holds it to that |
-| MCP tools | `einvoicing_validate`, `einvoicing_issue`, `einvoicing_status`, `einvoicing_list`, `einvoicing_fiscalise`, `einvoicing_fiscalisation_status`, `einvoicing_clearance` |
-| command line | `ekwo einvoice validate`, `issue`, `status`, `list`, `fiscalise`, `fiscalisation`, `clearance` |
+| MCP tools | `einvoicing_validate`, `einvoicing_issue`, `einvoicing_status`, `einvoicing_list`, `einvoicing_fiscalise`, `einvoicing_fiscalisation_status`, `einvoicing_report`, `einvoicing_clearance` |
+| command line | `ekwo einvoice validate`, `issue`, `status`, `list`, `fiscalise`, `fiscalisation`, `report`, `clearance` |
+| reporting bricks | `@ekwo-ai/fr-ereporting` (`fr-ereporting`) — the report of a period, TypeScript only: no table, no migration |
 | version | 1.2.0 — clearance, the invoice the authority validates before it is issued (`20261019120000_einvoicing_clearance.sql`); 1.1.0 was fiscalisation, the chained record (`20261018015212_einvoicing_fiscalisation.sql`, which reads the socle column of `20261018014537`) |
 
 ## What it holds
@@ -115,6 +116,49 @@ holds the same JSON for the MCP server, whose tools are
 records is a transport, as for the electronic invoice: the record's issue is
 sent with the same functions (`record_transmission`), and none ships for a
 tax authority — the host brings it.
+
+## Reporting: the data of a period, told to the authority
+
+The second regime a pack declares in its `einvoicing.fiscalisation` block,
+compiled with `kind` = `reporting`: no hash, no record per invoice, but the
+data of the operations that are not domestic electronic invoices, and of the
+payments received, reported **a period at a time** through the channel the
+pack names, on the `cadence` it declares per kind of data and per category
+of taxpayer.
+
+A chained brick writes one record (`hashInput`, `hash`, `write`,
+`verificationUrl` of `FiscalisationFormat`); a reporting brick provides one
+other method, `report`, the files of a period. `fiscalReport()`
+(`packages/core/src/einvoicing/fiscalisation.ts`) reads what the period
+holds through the socle and runs it:
+
+| `data` | What is read |
+|---|---|
+| `transactions` | The posted sales and purchases dated in the period: `document_header`, `document_line_items` (with the kind of product of each line), `document_tax_summary` (with whether each tax falls due on receipt, `taxes.cash_basis`, and what the regime's `tax_attributes` add), the supplier's own number of a purchase, the invoice a credit note credits, and the tax in the company's currency of a document in another. |
+| `payments` | The posted inbound `payments` dated in the period, their matchings (`reconciliations`) and the posted sale each settled — the amount of the matching, on the day of the payment. |
+
+Which document is reported, which is an electronic invoice and is left out,
+and every rule a file breaks, are the brick's: the answer lists the files
+with their violations — a file is `sendable` when it breaks none — and the
+documents `skipped` with the reason. **Nothing is recorded and nothing is
+sent**: no table holds a report, and the file leaves with a transport the host
+brings, as an electronic invoice does. Refused by name: a regime that does not
+report (`fiscal_regime_not_reporting`), a format no brick writes
+(`format_without_brick`) or whose brick writes no report
+(`format_without_report`), data the pack's cadence does not name
+(`fiscal_report_data_unknown`), a period that runs backwards (`bad_period`).
+`fiscaliseDocument()` refuses, the other way round, to chain a record under a
+reporting regime (`fiscal_regime_without_chain`).
+
+```sh
+ekwo einvoice report --data transactions --from 2026-09-01 --to 2026-09-10 \
+  --platform <number> --platform-name <name> --out reports/
+ekwo einvoice report --data payments --from 2026-09-01 --to 2026-09-30 --corrective
+```
+
+The carrier — an accredited platform, where the pack's `channel` names one —
+is stated by the user, by its registration number and its name, and never
+invented. The MCP tool is `einvoicing_report`.
 
 ## Clearance: the invoice the authority validates before it is issued
 
