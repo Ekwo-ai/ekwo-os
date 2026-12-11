@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report>
+  <ReportDocument>
+    <Id>TR-20260901-20260910-BY</Id>
+    <IssueDateTime>
+      <DateTimeString>20260911083000</DateTimeString>
+    </IssueDateTime>
+    <TypeCode>IN</TypeCode>
+    <Sender>
+      <Id schemeId="0238">PA01</Id>
+      <Name>Plateforme Exemple</Name>
+      <RoleCode>WK</RoleCode>
+    </Sender>
+    <Issuer>
+      <Id schemeId="0002">900000001</Id>
+      <Name>Atelier Exemple SAS</Name>
+      <RoleCode>BY</RoleCode>
+    </Issuer>
+  </ReportDocument>
+  <TransactionsReport>
+    <ReportPeriod>
+      <StartDate>20260901</StartDate>
+      <EndDate>20260910</EndDate>
+    </ReportPeriod>
+    <Invoice>
+      <ID>FV-2026-77</ID>
+      <IssueDate>20260907</IssueDate>
+      <TypeCode>380</TypeCode>
+      <CurrencyCode>EUR</CurrencyCode>
+      <BusinessProcess>
+        <ID>S1</ID>
+        <TypeID>urn.cpro.gouv.fr:1p0:ereporting</TypeID>
+      </BusinessProcess>
+      <Seller>
+        <CompanyId schemeId="0223">ES00000001X</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">ES00000001X</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>ES</CountryId>
+        </PostalAddress>
+      </Seller>
+      <Buyer>
+        <CompanyId schemeId="0002">900000001</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">FR00900000001</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>FR</CountryId>
+        </PostalAddress>
+      </Buyer>
+      <MonetaryTotal>
+        <TaxExclusiveAmount>300.00</TaxExclusiveAmount>
+        <TaxAmount CurrencyCode="EUR">0.00</TaxAmount>
+      </MonetaryTotal>
+      <TaxSubTotal>
+        <TaxableAmount>300.00</TaxableAmount>
+        <TaxAmount>0.00</TaxAmount>
+        <TaxCategory>
+          <Code>AE</Code>
+          <Percent>20</Percent>
+        </TaxCategory>
+      </TaxSubTotal>
+    </Invoice>
+  </TransactionsReport>
+</Report>

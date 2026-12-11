@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report>
+  <ReportDocument>
+    <Id>PA-20260901-20260930-SE</Id>
+    <IssueDateTime>
+      <DateTimeString>20261005100000</DateTimeString>
+    </IssueDateTime>
+    <TypeCode>IN</TypeCode>
+    <Sender>
+      <Id schemeId="0238">PA01</Id>
+      <Name>Plateforme Exemple</Name>
+      <RoleCode>WK</RoleCode>
+    </Sender>
+    <Issuer>
+      <Id schemeId="0002">900000001</Id>
+      <Name>Atelier Exemple SAS</Name>
+      <RoleCode>SE</RoleCode>
+    </Issuer>
+  </ReportDocument>
+  <PaymentsReport>
+    <ReportPeriod>
+      <StartDate>20260901</StartDate>
+      <EndDate>20260930</EndDate>
+    </ReportPeriod>
+    <Invoice>
+      <InvoiceID>F2026-0110</InvoiceID>
+      <IssueDate>20260903</IssueDate>
+      <Payment>
+        <Date>20260920</Date>
+        <SubTotals>
+          <TaxPercent>20</TaxPercent>
+          <CurrencyCode>EUR</CurrencyCode>
+          <Amount>600.00</Amount>
+        </SubTotals>
+      </Payment>
+    </Invoice>
+    <Transactions>
+      <Payment>
+        <Date>20260912</Date>
+        <SubTotals>
+          <TaxPercent>20</TaxPercent>
+          <CurrencyCode>EUR</CurrencyCode>
+          <Amount>150.00</Amount>
+        </SubTotals>
+      </Payment>
+    </Transactions>
+  </PaymentsReport>
+</Report>

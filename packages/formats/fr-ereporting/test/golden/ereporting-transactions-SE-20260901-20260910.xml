@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report>
+  <ReportDocument>
+    <Id>TR-20260901-20260910-SE</Id>
+    <IssueDateTime>
+      <DateTimeString>20260911083000</DateTimeString>
+    </IssueDateTime>
+    <TypeCode>IN</TypeCode>
+    <Sender>
+      <Id schemeId="0238">PA01</Id>
+      <Name>Plateforme Exemple</Name>
+      <RoleCode>WK</RoleCode>
+    </Sender>
+    <Issuer>
+      <Id schemeId="0002">900000001</Id>
+      <Name>Atelier Exemple SAS</Name>
+      <RoleCode>SE</RoleCode>
+    </Issuer>
+  </ReportDocument>
+  <TransactionsReport>
+    <ReportPeriod>
+      <StartDate>20260901</StartDate>
+      <EndDate>20260910</EndDate>
+    </ReportPeriod>
+    <Invoice>
+      <ID>F2026-0103</ID>
+      <IssueDate>20260905</IssueDate>
+      <TypeCode>380</TypeCode>
+      <CurrencyCode>EUR</CurrencyCode>
+      <DueDate>20261005</DueDate>
+      <BusinessProcess>
+        <ID>B1</ID>
+        <TypeID>urn.cpro.gouv.fr:1p0:ereporting</TypeID>
+      </BusinessProcess>
+      <Seller>
+        <CompanyId schemeId="0002">900000001</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">FR00900000001</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>FR</CountryId>
+        </PostalAddress>
+      </Seller>
+      <Buyer>
+        <CompanyId schemeId="0223">DE000000001</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">DE000000001</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>DE</CountryId>
+        </PostalAddress>
+      </Buyer>
+      <MonetaryTotal>
+        <TaxExclusiveAmount>100.00</TaxExclusiveAmount>
+        <TaxAmount CurrencyCode="EUR">0.00</TaxAmount>
+      </MonetaryTotal>
+      <TaxSubTotal>
+        <TaxableAmount>100.00</TaxableAmount>
+        <TaxAmount>0.00</TaxAmount>
+        <TaxCategory>
+          <Code>K</Code>
+          <Percent>0</Percent>
+        </TaxCategory>
+      </TaxSubTotal>
+    </Invoice>
+    <Invoice>
+      <ID>AV2026-0004</ID>
+      <IssueDate>20260908</IssueDate>
+      <TypeCode>381</TypeCode>
+      <CurrencyCode>EUR</CurrencyCode>
+      <BusinessProcess>
+        <ID>B1</ID>
+        <TypeID>urn.cpro.gouv.fr:1p0:ereporting</TypeID>
+      </BusinessProcess>
+      <ReferencedDocument>
+        <ID>F2026-0103</ID>
+        <IssueDate>20260905</IssueDate>
+      </ReferencedDocument>
+      <Seller>
+        <CompanyId schemeId="0002">900000001</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">FR00900000001</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>FR</CountryId>
+        </PostalAddress>
+      </Seller>
+      <Buyer>
+        <CompanyId schemeId="0223">DE000000001</CompanyId>
+        <TaxRegistrationId qualifyingId="VAT">DE000000001</TaxRegistrationId>
+        <PostalAddress>
+          <CountryId>DE</CountryId>
+        </PostalAddress>
+      </Buyer>
+      <MonetaryTotal>
+        <TaxExclusiveAmount>25.00</TaxExclusiveAmount>
+        <TaxAmount CurrencyCode="EUR">0.00</TaxAmount>
+      </MonetaryTotal>
+      <TaxSubTotal>
+        <TaxableAmount>25.00</TaxableAmount>
+        <TaxAmount>0.00</TaxAmount>
+        <TaxCategory>
+          <Code>K</Code>
+          <Percent>0</Percent>
+        </TaxCategory>
+      </TaxSubTotal>
+    </Invoice>
+    <Transactions>
+      <Date>20260902</Date>
+      <TransactionsCurrency>EUR</TransactionsCurrency>
+      <CategoryCode>TLB1</CategoryCode>
+      <TaxExclusiveAmount>120.00</TaxExclusiveAmount>
+      <TaxTotal>24.00</TaxTotal>
+      <TransactionsCount>2</TransactionsCount>
+      <TaxSubtotal>
+        <TaxPercent>20</TaxPercent>
+        <TaxableAmount>120.00</TaxableAmount>
+        <TaxTotal>24.00</TaxTotal>
+      </TaxSubtotal>
+    </Transactions>
+    <Transactions>
+      <Date>20260902</Date>
+      <TransactionsCurrency>EUR</TransactionsCurrency>
+      <CategoryCode>TPS1</CategoryCode>
+      <TaxExclusiveAmount>20.00</TaxExclusiveAmount>
+      <TaxTotal>4.00</TaxTotal>
+      <TransactionsCount>1</TransactionsCount>
+      <TaxSubtotal>
+        <TaxPercent>20</TaxPercent>
+        <TaxableAmount>20.00</TaxableAmount>
+        <TaxTotal>4.00</TaxTotal>
+      </TaxSubtotal>
+    </Transactions>
+    <Transactions>
+      <Date>20260904</Date>
+      <TransactionsCurrency>EUR</TransactionsCurrency>
+      <CategoryCode>TLB1</CategoryCode>
+      <TaxExclusiveAmount>-10.00</TaxExclusiveAmount>
+      <TaxTotal>-2.00</TaxTotal>
+      <TransactionsCount>1</TransactionsCount>
+      <TaxSubtotal>
+        <TaxPercent>20</TaxPercent>
+        <TaxableAmount>-10.00</TaxableAmount>
+        <TaxTotal>-2.00</TaxTotal>
+      </TaxSubtotal>
+    </Transactions>
+  </TransactionsReport>
+</Report>

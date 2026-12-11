@@ -305,12 +305,11 @@ class Rules {
 
   /** G1.14: 19 digits at most, 2 after the point. */
   amount(value: Decimal, term: string, document?: string, decimals = AMOUNT_DECIMALS): string {
-    const scale = significantScale(value);
-    const digits = formatDecimal(value).replace(/[-.]/g, '').length;
-    if (scale > decimals || digits > AMOUNT_DIGITS) {
-      this.add(decimals === AMOUNT_DECIMALS ? 'G1.14' : 'G7.07', `${term} ${formatDecimal(value)} has more than ${AMOUNT_DIGITS} digits or ${decimals} decimals.`, document);
+    const written = formatDecimal(value, AMOUNT_DECIMALS);
+    if (significantScale(value) > decimals || written.replace(/[-.]/g, '').length > AMOUNT_DIGITS) {
+      this.add(decimals === AMOUNT_DECIMALS ? 'G1.14' : 'G7.07', `${term} ${written} has more than ${AMOUNT_DIGITS} digits or ${decimals} decimals.`, document);
     }
-    return formatDecimal(value, AMOUNT_DECIMALS);
+    return written;
   }
 
   /** G1.24: a rate of the list. */
