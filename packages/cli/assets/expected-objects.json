@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.34.0",
-  "migration": "20261211070000",
+  "migration": "20261211080000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -5526,6 +5526,10 @@
       {
         "name": "document_amount_paid",
         "arguments": "p_document_id uuid"
+      },
+      {
+        "name": "document_counts_by_month",
+        "arguments": "p_company_id uuid, p_from date, p_to date"
       },
       {
         "name": "document_line_analytics_guard",
@@ -11080,6 +11084,17 @@
         {
           "name": "document_amount_paid",
           "arguments": "p_document_id uuid",
+          "anon": [],
+          "authenticated": [
+            "execute"
+          ],
+          "service_role": [
+            "execute"
+          ]
+        },
+        {
+          "name": "document_counts_by_month",
+          "arguments": "p_company_id uuid, p_from date, p_to date",
           "anon": [],
           "authenticated": [
             "execute"
