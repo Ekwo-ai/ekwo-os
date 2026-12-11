@@ -84,8 +84,9 @@ describe('the contracts toolset', () => {
   it('is offered where ekwo.modules carries contracts, under its prefix, and not otherwise', async () => {
     expect(await installedModules(backend)).toContain('contracts');
     const names = (await client.listTools()).tools.map((tool) => tool.name);
-    expect(names.filter((name) => name.startsWith('contracts_')).length).toBe(9);
+    expect(names.filter((name) => name.startsWith('contracts_')).length).toBe(10);
     expect(names).toContain('contracts_counts');
+    expect(names).toContain('contracts_recurring_revenue');
     const without = await connect(['budgets']);
     const offered = (await without.listTools()).tools.map((tool) => tool.name);
     expect(offered.filter((name) => name.startsWith('contracts_'))).toEqual([]);
@@ -209,6 +210,50 @@ describe('the contracts toolset', () => {
     } finally {
       await db.query(definition);
       await db.query(`grant execute on function contracts.counts_by_month(uuid, date, date) to authenticated, service_role`);
+    }
+  });
+
+  it('reads the recurring revenue of the contracts as the function does, on the day asked', async () => {
+    const read = await call('contracts_recurring_revenue', { company_id: companyId, on: '2026-04-30' });
+    expect(read).toMatchObject({ on: '2026-04-30', available: true });
+    const direct = await asUser(db, ownerId, () =>
+      rows(
+        db,
+        `select month::text, period_from::text, period_to::text, aggregate, currency_code, amount::text
+           from contracts.recurring_revenue($1, '2026-04-30')`,
+        [companyId],
+      ),
+    );
+    // The same rows; an amount compared as the figure it is, however the transport writes its decimals.
+    const figures = (found: Record<string, unknown>[]): Record<string, unknown>[] => found.map((row) => ({ ...row, amount: Number(row['amount']) }));
+    expect(figures(read['revenue'] as Record<string, unknown>[])).toEqual(figures(direct as Record<string, unknown>[]));
+    // CTR-1 invoices Hosting at 120 a month: 1 440 a year, in the company's currency.
+    const day = (read['revenue'] as { month: string | null; aggregate: string; currency_code: string; amount: unknown }[]).find(
+      (row) => row.month === null && row.aggregate === 'annual_recurring_revenue' && row.currency_code === currency,
+    );
+    expect(Number(day?.amount)).toBe(1440);
+  });
+
+  it('reads the recurring revenue today when no day is given, and answers absent where the function is not there', async () => {
+    const today = await call('contracts_recurring_revenue', { company_id: companyId });
+    expect(today['on']).toBe(
+      (await one<{ today: string }>(db, `select current_date::text as today`)).today,
+    );
+    const definition = (
+      await one<{ definition: string }>(
+        db,
+        `select pg_get_functiondef('contracts.recurring_revenue(uuid, date)'::regprocedure) as definition`,
+      )
+    ).definition;
+    await db.query(`drop function contracts.recurring_revenue(uuid, date)`);
+    try {
+      expect(await call('contracts_recurring_revenue', { company_id: companyId })).toMatchObject({
+        available: false,
+        revenue: [],
+      });
+    } finally {
+      await db.query(definition);
+      await db.query(`grant execute on function contracts.recurring_revenue(uuid, date) to authenticated, service_role`);
     }
   });
 

@@ -45,6 +45,8 @@ running contract is terminated, not cancelled; an unsigned one is cancelled.
 | `contracts.list_contracts(company, state, direction, contact, query, limit)` | The contracts, each with its nearest deadline. |
 | `contracts.list_templates(company, include_inactive)` | The templates, by category and name. |
 | `contracts.counts_by_month(company, from, to)` | The contracts and the distinct parties of each side by state, as the module holds them today, and per month of the range the distinct parties with a contract in force on a day of it — on the sale side, the customers under contract. In force from the start, or the signature where there is no start, to the end; running with no end, or renewed tacitly, it runs on; still being agreed, cancelled, over with no end, or with neither a start nor a signature, in no month. Every contract counted, none cut. |
+| `contracts.recurring_revenue(company, on)` | The annual recurring revenue of the sale contracts in force, and its monthly twelfth, per currency — a projection of their schedules, before tax, not revenue in the books. On a day (today by default), each schedule's `quantity × unit_price` brought to twelve months (weekly × 52, monthly × 12, quarterly × 4, yearly × 1), from its first period to the end of the period that starts on its `until`; a schedule that issues once is left out. A quantity or a price an amendment changes counts from the day the amendment holds from. Never converted: one row per currency, the company's always there. With no month, the figure on the day; then at the end of the month of the day and of each of the twelve before it. |
+| `contracts.in_force_span(contract)` | The days a contract is in force, as a range: the one definition `counts_by_month()` and `recurring_revenue()` share. |
 
 ```sql
 select contracts.upsert_contract(:company, 'CTR-0001', '{
@@ -94,7 +96,7 @@ schedule with `auto_post` — each refused by name before anything is written.
 
 ## From an agent
 
-Once `public.modules` carries `contracts`, the MCP server offers nine tools,
+Once `public.modules` carries `contracts`, the MCP server offers ten tools,
 each a function above called through `@ekwo-ai/core`; `ekwo contracts …` calls
 the same ones.
 
@@ -104,6 +106,7 @@ the same ones.
 | `contracts_card` | `ekwo contracts card <contract>` | `card_of()` | no |
 | `contracts_deadlines` | `ekwo contracts deadlines` | the view `deadlines` | no |
 | `contracts_counts` | — | `counts_by_month()` | no |
+| `contracts_recurring_revenue` | — | `recurring_revenue()` | no |
 | `contracts_upsert` | `ekwo contracts set <number>` | `upsert_contract()` | yes |
 | `contracts_schedule` | `ekwo contracts schedule <contract>` | `upsert_schedule()` | yes |
 | `contracts_issue_due` | `ekwo contracts issue [--on <date>]` | `issue_due()` | yes: drafts of the socle |

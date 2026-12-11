@@ -76,6 +76,7 @@ import {
   contractsDeadlines,
   contractsFromTemplate,
   contractsIssueDue,
+  contractsRecurringRevenue,
   contractsList,
   contractsSchedule,
   contractsUpsert,
@@ -1772,6 +1773,25 @@ const CONTRACTS: ModuleToolset = {
         });
         const counted = await inSchema('contracts', () => contractsCounts(backend, period));
         return { period: { from: period.from, to: period.to }, ...counted };
+      },
+    },
+    {
+      verb: 'recurring_revenue',
+      title: 'Recurring revenue of the contracts',
+      effect: 'read',
+      description:
+        'The annual recurring revenue of the company and its monthly twelfth, read from its sale contracts in force — a projection of what their schedules invoice over twelve months, before tax, not revenue recognised in the books: say so when you give it. On a day, today when none is given: the sum over the schedules of the sale contracts in force that day of quantity × unit_price, brought to twelve months (weekly × 52, monthly × 12, quarterly × 4, yearly × 1). Drafts and contracts still being agreed, cancelled or ended by that day are left out, as are purchase contracts and a schedule that issues only once; a schedule counts from its first period to the end of the period that starts on its until. A price an amendment changes counts from the day the amendment holds from. Per currency, never converted: one set of rows per currency, the company\'s always there, 0 where nothing counts. Rows: aggregate annual_recurring_revenue and monthly_recurring_revenue; with no month, the figure on the day (on); then for the month of that day and each of the twelve before it, the figure at the end of the month, so the first and last monthly rows give the change over twelve months. A contract is in force as contracts_counts reads it. available false: the module of this database does not read it yet — say so rather than adding up schedules yourself. It reads; it changes nothing.',
+      input: z.object({
+        company_id: companyId,
+        on: isoDate.optional().describe('The day the figure is read on. Today when left out.'),
+      }),
+      async run(backend, args) {
+        return inSchema('contracts', () =>
+          contractsRecurringRevenue(backend, {
+            company_id: args['company_id'] as unknown as string,
+            on: args['on'] as unknown as string | undefined,
+          }),
+        );
       },
     },
     {

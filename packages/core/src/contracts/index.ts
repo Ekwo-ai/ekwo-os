@@ -232,6 +232,32 @@ export async function contractsCounts(
   }
 }
 
+/**
+ * `contracts.recurring_revenue()`: the annual and the monthly recurring
+ * revenue of the sale contracts in force, per currency — a projection of
+ * their schedules, not revenue in the books. With no month, the figure on
+ * the day read (today where none is given); then the figure at the end of
+ * the month of that day and of each of the twelve before it.
+ *
+ * Like `counts_by_month()`, a function of the module that its migrations
+ * brought after 0.34.0: where the database does not have it yet, the read is
+ * absent — `available` false and no row — never an error. `on` answers the
+ * day the database read, where none was asked.
+ */
+export async function contractsRecurringRevenue(
+  backend: Backend,
+  args: { company_id: string; on?: string | undefined },
+): Promise<{ on: string | null; revenue: Row[]; available: boolean }> {
+  try {
+    const revenue = await call(backend, 'recurring_revenue', { p_company_id: args.company_id, p_on: args.on ?? null });
+    const day = revenue.find((row) => row['month'] === null)?.['period_to'];
+    return { on: args.on ?? (typeof day === 'string' ? day : null), revenue, available: true };
+  } catch (error) {
+    if (functionAbsent(error, 'recurring_revenue')) return { on: args.on ?? null, revenue: [], available: false };
+    throw error;
+  }
+}
+
 /** `contracts.amend()`: what changes and from when, applied and numbered in the contract's history. */
 export async function contractsAmend(backend: Backend, args: ContractsAmendArgs): Promise<{ amendment: Row }> {
   const amendment = await callOne(backend, 'amend', {

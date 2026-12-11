@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.35.0",
-  "migration": "20261211090000",
+  "migration": "20261211091000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -15851,6 +15851,10 @@
           "arguments": ""
         },
         {
+          "name": "in_force_span",
+          "arguments": "p_contract contracts.contracts"
+        },
+        {
           "name": "issue_due",
           "arguments": "p_company_id uuid, p_on_date date"
         },
@@ -15861,6 +15865,10 @@
         {
           "name": "list_templates",
           "arguments": "p_company_id uuid, p_include_inactive boolean"
+        },
+        {
+          "name": "recurring_revenue",
+          "arguments": "p_company_id uuid, p_on date"
         },
         {
           "name": "render",
@@ -16241,6 +16249,17 @@
             "service_role": []
           },
           {
+            "name": "in_force_span",
+            "arguments": "p_contract contracts.contracts",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
             "name": "issue_due",
             "arguments": "p_company_id uuid, p_on_date date",
             "anon": [],
@@ -16265,6 +16284,17 @@
           {
             "name": "list_templates",
             "arguments": "p_company_id uuid, p_include_inactive boolean",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
+          },
+          {
+            "name": "recurring_revenue",
+            "arguments": "p_company_id uuid, p_on date",
             "anon": [],
             "authenticated": [
               "execute"
