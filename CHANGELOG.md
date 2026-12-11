@@ -11,6 +11,18 @@ somewhere has already run it.
 
 ### Added
 
+- **The documents counted month by month, and the customers invoiced in
+  each month** (`20261211080000_documents_are_counted_by_month`).
+  `document_counts_by_month(company, from, to)` answers, in the row shape of
+  `financial_analysis_by_month()`, how many documents of each type and
+  status are dated in each month of the range — the status a quote or an
+  order has by `quote_status()`, `cancelled`, `overdue` for an invoice still
+  owed past its due date by the rule of `owed_on_documents()`, the payment
+  state otherwise, read today — and how many distinct customers the sale
+  invoices posted in each month name, 0 in a month with none. Drafts are in
+  no row. It reads as the caller, refused by name without `documents.read`:
+  a steering screen counts in the database what it counted in the browser.
+
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
   writes flow 10 of the DGFiP external specifications v3.2 (30 April 2026):
