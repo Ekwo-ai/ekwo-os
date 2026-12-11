@@ -492,6 +492,66 @@ describe('a disposal', () => {
   });
 });
 
+describe('what the register refuses, by name, writing nothing', () => {
+  const NOWHERE = '00000000-0000-4000-8000-000000000000';
+  let owner: { companyId: string; ownerId: string };
+
+  /** Everything the module writes for this company, and the entries it posts. */
+  const held = () =>
+    one<Record<string, string>>(
+      db,
+      `select (select count(*) from fixed_assets.fixed_assets where company_id = $1)::text as assets,
+              (select count(*) from fixed_assets.depreciation_lines where company_id = $1)::text as planned,
+              (select count(*) from fixed_assets.disposals where company_id = $1)::text as disposals,
+              (select count(*) from entries where company_id = $1)::text as entries`,
+      [owner.companyId],
+    );
+
+  const refuses = async (code: string, sql: string, params: unknown[]): Promise<void> => {
+    const before = await held();
+    const message = await asUser(db, owner.ownerId, () => expectError(db, sql, params));
+    expect(message).toMatch(new RegExp(`^${code}:`));
+    expect(await held()).toEqual(before);
+  };
+
+  const acquired = async (code: string, on: string): Promise<string> =>
+    (
+      await one<{ id: string }>(
+        db,
+        `select fixed_assets.create_fixed_asset($1, $2, 'Machine', $3::date, 1000,
+                '231000', '231900', '630200', null, 60) as id`,
+        [owner.companyId, code, on],
+      )
+    ).id;
+
+  beforeAll(async () => {
+    owner = await company('BE', 'Refus SRL');
+  });
+
+  it('an asset of no known category, or with no duration to write it off over', async () => {
+    const create = `select fixed_assets.create_fixed_asset($1, 'REF-00', 'Machine', date '2026-01-01', 1000,
+                           '231000', '231900', '630200', $2)`;
+    await refuses('unknown_asset_category', create, [owner.companyId, 'no-such-category']);
+    await refuses('no_duration', create, [owner.companyId, null]);
+  });
+
+  it('a disposal before the asset entered service, and a second disposal', async () => {
+    const id = await acquired('REF-01', '2026-03-01');
+    const dispose = `select fixed_assets.dispose_fixed_asset($1, $2::date)`;
+    await refuses('disposal_before_service', dispose, [id, '2026-02-28']);
+
+    await asUser(db, owner.ownerId, () => db.query(dispose, [id, '2026-06-30']));
+    await refuses('asset_disposed', dispose, [id, '2026-07-31']);
+    // Nor is a schedule planned again for what has left the books.
+    await refuses('asset_disposed', `select fixed_assets.generate_schedule($1)`, [id]);
+  });
+
+  it('an asset that does not exist', async () => {
+    await refuses('unknown_asset', `select fixed_assets.dispose_fixed_asset($1, date '2026-06-30')`, [NOWHERE]);
+    await refuses('unknown_asset', `select fixed_assets.generate_schedule($1)`, [NOWHERE]);
+  });
+});
+
 describe('the register and the movements', () => {
   it('show what has been booked, and nothing that has not', async () => {
     const fixture = await company('BE', 'Registre SRL');

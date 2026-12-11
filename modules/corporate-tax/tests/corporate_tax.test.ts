@@ -679,6 +679,15 @@ describe('a computation that is kept', () => {
     // And the year can be recorded again.
     const fresh = await record(accountant, fixture.fiscalYearId);
     expect(await computation(fresh)).toMatchObject({ version: 4, status: 'estimate' });
+
+    // Only a final one is withdrawn: not one withdrawn already, nor an estimate.
+    for (const id of [again, fresh]) {
+      const kept = await computation(id);
+      expect(
+        await asUser(db, fixture.ownerId, () => expectError(db, `select tax.withdraw_computation($1)`, [id])),
+      ).toMatch(/^computation_not_final:/);
+      expect(await computation(id)).toEqual(kept);
+    }
   });
 
   it('calls the years final in their order, and leaves a loss that was used alone', async () => {

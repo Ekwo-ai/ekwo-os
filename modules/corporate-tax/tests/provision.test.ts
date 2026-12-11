@@ -357,6 +357,17 @@ describe('a plan of shares of the tax of the year before', () => {
       ),
     ).toMatch(/^no_reference_tax:/);
   });
+
+  it('refuses by name a tax below zero, and plans for a tax of zero', async () => {
+    const fixture = await twoYears('Below zero');
+    expect(
+      await asUser(db, fixture.ownerId, () =>
+        expectError(db, `select * from tax.prepayment_plan($1, $2, null, -1)`, [fixture.companyId, fixture.fiscalYearId]),
+      ),
+    ).toMatch(/^negative_tax:/);
+    const asked = (await plan(fixture, null, '0')).filter((line) => line.kind === 'instalment');
+    expect(asked.map((line) => decimal(line.amount))).toEqual(instalments.map(() => '0'));
+  });
 });
 
 // ------------------------------------------------------- against a surcharge
