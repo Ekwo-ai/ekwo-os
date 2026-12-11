@@ -83,6 +83,19 @@ somewhere has already run it.
   no row. It reads as the caller, refused by name without `documents.read`:
   a steering screen counts in the database what it counted in the browser.
 
+- **`document_counts` and `contracts_counts`, the same counts for an agent**
+  (`@ekwo-ai/mcp`). `document_counts` reads `document_counts_by_month()`
+  and `contracts_counts` reads `contracts.counts_by_month()`, so an agent
+  and a screen give the same figure from the same function. Both read, when
+  no period is given, the financial year that holds today from its first
+  day to today, as every report of the server does, and say the period
+  read; `document_counts` leaves drafts out. `document_counts` needs schema
+  0.36.0 and is refused by name below it (`SCHEMA_FEATURES.document_counts`);
+  `contracts_counts` is offered where the module is installed, and answers
+  `available: false` — never an error — where the module of the database
+  does not count yet. No command of the command line: the readings of an
+  overview have none.
+
 - **The contracts counted by state, and the parties under contract month by
   month** (module `contracts`, `20261212070100_contracts_counted_by_month`).
   `contracts.counts_by_month(company, from, to)` answers how many contracts

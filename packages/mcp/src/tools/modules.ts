@@ -72,6 +72,7 @@ import {
   CONTRACT_STATES,
   contractsAmend,
   contractsCard,
+  contractsCounts,
   contractsDeadlines,
   contractsFromTemplate,
   contractsIssueDue,
@@ -79,7 +80,7 @@ import {
   contractsSchedule,
   contractsUpsert,
 } from '@ekwo-ai/core';
-import { companyId, isoDate, listLimit, uuid } from './read.js';
+import { companyId, inPeriod, isoDate, listLimit, periodFrom, periodTo, uuid } from './read.js';
 import type { ToolEffect } from './effect.js';
 
 /** One module's tools, as the loader sees them. */
@@ -1748,6 +1749,29 @@ const CONTRACTS: ModuleToolset = {
             kinds: args['kinds'] as unknown as (typeof CONTRACT_DEADLINE_KINDS)[number][] | undefined,
           }),
         );
+      },
+    },
+    {
+      verb: 'counts',
+      title: 'Contracts and parties, counted',
+      effect: 'read',
+      description:
+        'Every contract of the company counted, none cut. Rows with no month, as the module holds them today: aggregate contracts, how many contracts of each side (direction) are in each state (one of ' +
+        words(CONTRACT_STATES) +
+        '); aggregate contacts, how many distinct parties they name — on the sale side, the customers by contract state. Rows of each month of the period, per side: aggregate contacts_in_force, how many distinct parties have a contract in force on a day of the month, 0 where none — on the sale side, the active customers. A contract is in force from its start, or its signature where it names no start, to its end; a running one (signed, active) with no end or renewed tacitly runs on; one still being agreed (draft, sent, negotiation) or cancelled never was, and one over with no end, or with neither a start nor a signature, is in force in no month. available false: the module of this database does not count yet, so there is nothing to read — say so rather than counting contracts_list. Left out, to is today and from the first day of the financial year that holds to — the period the command line reads too; the answer states the period read. It reads; it changes nothing.',
+      input: z.object({
+        company_id: companyId,
+        from: periodFrom('First day of the period; its month is the first one counted.'),
+        to: periodTo('Last day of the period; its month is the last one counted.'),
+      }),
+      async run(backend, args) {
+        const period = await inPeriod(backend, {
+          company_id: args['company_id'] as unknown as string,
+          from: args['from'] as unknown as string | undefined,
+          to: args['to'] as unknown as string | undefined,
+        });
+        const counted = await inSchema('contracts', () => contractsCounts(backend, period));
+        return { period: { from: period.from, to: period.to }, ...counted };
       },
     },
     {

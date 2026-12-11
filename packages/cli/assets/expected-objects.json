@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.34.0",
-  "migration": "20261212070100",
+  "migration": "20261211090000",
   "socle": {
     "schema": "ekwo",
     "tables": [
