@@ -44,12 +44,44 @@
 --   `signed` without one, so it is a contract over that was written over
 --   directly, or still being agreed.
 --
+-- That definition is written once, in `contracts.in_force_span()`, so that
+-- every reading of the module that asks whether a contract was in force on a
+-- day — the parties counted here, the recurring revenue of its contracts —
+-- gives the same answer.
+--
 -- `contracts.require()` answers first, by name: the module off for the
 -- company, or the caller without `contracts.read`. The function is
 -- `security invoker`, and the policies of `contracts.contracts` decide every
 -- row. Nothing is limited: every contract of the company is counted.
 --
--- Additive: one function and its grants. No table, no column, no index.
+-- Additive: two functions and their grants. No table, no column, no index.
+
+create function contracts.in_force_span(p_contract contracts.contracts)
+returns daterange
+language sql
+immutable
+as $$
+  -- The days a contract was in force, both ends included; an open upper end
+  -- runs on. Null where it never was, or does not say when.
+  select case
+           when contracts.state_rank(p_contract.state) < contracts.state_rank('signed')
+             or p_contract.state = 'cancelled'
+             or coalesce(p_contract.starts_on, p_contract.signed_on) is null
+             or (p_contract.state not in ('signed', 'active') and p_contract.ends_on is null)
+             -- Running and renewed tacitly, it runs on; otherwise it ends on
+             -- its end, and an end before its first day is no day at all.
+             or (not (p_contract.state in ('signed', 'active') and p_contract.renewal = 'tacit')
+                 and p_contract.ends_on < coalesce(p_contract.starts_on, p_contract.signed_on))
+             then null
+           else daterange(coalesce(p_contract.starts_on, p_contract.signed_on),
+                          case when p_contract.state in ('signed', 'active') and p_contract.renewal = 'tacit' then null
+                               else p_contract.ends_on end,
+                          '[]')
+         end;
+$$;
+
+comment on function contracts.in_force_span(contracts.contracts) is
+  'The days a contract is in force, both ends included, as a daterange: from starts_on, or signed_on where there is no start, to ends_on; running (signed, active) with no end or renewed tacitly, the range is open and it runs on. Null where it never was in force or does not say when: still being agreed (draft, sent, negotiation), cancelled, over (expired, terminated) with no end, or with neither a start nor a signature. The one definition of in force the readings of the module share.';
 
 create function contracts.counts_by_month(
   p_company_id uuid,
@@ -80,21 +112,9 @@ begin
 
   return query
     with mine as (
-      select c.direction::text as direction, c.state, c.contact_id, c.starts_on, c.signed_on, c.ends_on, c.renewal
+      select c.direction::text as direction, c.state, c.contact_id, contracts.in_force_span(c) as term
         from contracts.contracts c
        where c.company_id = p_company_id
-    ),
-    spans as (
-      -- The days each contract was in force, as the comment above says.
-      select m.direction, m.contact_id,
-             coalesce(m.starts_on, m.signed_on) as from_day,
-             case when m.state in ('signed', 'active') and m.renewal = 'tacit' then null
-                  else m.ends_on end as to_day
-        from mine m
-       where contracts.state_rank(m.state) >= contracts.state_rank('signed')
-         and m.state <> 'cancelled'
-         and coalesce(m.starts_on, m.signed_on) is not null
-         and (m.state in ('signed', 'active') or m.ends_on is not null)
     ),
     months as (
       select g.day::date as month,
@@ -118,10 +138,9 @@ begin
            count(distinct sp.contact_id)::integer
       from months mo
       cross join sides s
-      left join spans sp
+      left join mine sp
         on sp.direction = s.direction
-       and sp.from_day <= mo.period_to
-       and (sp.to_day is null or sp.to_day >= mo.period_from)
+       and sp.term && daterange(mo.period_from, mo.period_to, '[]')
      group by mo.month, mo.period_from, mo.period_to, s.direction
      order by 1 nulls first, 4, 5, 6;
 end;
@@ -130,5 +149,7 @@ $$;
 comment on function contracts.counts_by_month(uuid, date, date) is
   'The contracts of a company counted, in the row shape of financial_analysis_by_month() with direction and state beside it. With no month, as the module holds them today: aggregate contracts, how many contracts of each side are in each state; aggregate contacts, how many distinct parties they name (on the sale side, the customers by contract state). For every calendar month from the month of p_from to the month of p_to: aggregate contacts_in_force, per side, how many distinct parties have a contract in force on a day of the month, 0 where none — in force from starts_on, or signed_on where there is no start, to ends_on; running (signed, active) with no end or renewed tacitly, it runs on; never in force when still being agreed, cancelled, over with no end, or with neither a start nor a signature. Every contract is counted, none cut. Needs contracts.read.';
 
+revoke execute on function contracts.in_force_span(contracts.contracts) from public, anon;
 revoke execute on function contracts.counts_by_month(uuid, date, date) from public, anon;
+grant execute on function contracts.in_force_span(contracts.contracts) to authenticated, service_role;
 grant execute on function contracts.counts_by_month(uuid, date, date) to authenticated, service_role;
