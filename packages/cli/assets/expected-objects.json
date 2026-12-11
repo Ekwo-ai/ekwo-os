@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.34.0",
-  "migration": "20261212070000",
+  "migration": "20261212070100",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -15839,6 +15839,10 @@
           "arguments": ""
         },
         {
+          "name": "counts_by_month",
+          "arguments": "p_company_id uuid, p_from date, p_to date"
+        },
+        {
           "name": "from_template",
           "arguments": "p_company_id uuid, p_template_id uuid, p_contact_id uuid, p_number text, p_direction contracts.direction, p_kind contracts.contract_kind, p_starts_on date, p_values jsonb, p_name text"
         },
@@ -16205,6 +16209,17 @@
             "anon": [],
             "authenticated": [],
             "service_role": []
+          },
+          {
+            "name": "counts_by_month",
+            "arguments": "p_company_id uuid, p_from date, p_to date",
+            "anon": [],
+            "authenticated": [
+              "execute"
+            ],
+            "service_role": [
+              "execute"
+            ]
           },
           {
             "name": "from_template",

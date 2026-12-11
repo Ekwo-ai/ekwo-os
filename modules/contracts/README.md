@@ -44,6 +44,7 @@ running contract is terminated, not cancelled; an unsigned one is cancelled.
 | `contracts.card_of(company, contract)` | One contract as one JSON object: the contract, its party, its file, its schedules, its history, its latest documents and its deadlines. |
 | `contracts.list_contracts(company, state, direction, contact, query, limit)` | The contracts, each with its nearest deadline. |
 | `contracts.list_templates(company, include_inactive)` | The templates, by category and name. |
+| `contracts.counts_by_month(company, from, to)` | The contracts and the distinct parties of each side by state, as the module holds them today, and per month of the range the distinct parties with a contract in force on a day of it — on the sale side, the customers under contract. In force from the start, or the signature where there is no start, to the end; running with no end, or renewed tacitly, it runs on; still being agreed, cancelled, over with no end, or with neither a start nor a signature, in no month. Every contract counted, none cut. |
 
 ```sql
 select contracts.upsert_contract(:company, 'CTR-0001', '{

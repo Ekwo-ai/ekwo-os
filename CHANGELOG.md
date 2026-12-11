@@ -40,6 +40,18 @@ somewhere has already run it.
   no row. It reads as the caller, refused by name without `documents.read`:
   a steering screen counts in the database what it counted in the browser.
 
+- **The contracts counted by state, and the parties under contract month by
+  month** (module `contracts`, `20261212070100_contracts_counted_by_month`).
+  `contracts.counts_by_month(company, from, to)` answers how many contracts
+  of each side are in each state and how many distinct parties they name —
+  on the sale side, the customers by contract state — and, for every month
+  of the range, how many parties have a contract in force on a day of it. A
+  contract is in force from its start, or its signature where it names no
+  start, to its end; running with no end, or renewed tacitly, it runs on;
+  one with neither a start nor a signature does not say when it began and is
+  in force in no month. Every contract is counted, where a screen reading
+  the list stopped at the five hundred it downloaded.
+
 - **The aged balance, read from a BI tool**
   (`20261211070000_reporting_open_amounts`, `docs/bi-tools.md`).
   `ekwo.reporting_entry_lines` says two things more of each line: `due_date`,
