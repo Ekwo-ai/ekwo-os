@@ -28,6 +28,18 @@ somewhere has already run it.
   no migration: the cadence stays in the pack, the carrier is the user's to
   name, and the sending is a transport's.
 
+- **The documents counted month by month, and the customers invoiced in
+  each month** (`20261212070000_documents_are_counted_by_month`).
+  `document_counts_by_month(company, from, to)` answers, in the row shape of
+  `financial_analysis_by_month()`, how many documents of each type and
+  status are dated in each month of the range — the status a quote or an
+  order has by `quote_status()`, `cancelled`, `overdue` for an invoice still
+  owed past its due date by the rule of `owed_on_documents()`, the payment
+  state otherwise, read today — and how many distinct customers the sale
+  invoices posted in each month name, 0 in a month with none. Drafts are in
+  no row. It reads as the caller, refused by name without `documents.read`:
+  a steering screen counts in the database what it counted in the browser.
+
 - **The aged balance, read from a BI tool**
   (`20261211070000_reporting_open_amounts`, `docs/bi-tools.md`).
   `ekwo.reporting_entry_lines` says two things more of each line: `due_date`,
