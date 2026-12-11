@@ -94,7 +94,7 @@ schedule with `auto_post` — each refused by name before anything is written.
 
 ## From an agent
 
-Once `public.modules` carries `contracts`, the MCP server offers eight tools,
+Once `public.modules` carries `contracts`, the MCP server offers nine tools,
 each a function above called through `@ekwo-ai/core`; `ekwo contracts …` calls
 the same ones.
 
@@ -103,6 +103,7 @@ the same ones.
 | `contracts_list` | `ekwo contracts list [--templates]` | `list_contracts()`, `list_templates()` | no |
 | `contracts_card` | `ekwo contracts card <contract>` | `card_of()` | no |
 | `contracts_deadlines` | `ekwo contracts deadlines` | the view `deadlines` | no |
+| `contracts_counts` | — | `counts_by_month()` | no |
 | `contracts_upsert` | `ekwo contracts set <number>` | `upsert_contract()` | yes |
 | `contracts_schedule` | `ekwo contracts schedule <contract>` | `upsert_schedule()` | yes |
 | `contracts_issue_due` | `ekwo contracts issue [--on <date>]` | `issue_due()` | yes: drafts of the socle |

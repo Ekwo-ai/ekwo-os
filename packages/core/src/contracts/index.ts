@@ -10,7 +10,7 @@
  */
 
 import { BooksError, type Backend, type Row } from '../books/backend.js';
-import { cutAt } from '../books/shared.js';
+import { cutAt, functionAbsent } from '../books/shared.js';
 
 /** The schema the module lives in, and the code of `public.modules`. */
 export const CONTRACTS_SCHEMA = 'contracts';
@@ -206,6 +206,30 @@ export async function contractsDeadlines(
     order: [{ column: 'due_on' }, { column: 'contract_number' }, { column: 'kind' }],
   });
   return { deadlines, count: deadlines.length };
+}
+
+/**
+ * `contracts.counts_by_month()`: the contracts and the distinct parties of
+ * each side by state, as the module holds them today (rows with no month),
+ * and per month of the period the distinct parties with a contract in force
+ * on a day of it — on the sale side, the customers under contract.
+ *
+ * The function came with a migration of the module after 0.34.0, and a
+ * module's migrations are not counted by `ekwo_schema_version()`: where the
+ * database does not have it yet, the read is absent — `available` false and
+ * no row — never an error.
+ */
+export async function contractsCounts(
+  backend: Backend,
+  args: { company_id: string; from: string; to: string },
+): Promise<{ counts: Row[]; available: boolean }> {
+  try {
+    const counts = await call(backend, 'counts_by_month', { p_company_id: args.company_id, p_from: args.from, p_to: args.to });
+    return { counts, available: true };
+  } catch (error) {
+    if (functionAbsent(error, 'counts_by_month')) return { counts: [], available: false };
+    throw error;
+  }
 }
 
 /** `contracts.amend()`: what changes and from when, applied and numbered in the contract's history. */
