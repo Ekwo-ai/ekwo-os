@@ -54,6 +54,7 @@
     "@ekwo-ai/csv-statement": "^0.34.0",
     "@ekwo-ai/factur-x": "^0.34.0",
     "@ekwo-ai/fec": "^0.34.0",
+    "@ekwo-ai/fr-ereporting": "^0.34.0",
     "@ekwo-ai/invoice-pdf": "^0.34.0",
     "@ekwo-ai/journal-items": "^0.34.0",
     "@ekwo-ai/journal-report": "^0.34.0",
