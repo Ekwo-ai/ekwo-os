@@ -23,6 +23,25 @@ somewhere has already run it.
   no row. It reads as the caller, refused by name without `documents.read`:
   a steering screen counts in the database what it counted in the browser.
 
+- **The recurring revenue of the contracts in force** (module `contracts`,
+  `20261211091000_contracts_recurring_revenue`; `@ekwo-ai/mcp`
+  `contracts_recurring_revenue`). `contracts.recurring_revenue(company, on)`
+  answers the annual recurring revenue of the sale contracts in force on a
+  day — today by default — and its monthly twelfth: each schedule's
+  quantity × unit price brought to twelve months by its frequency (52
+  weeks, 12 months, 4 quarters, 1 year), before tax, from its first period
+  to the end of the period that starts on its `until`. A schedule that
+  issues once is left out. A quantity or a price an amendment changes counts
+  from the day the amendment holds from: before it, as the latest earlier
+  amendment wrote it, or as the schedule invoiced it. Each currency on its
+  own rows, never converted: the module holds no rate. The same figure at
+  the end of the month of the day and of each of the twelve before it, in
+  the row shape of the other readings by month, so a chart traces the year.
+  A projection from the contracts, not revenue in the books. In force is
+  the one definition the parties under contract are counted by, now written
+  once in `contracts.in_force_span()`. The tool answers `available: false`,
+  never an error, where the module of the database does not have it yet.
+
 - **`document_counts` and `contracts_counts`, the same counts for an agent**
   (`@ekwo-ai/mcp`). `document_counts` reads `document_counts_by_month()`
   and `contracts_counts` reads `contracts.counts_by_month()`, so an agent
