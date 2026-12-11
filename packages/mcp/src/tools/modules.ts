@@ -30,6 +30,7 @@ import {
   FISCAL_RECORD_KINDS,
   FISCAL_SUBMISSION_MODES,
   einvoiceStatus,
+  fiscalReport,
   fiscalisationStatus,
   fiscaliseDocument,
   issueEinvoice,
@@ -618,6 +619,42 @@ const EINVOICING: ModuleToolset = {
         return inSchema('einvoicing', () =>
           fiscalisationStatus(backend, args['company_id'] as unknown as string, {
             ...(args['limit'] === undefined ? {} : { limit: args['limit'] as unknown as number }),
+          }),
+        );
+      },
+    },
+    {
+      verb: 'report',
+      title: 'Write the report of a period to the tax authority',
+      effect: 'read',
+      description:
+        'Under a reporting regime — the country pack declares that the data of documents and payments are reported to the authority period by period, through the channel it names — writes the files of one period with the brick its format names: transactions (the posted sales and purchases dated in the period that are not domestic electronic invoices between taxable persons) or payments (the payments received in the period on taxes due on receipt), each file with every rule it breaks and the documents left out with the reason. Records nothing and sends nothing: a file that breaks no rule is sendable, and a transport the host brings carries it. The periods and their due dates are the cadence of the pack (describe_pack). The carrier, where the regime names one, is stated by the user — its registration number and its name — and never invented. Refused by name where the regime does not report (fiscal_regime_not_reporting), where no brick writes its format (format_without_brick), or for data the pack\'s cadence does not name (fiscal_report_data_unknown).',
+      input: z.object({
+        company_id: companyId,
+        data: z.string().min(1).max(60).describe('What the report carries, one of the data of the pack\'s cadence: transactions or payments.'),
+        from: isoDate.describe('The first day of the period.'),
+        to: isoDate.describe('The last day of the period.'),
+        platform_id: z.string().min(1).max(20).optional().describe('The registration number of the carrier the regime names, as the user states it.'),
+        platform_name: z.string().min(1).max(150).optional().describe('Its name, with platform_id.'),
+        transmission_id: z.string().min(1).max(50).optional().describe('The identifier of the transmission, unique per period. The kind of data and the period when left out.'),
+        corrective: z.boolean().optional().describe('This report replaces the first one of the period, whole.'),
+        include_file: z.boolean().optional().describe('Hand the text of each file back too.'),
+      }),
+      async run(backend, args) {
+        const platformId = args['platform_id'] as unknown as string | undefined;
+        const platformName = args['platform_name'] as unknown as string | undefined;
+        if ((platformId === undefined) !== (platformName === undefined)) {
+          throw new EkwoMcpError('bad_platform: platform_id and platform_name name the carrier together, as the user states them.');
+        }
+        return inSchema('einvoicing', () =>
+          fiscalReport(backend, args['company_id'] as unknown as string, {
+            data: args['data'] as unknown as string,
+            from: args['from'] as unknown as string,
+            to: args['to'] as unknown as string,
+            platform: platformId === undefined ? null : { id: platformId, name: platformName as string },
+            ...(args['transmission_id'] === undefined ? {} : { transmissionId: args['transmission_id'] as unknown as string }),
+            ...(args['corrective'] === true ? { kind: 'corrective' as const } : {}),
+            ...(args['include_file'] === undefined ? {} : { includeFile: args['include_file'] as unknown as boolean }),
           }),
         );
       },

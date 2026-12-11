@@ -1,5 +1,5 @@
 /**
- * `ekwo einvoice validate | issue | status | list | fiscalise | fiscalisation | clearance`
+ * `ekwo einvoice validate | issue | status | list | fiscalise | fiscalisation | report | clearance`
  * — the electronic invoice of a posted sale, the fiscal record its country's
  * fiscalisation regime requires, and its submission to the authority where
  * the regime clears invoices before they are issued, through the
@@ -19,7 +19,8 @@
  * checked or also kept; a refusal of the database is 3, word for word.
  */
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   CLEARANCE_ANSWERS,
   FISCAL_RECORD_KINDS,
@@ -28,6 +29,7 @@ import {
   TRANSMISSION_STATES,
   directoryTransport,
   einvoiceStatus,
+  fiscalReport,
   fiscalisationStatus,
   fiscaliseDocument,
   parseFiscalSystem,
@@ -58,6 +60,7 @@ const STATUS_FLAGS = [...BOOKS_FLAGS, 'refresh', 'to'] as const;
 const LIST_FLAGS = [...BOOKS_FLAGS, 'doc', 'state', 'limit'] as const;
 const FISCALISE_FLAGS = [...BOOKS_FLAGS, 'system', 'kind', 'mode', 'rectification', 'dry-run', 'out'] as const;
 const FISCALISATION_FLAGS = [...BOOKS_FLAGS, 'limit'] as const;
+const REPORT_FLAGS = [...BOOKS_FLAGS, 'from', 'to', 'data', 'platform', 'platform-name', 'transmission', 'corrective', 'out'] as const;
 const CLEARANCE_FLAGS = [
   ...BOOKS_FLAGS, 'reference', 'issue', 'identifier', 'validated-at', 'verification-url', 'environment', 'reason', 'by', 'at', 'detail',
 ] as const;
@@ -69,6 +72,7 @@ const USAGE =
   ' | ekwo einvoice list [--doc <document> --state <state> --limit <n>]' +
   ' | ekwo einvoice fiscalise <document> [--system <file>] [--kind alta|anulacion] [--mode <mode>] [--rectification <code>] [--dry-run] [--out <file>]' +
   ' | ekwo einvoice fiscalisation [--limit <n>]' +
+  ' | ekwo einvoice report --data transactions|payments --from <date> --to <date> [--platform <number> --platform-name <name>] [--transmission <id>] [--corrective] [--out <directory>]' +
   ' | ekwo einvoice clearance <document> submitted [--reference <ref>] [--issue <id>] [--at <time>] [--detail <file>]' +
   ' | ekwo einvoice clearance <document> validated --identifier <id> --validated-at <time> [--verification-url <url> | --environment production|test --detail <file>]' +
   ' | ekwo einvoice clearance <document> rejected|cancelled --reason <text> [--by authority|buyer] [--at <time>]';
@@ -107,6 +111,8 @@ export async function einvoiceCommand(args: ParsedArgs, deps: BooksDeps = {}): P
       return fiscalise(args, deps);
     case 'fiscalisation':
       return fiscalisation(args, deps);
+    case 'report':
+      return report(args, deps);
     case 'clearance':
       return clearance(args, deps);
     default:
@@ -319,6 +325,67 @@ async function fiscalise(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   line();
   note(dim(text(result['note'])));
   return violations.length === 0 ? EXIT_OK : EXIT_ERROR;
+}
+
+/**
+ * The report of a period under a reporting regime: the files the brick of the
+ * pack's format writes, each with the rules it breaks, and the documents left
+ * out. `--out <directory>` writes the files there; nothing is sent.
+ */
+async function report(args: ParsedArgs, deps: BooksDeps): Promise<number> {
+  rejectUnknownFlags(args, REPORT_FLAGS);
+  const from = required(stringFlag(args, 'from'), 'the first day of the period', '--from <date>');
+  const to = required(stringFlag(args, 'to'), 'the last day of the period', '--to <date>');
+  const data = required(stringFlag(args, 'data'), 'what the report carries', '--data transactions|payments');
+  const platformId = stringFlag(args, 'platform');
+  const platformName = stringFlag(args, 'platform-name');
+  if ((platformId === undefined) !== (platformName === undefined)) {
+    throw new UsageError('bad_value: --platform <number> and --platform-name <name> name the carrier together, as its operator states them.');
+  }
+  const transmission = stringFlag(args, 'transmission');
+  const out = stringFlag(args, 'out');
+  const { backend, company } = await openBooks(args, deps);
+
+  const result = await fiscalReport(backend, company.id, {
+    from,
+    to,
+    data,
+    platform: platformId === undefined ? null : { id: platformId, name: platformName as string },
+    kind: boolFlag(args, 'corrective') ? 'corrective' : 'initial',
+    includeFile: out !== undefined,
+    ...(transmission === undefined ? {} : { transmissionId: transmission }),
+  });
+  const files = result['files'] as Row[];
+  if (out !== undefined && files.length > 0) {
+    await mkdir(out, { recursive: true });
+    for (const file of files) await writeFile(join(out, text(file['filename'])), text(file['content']), 'utf8');
+  }
+  setResult({
+    ...result,
+    files: files.map(({ content: _content, ...rest }) => (out === undefined ? rest : { ...rest, written_to: join(out, text(rest['filename'])) })),
+  });
+
+  heading(`The ${data} of ${company.name}, ${from} to ${to}`);
+  pairs([['format', `${text(result['format'])}  ${dim(text(result['brick']))}`]]);
+  line();
+  const broken = files.filter((file) => (file['violations'] as Row[]).length > 0);
+  if (files.length > 0) {
+    table(
+      [{ title: 'file' }, { title: 'role' }, { title: 'invoices', align: 'right' }, { title: 'totals', align: 'right' }, { title: 'rules broken', align: 'right' }],
+      files.map((file) => [text(file['filename']), text(file['role']), text(file['invoices']), text(file['totals']), text((file['violations'] as Row[]).length)]),
+    );
+    line();
+  }
+  for (const file of broken) {
+    warn(`${text(file['filename'])} breaks ${(file['violations'] as Row[]).length} rule(s):`);
+    for (const violation of file['violations'] as Row[]) {
+      line(`  ${text(violation['code'])}: ${text(violation['message'])}${violation['document'] === undefined ? '' : dim(` (${text(violation['document'])})`)}`);
+    }
+  }
+  const skipped = result['skipped'] as Row[];
+  if (skipped.length > 0) note(dim(`${skipped.length} document(s) left out: ${skipped.map((s) => `${text(s['document'])} — ${text(s['reason'])}`).join('; ')}`));
+  note(dim(text(result['note'])));
+  return broken.length === 0 ? EXIT_OK : EXIT_ERROR;
 }
 
 async function fiscalisation(args: ParsedArgs, deps: BooksDeps): Promise<number> {

@@ -307,6 +307,9 @@ ${bold('Connecting')} ${dim('(every command)')}
               fiscalise <document> --system <file> chains the fiscal record the
               country's fiscalisation regime requires; fiscalisation says
               where the chain stands and which sales have no record.
+              report --data transactions|payments --from <date> --to <date>
+              writes the files of a period where the regime reports, each with
+              the rules it breaks; --out <directory> keeps them, nothing is sent.
               clearance <document> submitted|validated|rejected|cancelled
               records a submission to the authority under a clearance
               regime, and what came back; it dials nobody.
@@ -399,6 +402,10 @@ ${bold('Keeping books')} ${dim('(each verb is one function the MCP server calls 
   --kind alta|anulacion     einvoice fiscalise. anulacion cancels the record.
   --mode <mode>             einvoice fiscalise. realtime, batch or none, among
                             the modes the pack allows; the pack's default.
+  --platform <number>       einvoice report. The carrier the regime names, by its
+                            registration number, with --platform-name <name>.
+                            --corrective replaces the period's first report;
+                            --transmission <id> names it (default: the period).
   --identifier <id>         einvoice clearance validated. What the authority
                             named the invoice; with --validated-at <time> and,
                             where the regime has one, --verification-url <url>.

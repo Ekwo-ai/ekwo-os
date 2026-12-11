@@ -122,6 +122,7 @@ describe('the loader', () => {
       'einvoicing_fiscalise',
       'einvoicing_issue',
       'einvoicing_list',
+      'einvoicing_report',
       'einvoicing_status',
       'einvoicing_validate',
     ]);
