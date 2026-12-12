@@ -40,6 +40,7 @@ const ALLOWED_DEPENDENCIES: Record<string, readonly string[]> = {
   '@ekwo-ai/verifactu': [],
   '@ekwo-ai/fr-ereporting': [],
   '@ekwo-ai/myinvois': [],
+  '@ekwo-ai/fatturapa': [],
   '@ekwo-ai/camt053': [],
   '@ekwo-ai/coda': [],
   '@ekwo-ai/cfonb120': [],

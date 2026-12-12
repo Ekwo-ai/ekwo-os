@@ -53,6 +53,7 @@
     "@ekwo-ai/coda": "^0.34.0",
     "@ekwo-ai/csv-statement": "^0.34.0",
     "@ekwo-ai/factur-x": "^0.34.0",
+    "@ekwo-ai/fatturapa": "^0.34.0",
     "@ekwo-ai/fec": "^0.34.0",
     "@ekwo-ai/fr-ereporting": "^0.34.0",
     "@ekwo-ai/invoice-pdf": "^0.34.0",

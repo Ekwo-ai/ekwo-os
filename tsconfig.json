@@ -29,6 +29,7 @@
       "@ekwo-ai/verifactu": ["./packages/formats/verifactu/src/index.ts"],
       "@ekwo-ai/fr-ereporting": ["./packages/formats/fr-ereporting/src/index.ts"],
       "@ekwo-ai/myinvois": ["./packages/formats/myinvois/src/index.ts"],
+      "@ekwo-ai/fatturapa": ["./packages/formats/fatturapa/src/index.ts"],
       "@ekwo-ai/factur-x": ["./packages/formats/factur-x/src/index.ts"],
       "@ekwo-ai/factur-x/pdf": ["./packages/formats/factur-x/src/pdf.ts"],
       "@ekwo-ai/invoice-pdf": ["./packages/formats/invoice-pdf/src/index.ts"],
