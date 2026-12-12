@@ -1662,7 +1662,7 @@ const CONTRACTS: ModuleToolset = {
         words(CONTRACT_RENEWALS) +
         '; a tacit one needs starts_on and ends_on. A state only moves forward (' +
         words(CONTRACT_STATES) +
-        ') and the last three are final. Dates are YYYY-MM-DD, amounts decimal strings. Any other key is refused, contracts_unknown_field. Ask the user before writing a contract they did not describe, and before moving its state.',
+        ') and the last three are final. Ending a contract (expired, terminated) asks for the day it ended in ends_on, refused otherwise as contracts_end_date_needed: ask the user for it. A contract ended without one before that rule is in force in no month for contracts_counts and contracts_recurring_revenue until it is given its ends_on. Dates are YYYY-MM-DD, amounts decimal strings. Any other key is refused, contracts_unknown_field. Ask the user before writing a contract they did not describe, and before moving its state.',
       input: z.object({
         company_id: companyId,
         number: z.string().min(1).describe('The company\'s own reference for the contract, unique in the company.'),
@@ -1799,7 +1799,7 @@ const CONTRACTS: ModuleToolset = {
       title: 'Record an amendment',
       effect: 'additive',
       description:
-        'Records what changes in a contract and from when, numbered next in its history, with the signed file (attachment_id) and the day it was signed. kind amendment applies its changes now: the fields of the contract by name, and under "schedules" the fields of each schedule, by id — a new unit_price after an indexation, for instance. kind version records another text of the contract with its file and changes nothing. A renewal is written by the module itself on its day. Kinds: ' +
+        'Records what changes in a contract and from when, numbered next in its history, with the signed file (attachment_id) and the day it was signed. kind amendment applies its changes now: the fields of the contract by name, and under "schedules" the fields of each schedule, by id — a new unit_price after an indexation, for instance. kind version records another text of the contract with its file and changes nothing. A renewal is written by the module itself on its day. A change that ends the contract (state expired or terminated) carries its ends_on, the day it ended, or is refused as contracts_end_date_needed. Kinds: ' +
         words(CONTRACT_AMENDMENT_KINDS.filter((kind) => kind !== 'renewal')) +
         '. Confirm the changes with the user before recording them.',
       input: z.object({
