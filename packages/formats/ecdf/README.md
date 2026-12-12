@@ -93,7 +93,7 @@ this run.
 |---|---|
 | The golden year of the Luxembourg pack (`packs/lu/golden/scenario.json`), replayed through Ekwo OS, `ec_sales_list()` → `generateEcdf()`, fourth quarter: `TVA_LICT` and `TVA_PSIT` in one envelope | valid, 0 errors |
 
-Three copies of the file, each broken on purpose — `FileReference` removed, a
+Two copies of the file, each broken on purpose — `FileReference` removed, a
 declarer `VATNbr` the schema's pattern refuses — were rejected by the same
 run, so the validator was reading the schema and not passing everything.
 
