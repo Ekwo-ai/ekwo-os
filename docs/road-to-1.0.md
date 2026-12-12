@@ -125,8 +125,8 @@ Each item is done when its evidence is published where it says.
   the `>=20` the CLI and the MCP server declare) are written down on this page,
   and every one of them is a required job of `.github/workflows/ci.yml`.
   Today the suite runs on PGlite — Postgres 17 — under Node 22 and Node 24,
-  and a failure under either fails the run; the golden replay under Node 24 is
-  still informative. *Evidence: the CI matrix, and a green run on the release
+  and a failure under either fails the run, the golden replay included.
+  *Evidence: the CI matrix, and a green run on the release
   candidate's commit.*
 - [ ] **B. A real upgrade from every published version.** On a real hosted
   project, `scripts/e2e-supabase.mjs` with `EKWO_E2E_PREVIOUS` installs each
