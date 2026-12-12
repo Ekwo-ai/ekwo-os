@@ -55,6 +55,11 @@ somewhere has already run it.
   state — available, operated by Ekwo Cloud, or planned with no date.
 
 
+- **What the eCDF file was validated against** (`@ekwo-ai/ecdf`). Its
+  README gains a *Validated against* section: the file of the Luxembourg
+  golden year passes the published schema, unmodified, with `xmlschema`.
+
+
 - **The bytes of a FEC** (`@ekwo-ai/fec`, `encodeFec()`). The file is
   written in ISO 8859-15 by default, one of the character sets article
   A. 47 A-1 of the Livre des procédures fiscales lists; a dash or a curly
