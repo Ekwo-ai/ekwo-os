@@ -10,6 +10,7 @@
     "node": ">=22"
   },
   "workspaces": [
+    "packages/formats/peppol-ubl",
     "packages/formats/*",
     "packages/core",
     "packages/*"

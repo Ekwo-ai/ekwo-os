@@ -26,6 +26,8 @@ import type { DocumentHeaderRow, DocumentLineRow, DocumentTaxRow } from '@ekwo-a
 import { computeTotals, generateCiiXml, GUIDELINES } from '@ekwo-ai/factur-x';
 import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/factur-x';
 import { MYINVOIS, MyInvoisError } from '@ekwo-ai/myinvois';
+import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/aeat-ubl';
+import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/aeat-ubl';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/myinvois';
 import { FATTURAPA, FatturaPAError } from '@ekwo-ai/fatturapa';
 import { BooksError, type Row } from '../books/backend.js';
@@ -634,12 +636,57 @@ const FATTURAPA_XML: EinvoiceFormat = {
   write: writeFatturaPA,
 };
 
+// ---------------------------------------------------------------------------
+// The invoice of the public e-invoicing solution of the AEAT — EN 16931 in
+// UBL as annex I of Orden HAC/1028/2026 extends it, by @ekwo-ai/aeat-ubl
+//
+// The brick reads the three views as the Peppol one does, and what the annex
+// adds from the attributes the pack's fiscalisation regime gives the taxes
+// and the lines (`readsRegime`): the national tax and the regime key, where
+// the pack carries them; the brick says what it reads when they are absent.
+// Why a credit note corrects (`rectification_type`, R1 to R4) is not in the
+// books, so a credit note written from them names the rule that wants it.
+// ---------------------------------------------------------------------------
+
+const AEAT_UBL: EinvoiceFormat = {
+  profile: 'aeat-ubl',
+  brick: '@ekwo-ai/aeat-ubl',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: AEAT_CUSTOMIZATION_ID,
+  readsRegime: true,
+  write(source) {
+    try {
+      const written = generateAeatUbl(
+        {
+          header: source.header as unknown as AeatHeaderRow,
+          lines: source.lines as unknown as AeatLineRow[],
+          taxes: source.taxes as unknown as AeatTaxRow[],
+        },
+        source.preceding === null
+          ? {}
+          : {
+              precedingInvoice:
+                source.preceding.issueDate === null
+                  ? { number: source.preceding.number }
+                  : { number: source.preceding.number, issueDate: source.preceding.issueDate },
+            },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof AeatUblError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
   [FACTUR_X_EN16931.profile]: FACTUR_X_EN16931,
   [MYINVOIS_JSON.profile]: MYINVOIS_JSON,
   [FATTURAPA_XML.profile]: FATTURAPA_XML,
+  [AEAT_UBL.profile]: AEAT_UBL,
 };
 
 /**
