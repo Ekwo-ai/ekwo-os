@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/fatturapa",
-  "version": "0.34.0",
+  "version": "0.36.0",
   "description": "Italy's FatturaPA in TypeScript: the XML file of an invoice or a credit note the Sistema di Interscambio (SdI) clears — FPR12 to a private party, FPA12 to a public administration — from a posted document, with its SdI file name and every check of the SdI's published list it breaks, named by its SdI error code. Zero dependencies.",
   "keywords": [
     "fatturapa",

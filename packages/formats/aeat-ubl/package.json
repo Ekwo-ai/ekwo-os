@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/aeat-ubl",
-  "version": "0.34.0",
+  "version": "0.36.0",
   "description": "The Spanish B2B electronic invoice of the AEAT public e-invoicing solution (Orden HAC/1028/2026, annex I): EN 16931 in UBL, from a posted document, with every published rule the file breaks named by its identifier. Built on @ekwo-ai/peppol-ubl.",
   "keywords": [
     "aeat",
@@ -50,7 +50,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ekwo-ai/peppol-ubl": "^0.34.0"
+    "@ekwo-ai/peppol-ubl": "^0.36.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
