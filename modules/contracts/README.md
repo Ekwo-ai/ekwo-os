@@ -33,6 +33,18 @@ A contract's state moves forward only — `draft → sent → negotiation → si
 active → expired | terminated | cancelled` — and the last three are final. A
 running contract is terminated, not cancelled; an unsigned one is cancelled.
 
+**Ending a contract asks for the day it ended.** A contract written into
+`expired` or `terminated` without `ends_on` — created over, moved over, or
+over and its end taken away — is refused by name,
+`contracts_end_date_needed`, from the function, the MCP tools and the command
+line alike: an open-ended contract terminated today is given today, or the
+last day of its notice, as its end. The readings then find it in force until
+that day, and the months a customer was under contract stay counted after it
+leaves. A contract ended without its day before this rule
+(`20261212090000`) is not rewritten and is edited as it stands; it does not
+say when it stopped, so `counts_by_month()` and `recurring_revenue()` find it
+in force in no month until it is given its `ends_on`.
+
 | Function | What it does |
 |---|---|
 | `contracts.upsert_contract(company, number, patch)` | Creates the contract of that number or changes it, field by field. A new one needs `contact_id`, `name`, `kind` and `direction`. Once it has issued, its party, side and currency stay (`contracts_already_issued`). |

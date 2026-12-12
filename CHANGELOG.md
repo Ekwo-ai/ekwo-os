@@ -158,6 +158,21 @@ somewhere has already run it.
   `portfolio_lines()`, the figure of a firm's cockpit. A key issued for the
   login reads it with `bank.read`.
 
+### Changed
+
+- **Ending a contract asks for the day it ended** (module `contracts`,
+  `20261212090000_contracts_an_ended_contract_carries_its_end`). A contract
+  written into `expired` or `terminated` without `ends_on` — created over,
+  moved over, or over and its end taken away — is refused by name,
+  `contracts_end_date_needed`, by the trigger every writer passes, so
+  `upsert_contract()`, `amend()`, `contracts_upsert`, `contracts_amend` and
+  `ekwo contracts set` refuse it alike. An open-ended contract terminated
+  without its day was in force in no month, and the customers under contract
+  and the recurring revenue of the months before changed the day a customer
+  left; with its day, it is in force until then. A contract ended without its
+  day before this rule is not rewritten and is edited as it stands; the
+  readings find it in force in no month until it is given its `ends_on`.
+
 ## [0.34.0] — 2026-12-08
 
 ### Added

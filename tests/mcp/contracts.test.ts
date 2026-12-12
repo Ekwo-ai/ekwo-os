@@ -261,6 +261,14 @@ describe('the contracts toolset', () => {
     await expect(
       call('contracts_upsert', { company_id: companyId, number: 'CTR-1', patch: { colour: 'blue' } }),
     ).rejects.toThrow(/contracts_unknown_field/);
+    // Ending a contract asks for the day it ended, from the tool as from the function.
+    await expect(
+      call('contracts_upsert', {
+        company_id: companyId,
+        number: 'CTR-4',
+        patch: { contact_id: customerId, name: 'Ended', kind: 'service', direction: 'sale', state: 'terminated', starts_on: '2026-01-01' },
+      }),
+    ).rejects.toThrow(/contracts_end_date_needed: contract CTR-4 is terminated without the day it ended/);
     await expect(
       call('contracts_from_template', {
         company_id: companyId,
