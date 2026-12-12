@@ -9,6 +9,26 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **The churn of the contracts, month by month** (module `contracts`,
+  `20261213070000_contracts_churn_by_month`; `@ekwo-ai/mcp`
+  `contracts_churn`). `contracts.churn_by_month(company, from, to)` answers,
+  for each month of a period, the customers with a sale contract in force on
+  its first day, those of them with none the day after its last, and their
+  share — a contract that ends on the last day of a month is lost in that
+  month, a customer who signs another contract in the month is not lost —
+  and, per currency, never converted, the monthly recurring revenue on its
+  first day, the part of it the contracts lost in the month brought, its
+  share, and the average revenue per customer on its last day. The revenue
+  is read by the rules of `recurring_revenue()`, through one function both
+  now read, `contracts.recurring_yearly()` (`recurring_revenue()` is
+  replaced with the same signature and rows), so a revenue lost is never
+  figured by a second rule. A revenue that shrinks while its contract runs
+  is not churn. The tool reads the financial year to today when no period
+  is given, and answers `available: false`, never an error, where the module
+  of the database does not have it yet.
+
 ## [0.36.0] — 2026-12-12
 
 ### Added

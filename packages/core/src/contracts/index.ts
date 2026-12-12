@@ -258,6 +258,31 @@ export async function contractsRecurringRevenue(
   }
 }
 
+/**
+ * `contracts.churn_by_month()`: for each month of the period, the customers
+ * under contract on its first day and those of them lost by the day after
+ * its last, their share, and per currency the monthly recurring revenue at
+ * its start, the part the contracts lost in the month brought, its share,
+ * and the average revenue per customer on its last day — read by the rules
+ * of `contracts.recurring_revenue()`.
+ *
+ * Like `counts_by_month()`, a function of the module that its migrations
+ * brought after 0.34.0: where the database does not have it yet, the read is
+ * absent — `available` false and no row — never an error.
+ */
+export async function contractsChurn(
+  backend: Backend,
+  args: { company_id: string; from: string; to: string },
+): Promise<{ churn: Row[]; available: boolean }> {
+  try {
+    const churn = await call(backend, 'churn_by_month', { p_company_id: args.company_id, p_from: args.from, p_to: args.to });
+    return { churn, available: true };
+  } catch (error) {
+    if (functionAbsent(error, 'churn_by_month')) return { churn: [], available: false };
+    throw error;
+  }
+}
+
 /** `contracts.amend()`: what changes and from when, applied and numbered in the contract's history. */
 export async function contractsAmend(backend: Backend, args: ContractsAmendArgs): Promise<{ amendment: Row }> {
   const amendment = await callOne(backend, 'amend', {
