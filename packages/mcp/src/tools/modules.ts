@@ -71,6 +71,7 @@ import {
   CONTRACT_SCHEDULE_FIELDS,
   CONTRACT_STATES,
   contractsAmend,
+  contractsChurn,
   contractsCard,
   contractsCounts,
   contractsDeadlines,
@@ -1792,6 +1793,27 @@ const CONTRACTS: ModuleToolset = {
             on: args['on'] as unknown as string | undefined,
           }),
         );
+      },
+    },
+    {
+      verb: 'churn',
+      title: 'Churn of the contracts, month by month',
+      effect: 'read',
+      description:
+        'The churn of the company\'s sale contracts, for each calendar month of the period. With no currency: customers_at_start, the distinct customers with a sale contract in force on the first day of the month; customers_lost, those of them with none in force the day after its last day — a contract ending on the last day of a month is lost in that month, and a customer who signs another contract in the month is not lost; customer_churn, customers_lost / customers_at_start, a share to four decimals (0.0250 is 2.5 %), null where nobody was under contract. Per currency, never converted, the company\'s always there: monthly_recurring_revenue_at_start, the monthly recurring revenue on the first day, as contracts_recurring_revenue reads it; monthly_recurring_revenue_lost, the part of it the contracts lost in the month brought; revenue_churn, lost / at start, a share to four decimals, null where none; average_revenue_per_customer, the monthly recurring revenue on the last day divided by the distinct customers whose schedules bring it. A projection of the contracts before tax, not revenue in the books: say so when you give it. A revenue that shrinks while its contract runs is not churn. A contract is in force as contracts_counts reads it. available false: the module of this database does not read it yet — say so rather than working it out from contracts_list. Left out, to is today and from the first day of the financial year that holds to; the answer states the period read. It reads; it changes nothing.',
+      input: z.object({
+        company_id: companyId,
+        from: periodFrom('First day of the period; its month is the first one read.'),
+        to: periodTo('Last day of the period; its month is the last one read.'),
+      }),
+      async run(backend, args) {
+        const period = await inPeriod(backend, {
+          company_id: args['company_id'] as unknown as string,
+          from: args['from'] as unknown as string | undefined,
+          to: args['to'] as unknown as string | undefined,
+        });
+        const read = await inSchema('contracts', () => contractsChurn(backend, period));
+        return { period: { from: period.from, to: period.to }, ...read };
       },
     },
     {

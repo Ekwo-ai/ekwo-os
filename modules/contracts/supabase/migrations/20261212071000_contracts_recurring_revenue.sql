@@ -57,11 +57,95 @@
 --   traces the year and the change over twelve months is read from the
 --   first row to the last.
 --
+-- **One rule, read by every figure of the contracts.** What a schedule
+-- brings in a year on a day is `contracts.recurring_yearly()`, one row per
+-- schedule counted and per day asked, with its contract, its party and its
+-- currency. `recurring_revenue()` sums it; the churn of a month
+-- (`contracts.churn_by_month()`) reads the same rows by contract, so that a
+-- revenue lost is never figured by a second rule.
+--
 -- `contracts.require()` answers first, by name: the module off for the
--- company, or the caller without `contracts.read`. The function is
+-- company, or the caller without `contracts.read`. The functions are
 -- `security invoker`; the policies decide every row.
 --
--- Additive: one function and its grants. No table, no column, no index.
+-- Additive: two functions and their grants. No table, no column, no index.
+
+create function contracts.recurring_yearly(
+  p_company_id uuid,
+  p_days       date[]
+)
+returns table (
+  read_on       date,
+  contract_id   uuid,
+  contact_id    uuid,
+  currency_code text,
+  yearly        numeric
+)
+language plpgsql
+stable
+set search_path = contracts, ekwo, pg_temp
+as $$
+#variable_conflict use_column
+begin
+  perform contracts.require(p_company_id, 'contracts.read', 'reading the recurring revenue of the contracts');
+
+  return query
+    with days as (
+      select distinct d as read_on from unnest(p_days) as d where d is not null
+    ),
+    schedules as (
+      select c.id as contract_id, c.contact_id, c.currency_code::text as currency_code,
+             contracts.in_force_span(c) as term,
+             s.id as schedule_id, s.frequency, s.quantity, s.unit_price, s.until,
+             coalesce((select min(i.period_start) from contracts.issues i
+                        where i.schedule_id = s.id and i.company_id = s.company_id), s.next_on) as first_on
+        from contracts.contracts c
+        join contracts.schedules s on s.contract_id = c.id and s.company_id = c.company_id
+       where c.company_id = p_company_id
+         and c.direction = 'sale'
+    ),
+    recurring as (
+      -- A one-off — no second period may start — is left out.
+      select r.* from schedules r
+       where r.term is not null
+         and (r.until is null or r.until >= contracts.step(r.first_on, r.frequency, 1))
+    )
+    select d.read_on, r.contract_id, r.contact_id, r.currency_code,
+           case when am.quantity_later then coalesce(am.quantity_then, issued.quantity, r.quantity)
+                else r.quantity end
+           * case when am.price_later then coalesce(am.price_then, issued.unit_price, r.unit_price)
+                  else r.unit_price end
+           * case r.frequency when 'weekly' then 52 when 'monthly' then 12 when 'quarterly' then 4 else 1 end
+      from days d
+      join recurring r
+        on r.term @> d.read_on
+       and r.first_on <= d.read_on
+       and (r.until is null or d.read_on < contracts.step(r.until, r.frequency, 1))
+      left join lateral (
+        select (array_agg(x.f ->> 'quantity' order by a.effective_on desc, a.number desc)
+                  filter (where x.f ? 'quantity' and a.effective_on <= d.read_on))[1]::numeric as quantity_then,
+               (array_agg(x.f ->> 'unit_price' order by a.effective_on desc, a.number desc)
+                  filter (where x.f ? 'unit_price' and a.effective_on <= d.read_on))[1]::numeric as price_then,
+               coalesce(bool_or(x.f ? 'quantity' and a.effective_on > d.read_on), false) as quantity_later,
+               coalesce(bool_or(x.f ? 'unit_price' and a.effective_on > d.read_on), false) as price_later
+          from contracts.amendments a
+          cross join lateral (select a.changes -> 'schedules' -> r.schedule_id::text as f) x
+         where a.contract_id = r.contract_id and a.company_id = p_company_id
+           and a.kind = 'amendment' and jsonb_typeof(x.f) = 'object'
+      ) am on true
+      left join lateral (
+        select l.quantity, l.unit_price
+          from contracts.issues i
+          join ekwo.document_lines l on l.document_id = i.document_id and l.company_id = i.company_id
+         where i.schedule_id = r.schedule_id and i.company_id = p_company_id and i.period_start <= d.read_on
+         order by i.period_start desc, l.sequence
+         limit 1
+      ) issued on am.quantity_later or am.price_later;
+end;
+$$;
+
+comment on function contracts.recurring_yearly(uuid, date[]) is
+  'What each schedule of the sale contracts of a company brings in a year on each day asked, before tax, in the currency of its contract, never converted nor rounded: one row per day and schedule counted, with its contract and its party (contact_id). A schedule counts on a day where its contract is in force (contracts.in_force_span()), from its first period to the end of the period that starts on its until; one that issues once is left out. quantity × unit_price brought to twelve months (52 weeks, 12 months, 4 quarters, 1 year); a quantity or a price an amendment changes after the day is read as the latest amendment effective by the day wrote it, else as the schedule invoiced it for its latest period started by the day, else as it stands. The one rule recurring_revenue() and churn_by_month() read. Needs contracts.read.';
 
 create function contracts.recurring_revenue(
   p_company_id uuid,
@@ -94,55 +178,11 @@ begin
         from generate_series(date_trunc('month', v_on) - interval '12 months', date_trunc('month', v_on),
                              interval '1 month') as g(day)
     ),
-    schedules as (
-      select c.id as contract_id, c.currency_code::text as currency_code, contracts.in_force_span(c) as term,
-             s.id as schedule_id, s.frequency, s.quantity, s.unit_price, s.until,
-             coalesce((select min(i.period_start) from contracts.issues i
-                        where i.schedule_id = s.id and i.company_id = s.company_id), s.next_on) as first_on
-        from contracts.contracts c
-        join contracts.schedules s on s.contract_id = c.id and s.company_id = c.company_id
-       where c.company_id = p_company_id
-         and c.direction = 'sale'
-    ),
-    recurring as (
-      -- A one-off — no second period may start — is left out.
-      select r.* from schedules r
-       where r.term is not null
-         and (r.until is null or r.until >= contracts.step(r.first_on, r.frequency, 1))
-    ),
     counted as (
-      select d.month, d.period_from, d.read_on, r.currency_code,
-             case when am.quantity_later then coalesce(am.quantity_then, issued.quantity, r.quantity)
-                  else r.quantity end
-             * case when am.price_later then coalesce(am.price_then, issued.unit_price, r.unit_price)
-                    else r.unit_price end
-             * case r.frequency when 'weekly' then 52 when 'monthly' then 12 when 'quarterly' then 4 else 1 end
-               as yearly
+      select d.month, d.period_from, d.read_on, y.currency_code, y.yearly
         from days d
-        join recurring r
-          on r.term @> d.read_on
-         and r.first_on <= d.read_on
-         and (r.until is null or d.read_on < contracts.step(r.until, r.frequency, 1))
-        left join lateral (
-          select (array_agg(x.f ->> 'quantity' order by a.effective_on desc, a.number desc)
-                    filter (where x.f ? 'quantity' and a.effective_on <= d.read_on))[1]::numeric as quantity_then,
-                 (array_agg(x.f ->> 'unit_price' order by a.effective_on desc, a.number desc)
-                    filter (where x.f ? 'unit_price' and a.effective_on <= d.read_on))[1]::numeric as price_then,
-                 coalesce(bool_or(x.f ? 'quantity' and a.effective_on > d.read_on), false) as quantity_later,
-                 coalesce(bool_or(x.f ? 'unit_price' and a.effective_on > d.read_on), false) as price_later
-            from contracts.amendments a
-            cross join lateral (select a.changes -> 'schedules' -> r.schedule_id::text as f) x
-           where a.contract_id = r.contract_id and a.company_id = p_company_id
-             and a.kind = 'amendment' and jsonb_typeof(x.f) = 'object'
-        ) am on true
-        left join lateral (
-          select l.quantity, l.unit_price
-            from contracts.issues i
-            join ekwo.document_lines l on l.document_id = i.document_id and l.company_id = i.company_id
-           where i.schedule_id = r.schedule_id and i.company_id = p_company_id and i.period_start <= d.read_on
-           order by i.period_start desc, l.sequence
-           limit 1
-        ) issued on am.quantity_later or am.price_later
+        join contracts.recurring_yearly(p_company_id, array(select x.read_on from days x)) y
+          on y.read_on = d.read_on
     ),
     currencies as (
       select co.currency_code::text as currency_code from ekwo.companies co where co.id = p_company_id
@@ -174,5 +214,7 @@ $$;
 comment on function contracts.recurring_revenue(uuid, date) is
   'The recurring revenue of the sale contracts of a company, a projection of their schedules and not revenue in the books, before tax. On a day (p_on, today when null): the sum over the schedules of the sale contracts in force that day — contracts.in_force_span() — of quantity × unit_price brought to twelve months (52 weeks, 12 months, 4 quarters, 1 year); a schedule counts from its first period to the end of the period that starts on its until, and one that issues once is left out. A quantity or a price an amendment changes after the day is read as the latest amendment effective by the day wrote it, else as the schedule invoiced it for its latest period started by the day, else as it stands. Per currency, never converted, rounded at its decimals; the company''s currency always answered, 0 where nothing counts. Rows in the shape of financial_analysis_by_month() with currency_code: aggregates annual_recurring_revenue and monthly_recurring_revenue (its twelfth), with no month at p_on, and for the month of p_on and the twelve before it at the last day of the month (p_on for its own). Needs contracts.read.';
 
+revoke execute on function contracts.recurring_yearly(uuid, date[]) from public, anon;
 revoke execute on function contracts.recurring_revenue(uuid, date) from public, anon;
+grant execute on function contracts.recurring_yearly(uuid, date[]) to authenticated, service_role;
 grant execute on function contracts.recurring_revenue(uuid, date) to authenticated, service_role;

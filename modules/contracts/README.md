@@ -46,7 +46,9 @@ running contract is terminated, not cancelled; an unsigned one is cancelled.
 | `contracts.list_templates(company, include_inactive)` | The templates, by category and name. |
 | `contracts.counts_by_month(company, from, to)` | The contracts and the distinct parties of each side by state, as the module holds them today, and per month of the range the distinct parties with a contract in force on a day of it — on the sale side, the customers under contract. In force from the start, or the signature where there is no start, to the end; running with no end, or renewed tacitly, it runs on; still being agreed, cancelled, over with no end, or with neither a start nor a signature, in no month. Every contract counted, none cut. |
 | `contracts.recurring_revenue(company, on)` | The annual recurring revenue of the sale contracts in force, and its monthly twelfth, per currency — a projection of their schedules, before tax, not revenue in the books. On a day (today by default), each schedule's `quantity × unit_price` brought to twelve months (weekly × 52, monthly × 12, quarterly × 4, yearly × 1), from its first period to the end of the period that starts on its `until`; a schedule that issues once is left out. A quantity or a price an amendment changes counts from the day the amendment holds from. Never converted: one row per currency, the company's always there. With no month, the figure on the day; then at the end of the month of the day and of each of the twelve before it. |
-| `contracts.in_force_span(contract)` | The days a contract is in force, as a range: the one definition `counts_by_month()` and `recurring_revenue()` share. |
+| `contracts.churn_by_month(company, from, to)` | For each month of the period: the customers with a sale contract in force on its first day, those of them with none the day after its last — a contract ending on the last day of a month is lost in it, a customer who signs another in the month is not — and their share; per currency, never converted, the monthly recurring revenue on its first day, the part the contracts lost in the month brought, its share, and the average revenue per customer on its last day. Shares to four decimals, null where there was nothing; read by the rules of `recurring_revenue()`. |
+| `contracts.in_force_span(contract)` | The days a contract is in force, as a range: the one definition `counts_by_month()`, `recurring_revenue()` and `churn_by_month()` share. |
+| `contracts.recurring_yearly(company, days)` | What each schedule of the sale contracts brings in a year on each day asked, with its contract, party and currency: the one rule `recurring_revenue()` and `churn_by_month()` read. |
 
 ```sql
 select contracts.upsert_contract(:company, 'CTR-0001', '{
@@ -107,6 +109,7 @@ the same ones.
 | `contracts_deadlines` | `ekwo contracts deadlines` | the view `deadlines` | no |
 | `contracts_counts` | — | `counts_by_month()` | no |
 | `contracts_recurring_revenue` | — | `recurring_revenue()` | no |
+| `contracts_churn` | — | `churn_by_month()` | no |
 | `contracts_upsert` | `ekwo contracts set <number>` | `upsert_contract()` | yes |
 | `contracts_schedule` | `ekwo contracts schedule <contract>` | `upsert_schedule()` | yes |
 | `contracts_issue_due` | `ekwo contracts issue [--on <date>]` | `issue_due()` | yes: drafts of the socle |
