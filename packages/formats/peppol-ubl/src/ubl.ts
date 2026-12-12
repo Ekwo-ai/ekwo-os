@@ -26,6 +26,12 @@ export const PROFILE_ID = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
 export interface Specification {
   customizationId: string;
   profileId: string;
+  /**
+   * Write the rate of zero of a group and a line outside the scope of VAT
+   * (category O). EN 16931 wants none there (BR-O-05) and Peppol omits it; an
+   * extension that makes the rate of every group mandatory writes it.
+   */
+  rateOutsideScope?: boolean;
 }
 
 const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
@@ -109,19 +115,19 @@ function party(model: PartyModel): Node {
 }
 
 /** The rate of a category, where the category has one: outside the scope of VAT there is none (BR-O-05). */
-function percent(category: string | null, rate: Decimal | null): Node {
+function percent(category: string | null, rate: Decimal | null, specification: Specification): Node {
   if (rate === null) return null;
-  if (category === 'O' && isZero(rate)) return null;
+  if (category === 'O' && isZero(rate) && specification.rateOutsideScope !== true) return null;
   return leaf('cbc:Percent', formatDecimal(rate));
 }
 
-function subtotal(model: SubtotalModel, currency: string): Node {
+function subtotal(model: SubtotalModel, currency: string, specification: Specification): Node {
   return group('cac:TaxSubtotal', [
     money('cbc:TaxableAmount', model.base, currency),
     money('cbc:TaxAmount', model.tax, currency),
     group('cac:TaxCategory', [
       leaf('cbc:ID', model.category),
-      percent(model.category, model.rate),
+      percent(model.category, model.rate, specification),
       leaf('cbc:TaxExemptionReasonCode', model.reasonCode),
       leaf('cbc:TaxExemptionReason', model.reason),
       vatScheme,
@@ -129,7 +135,7 @@ function subtotal(model: SubtotalModel, currency: string): Node {
   ]);
 }
 
-function line(model: LineModel, kind: DocumentModel['kind'], currency: string): Node {
+function line(model: LineModel, kind: DocumentModel['kind'], currency: string, specification: Specification): Node {
   const quantity = kind === 'Invoice' ? 'cbc:InvoicedQuantity' : 'cbc:CreditedQuantity';
   return group(kind === 'Invoice' ? 'cac:InvoiceLine' : 'cac:CreditNoteLine', [
     leaf('cbc:ID', model.id),
@@ -141,7 +147,7 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string): 
       group('cac:SellersItemIdentification', [leaf('cbc:ID', model.sellerItemId)]),
       group('cac:ClassifiedTaxCategory', [
         leaf('cbc:ID', model.category),
-        percent(model.category, model.rate),
+        percent(model.category, model.rate, specification),
         model.category === null ? null : vatScheme,
       ]),
       ...(model.properties ?? []).map((each) =>
@@ -276,7 +282,7 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
     // breakdown under it; a document without one is reported, not tidied.
     group('cac:TaxTotal', [
       money('cbc:TaxAmount', model.taxTotal, currency),
-      ...model.subtotals.map((each) => subtotal(each, currency)),
+      ...model.subtotals.map((each) => subtotal(each, currency, specification)),
     ]),
     group('cac:LegalMonetaryTotal', [
       money('cbc:LineExtensionAmount', model.lineTotal, currency),
@@ -285,7 +291,7 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
       money('cbc:PrepaidAmount', model.prepaid, currency),
       money('cbc:PayableAmount', model.payable, currency),
     ]),
-    ...model.lines.map((each) => line(each, kind, currency)),
+    ...model.lines.map((each) => line(each, kind, currency, specification)),
   ]) as string;
 
   const root = `<${kind} xmlns="${NAMESPACES[kind]}" xmlns:cac="${NAMESPACES.cac}" xmlns:cbc="${NAMESPACES.cbc}">`;

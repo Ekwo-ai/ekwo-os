@@ -19,8 +19,11 @@ All notable changes to this project are documented here. The format follows
   additional documents (BG-24), item properties (BG-32), the tax schemes of
   a party written otherwise than as its VAT identifier (BT-32), and the
   `schemeID` of the payment account (BT-84). `typeCode` is a string, so that
-  an extension may correct an invoice with an invoice (384). A file of
-  Peppol BIS Billing 3.0 is written byte for byte as before.
+  an extension may correct an invoice with an invoice (384).
+  `Specification.rateOutsideScope` writes the rate of zero of a group and a
+  line outside the scope of VAT, for an extension that makes the rate of
+  every group mandatory. A file of Peppol BIS Billing 3.0 is written byte
+  for byte as before.
 
 ### Changed
 - **A document wholly outside the scope of VAT is written without VAT
