@@ -11,6 +11,22 @@ somewhere has already run it.
 
 ### Added
 
+- **The Italian FatturaPA** (`@ekwo-ai/fatturapa`, profile `fatturapa`,
+  pack `it` 0.4.0). A new brick writes the file the Sistema di Interscambio
+  clears for a posted invoice (TD01) or credit note (TD04) — FPR12 to a
+  private party, FPA12 to the office of a public administration — under
+  schema 1.2.4 and the Specifiche tecniche operative del formato 1.5
+  (20 November 2026), named under the SdI convention (Specifiche tecniche
+  SdI 1.8.5), and names every check of the Elenco dei controlli 2.1 that
+  reads the file alone by its SdI error code. The Italian pack declares the
+  profile, mandatory from 1 January 2019, and the SdI as a clearance regime
+  of `einvoicing.fiscalisation`; its zero-rate sale codes carry their Natura
+  (N3.1, N3.2, N2.1, N4, N6.3, N6.7) and every sale code the RegimeFiscale
+  RF01, as `tax_attributes`. The Codice Fiscale, the Codice Destinatario and
+  the PEC address are identifiers of the company and of the contact (`CF`,
+  `SDI`, `PEC`). No migration, no change to the module; the signature and
+  the transmission through an accredited channel (SDICoop, SDIFTP, PEC) are
+  a transport's.
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
   writes flow 10 of the DGFiP external specifications v3.2 (30 April 2026):
