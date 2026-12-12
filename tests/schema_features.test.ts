@@ -53,7 +53,8 @@ describe('supports()', () => {
     expect(missingFeatures('0.32.1')).toEqual(['line_product_naming', 'document_analytics', 'key_database_role', 'portfolio_lines', 'document_counts']);
     expect(missingFeatures('0.33.0')).toEqual(['key_database_role', 'portfolio_lines', 'document_counts']);
     expect(missingFeatures('0.34.0')).toEqual(['document_counts']);
-    expect(missingFeatures('0.35.0')).toEqual([]);
+    expect(missingFeatures('0.35.0')).toEqual(['document_counts']);
+    expect(missingFeatures('0.36.0')).toEqual([]);
   });
 });
 

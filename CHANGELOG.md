@@ -48,8 +48,9 @@ somewhere has already run it.
   and a screen give the same figure from the same function. Both read, when
   no period is given, the financial year that holds today from its first
   day to today, as every report of the server does, and say the period
-  read; `document_counts` leaves drafts out. `document_counts` needs schema
-  0.35.0 and is refused by name below it (`SCHEMA_FEATURES.document_counts`);
+  read; `document_counts` leaves drafts out. `document_counts` needs the
+  schema of the release that carries `document_counts_by_month()`, 0.36.0,
+  and is refused by name below it (`SCHEMA_FEATURES.document_counts`);
   `contracts_counts` is offered where the module is installed, and answers
   `available: false` — never an error — where the module of the database
   does not count yet. No command of the command line: the readings of an
@@ -114,11 +115,6 @@ somewhere has already run it.
   lines still to reconcile, it is the `pending_bank_lines` of
   `portfolio_lines()`, the figure of a firm's cockpit. A key issued for the
   login reads it with `bank.read`.
-
-### Changed
-
-- The schema is 0.35.0 (`20261211090000`); the floor of the packages stays
-  at 0.19.0.
 
 ## [0.34.0] — 2026-12-08
 

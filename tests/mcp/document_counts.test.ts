@@ -37,6 +37,18 @@ let db: PGlite;
 let companyId: string;
 let ownerId: string;
 let strangerId: string;
+/** What `ekwo_schema_version()` said before the tests made it say the version of the feature. */
+let versionDefinition: string;
+
+/**
+ * The schema version the database answers. The migrations of this branch
+ * define the function before the release that numbers it, so the database
+ * says the version of the feature for the tool to be offered.
+ */
+const sayVersion = (version: string) =>
+  db.query(
+    `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${version}'::text $$`,
+  );
 
 interface Answer {
   period: { from: string; to: string };
@@ -46,6 +58,10 @@ interface Answer {
 
 beforeAll(async () => {
   db = await freshDatabase();
+  versionDefinition = (
+    await one<{ definition: string }>(db, `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`)
+  ).definition;
+  await sayVersion(SCHEMA_FEATURES.document_counts.since);
   strangerId = await newUser(db);
   const company = await newCompany(db, { country: pack.manifest.country, chart: pack.golden?.chart ?? null });
   companyId = company.companyId;
@@ -70,6 +86,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  await db.query(versionDefinition);
   await db.close();
 });
 
@@ -109,21 +126,13 @@ describe('document_counts', () => {
   });
 
   it('is refused by name on a schema older than the one that brought it', async () => {
-    const definition = (
-      await one<{ definition: string }>(
-        db,
-        `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`,
-      )
-    ).definition;
-    await db.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '0.34.0'::text $$`,
-    );
+    await sayVersion('0.35.0');
     try {
       await expect(
         readTools.documentCounts(backendFor(db, ownerId), { company_id: companyId, from: FROM, to: TO }),
       ).rejects.toThrow(new RegExp(`schema_too_old_for: document_counts_by_month\\(\\) needs schema ${SCHEMA_FEATURES.document_counts.since.replace(/\./g, '\\.')}`));
     } finally {
-      await db.query(definition);
+      await sayVersion(SCHEMA_FEATURES.document_counts.since);
     }
   });
 });
