@@ -20,6 +20,9 @@
  *   identifier (BT-31).
  * - **Every line carries its regime key** (BG-32 *clave de régimen*): the
  *   key of list L3A, L3B or L3C, qualified by the national tax.
+ * - **No amount paid.** What the books say is paid is the state of the
+ *   account, not a term of the invoice, and the public solution takes no
+ *   paid amount but zero (SPFE-CORE-68): the amount due is the total.
  * - The copy indicator, the fiscal QR code, the type and the modality of a
  *   corrected invoice (BG-24), and the `IBAN` scheme of the payment account.
  */
@@ -141,6 +144,11 @@ export function buildAeatModel(input: AeatUblInput, options: AeatUblOptions): Ae
   const ibanGiven = text(header.payee_account_identifier) === null ? text(header.payee_iban) !== null : text(header.payee_account_scheme) === 'iban';
   const payment = base.payment === null ? null : { ...base.payment, ...(ibanGiven && base.payment.iban !== null ? { accountScheme: 'IBAN' } : {}) };
 
+  // What the books say is paid is the state of the account when the file is
+  // written — a payment received, a credit note set against its invoice —
+  // and not a term of the invoice: the public solution takes no paid amount
+  // but zero (SPFE-CORE-68), so the file carries none, and the amount due is
+  // the total (BR-CO-16).
   const turned: Partial<DocumentModel> = corrective
     ? {
         taxTotal: negate(base.taxTotal),
@@ -148,10 +156,10 @@ export function buildAeatModel(input: AeatUblInput, options: AeatUblOptions): Ae
         lineTotal: negate(base.lineTotal),
         taxExclusive: negate(base.taxExclusive),
         taxInclusive: negate(base.taxInclusive),
-        prepaid: negateOrNull(base.prepaid),
-        payable: negate(base.payable),
+        prepaid: null,
+        payable: negate(base.taxInclusive),
       }
-    : {};
+    : { prepaid: null, payable: base.taxInclusive };
 
   const documentModel: DocumentModel = {
     ...base,

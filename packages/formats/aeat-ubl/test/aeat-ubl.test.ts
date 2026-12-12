@@ -202,8 +202,14 @@ describe('every published rule, broken alone', () => {
     only(creditNote.input, 'BR-ES-CO-9', { precedingInvoice: { number: 'A-2027-0001', issueDate: '2027-11-21' } });
   });
 
-  it('SPFE-CORE-68: nothing is paid in advance on the invoice', () => {
-    only(changed(invoice, { header: { amount_paid: '73.20', amount_residual: '200.00' } }), 'SPFE-CORE-68');
+  it('SPFE-CORE-68: what the books say is paid is not written, and the amount due is the total', () => {
+    const { file, violations } = generateAeatUbl(changed(invoice, { header: { amount_paid: '73.20', amount_residual: '200.00' } }));
+    expect(violations).toEqual([]);
+    expect(file).not.toContain('PrepaidAmount');
+    expect(file).toContain('<cbc:PayableAmount currencyID="EUR">273.20</cbc:PayableAmount>');
+    const settled = generateAeatUbl(changed(creditNote, { header: { amount_paid: '121.00', amount_residual: '0.00' } }), creditNote.options);
+    expect(settled.violations).toEqual([]);
+    expect(settled.file).toContain('<cbc:PayableAmount currencyID="EUR">-121.00</cbc:PayableAmount>');
   });
 
   it('SPFE-CORE-18: a transfer names an account, and nothing else does', () => {

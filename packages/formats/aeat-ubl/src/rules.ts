@@ -123,9 +123,6 @@ export function checkAeat(model: AeatModel): Violation[] {
   }
 
   // --- Payment ------------------------------------------------------------
-  if (document.prepaid !== null && !isZero(document.prepaid)) {
-    out.push({ code: 'SPFE-CORE-68', message: `The invoice says ${formatDecimal(document.prepaid, 2)} was paid in advance, and the public solution takes no paid amount but zero.` });
-  }
   if (document.payment !== null) {
     const transfer = document.payment.meansCode === '30' || document.payment.meansCode === '49';
     if (transfer && document.payment.iban === null) {

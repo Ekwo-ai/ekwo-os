@@ -40,6 +40,7 @@ brick of `packages/formats` that depends on another.
 | BT-ES-1 *indicador de copia* | `false`, or `true` with `options.copy` for the faithful copy of article 4 |
 | BG-24 *QR fiscal* | `options.fiscalQr`: the URL of the QR code of VERI\*FACTU or TicketBAI, which `@ekwo-ai/verifactu` computes |
 | BT-84 with `schemeID="IBAN"`, as the example file of the AEAT writes it | Written for an account given as an IBAN |
+| BT-113 only at zero (SPFE-CORE-68) | No amount paid is written: what the books say is paid — a payment received, a credit note set against its invoice — is the state of the account, not a term of the invoice; the amount due (BT-115) is the total |
 | BT-119 in every group (BR-ES-15) | The rate of zero is written on a group outside the scope of VAT (O) too, which EN 16931:2017 leaves out |
 
 ## Sources
@@ -92,7 +93,6 @@ replaces. Then, by the identifier of the AEAT:
 | BR-ES-IVA-CR-19 | Under regime 14 or 15, the operations are dated after the invoice |
 | BR-ES-CO-6 | The payment is not due before the operations |
 | BR-ES-7, BR-ES-CO-9 | The invoice referred to has a date, not after this one's |
-| SPFE-CORE-68 | Nothing is paid in advance |
 | SPFE-CORE-18 | A transfer or a direct debit (30, 49) names an account, and no other means does |
 | SPFE-CORE-51 | A corrected invoice says why it corrects: R1 to R4 |
 | SPFE-LIST-10, SPFE-LIST-09 | A category is one of list L4 (no K); a national tax is IVA, IPSI or IGIC; a regime key is on the list of its tax; under IVA, no category L or M |
