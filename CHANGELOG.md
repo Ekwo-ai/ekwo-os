@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.36.0] — 2026-12-12
+
 ### Added
 
 - **The Italian FatturaPA** (`@ekwo-ai/fatturapa`, profile `fatturapa`,
@@ -54,17 +56,14 @@ somewhere has already run it.
   that are coming. Each line names its brick, the provider's own page and one
   state — available, operated by Ekwo Cloud, or planned with no date.
 
-
 - **What the DES file was validated against** (`@ekwo-ai/des`). Its README
   gains a *Validated against* section: no XSD is published, so the table of
   checks of the customs cahier des charges was transcribed into one, and the
   file of the French golden year passes it.
 
-
 - **What the eCDF file was validated against** (`@ekwo-ai/ecdf`). Its
   README gains a *Validated against* section: the file of the Luxembourg
   golden year passes the published schema, unmodified, with `xmlschema`.
-
 
 - **The bytes of a FEC** (`@ekwo-ai/fec`, `encodeFec()`). The file is
   written in ISO 8859-15 by default, one of the character sets article
@@ -74,7 +73,6 @@ somewhere has already run it.
   an account label, which a UTF-8 file kept. Its README gains a *Validated
   against* section: the file checked against the specification and the
   controls of the DGFiP tester, whose Windows build could not run here.
-
 
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
@@ -180,7 +178,27 @@ somewhere has already run it.
   `portfolio_lines()`, the figure of a firm's cockpit. A key issued for the
   login reads it with `bank.read`.
 
+- **The real upgrade from every published release** (`docs/releasing.md`,
+  `docs/load.md`). The end-to-end run on a throwaway hosted project upgraded
+  every release on npm, `0.4.1` to `0.34.0`, to `main` in one `ekwo migrate`
+  each, then posted, declared, closed and re-opened a year: forty runs, all
+  green, with what they found. The six hot paths are timed at 10,000 and
+  100,000 documents on the same project, as the owner over SQL and as a
+  member over PostgREST, with the reads that are over budget.
+
+- **The refusals of the settlement and of two modules, named by tests**
+  (`tests/settlement_refusals.test.ts`). A payment booked twice, a matching
+  of more than a line has open, a paid amount keyed by hand, an opening line
+  without an account, and seven refusals of the modules `assets` (fixed
+  assets) and `tax` (corporate tax) are each asked and checked by their
+  code, and that nothing was written. No change to the schema or to any
+  package.
+
 ### Changed
+
+- **The schema is 0.36.0** (`20261212100000_schema_version_0_36_0`); the floor
+  of the packages stays at 0.19.0. No 0.35.0 was released: this release
+  follows 0.34.0.
 
 - **Ending a contract asks for the day it ended** (module `contracts`,
   `20261212090000_contracts_an_ended_contract_carries_its_end`). A contract
@@ -194,6 +212,40 @@ somewhere has already run it.
   left; with its day, it is in force until then. A contract ended without its
   day before this rule is not rewritten and is edited as it stands; the
   readings find it in force in no month until it is given its `ends_on`.
+
+- **A line handed to an electronic invoicing brick names its tax.** The
+  issue path reads the tax that `document_line_items` already publishes for
+  each line, so a brick can tell which row of the tax summary a line belongs
+  to. The bricks that do not read it ignore it.
+
+- **The golden replay under Node 24 is a required job of the CI**, as it is
+  under Node 22: its four shards pass under Node 24.17.0.
+
+- **The texts that are not a pack's read for every country.** The opening of
+  `docs/languages.md`, `docs/packs.md` and the rules of `modules/README.md`
+  speak of a country and of `packs/<cc>/`, and the entry of 0.34.0 on the
+  obligations of the year says what a pack can declare rather than one pack's
+  forms.
+
+### Fixed
+
+- **Belgium: every prefix the annual accounts template writes is declared**
+  (`@ekwo-ai/xbrl-cbso`). `spu`, `bnf` and `gtd` were missing, so a filing
+  reporting 9905 carried `spu:m1` with no `xmlns:spu`, and Arelle on the NBB
+  taxonomy 26.0.15 rejected it; the generator now refuses a prefix it cannot
+  declare. The identities `22/27` and `28` of the fixed assets follow the
+  formula linkbase of `m01-f`, revaluation surpluses and write-downs
+  included. The README says what the file was validated against.
+
+- **The end-to-end run follows the socle into its own schema**
+  (`scripts/e2e-supabase.mjs`). The socle has lived in `ekwo` since 0.22.0
+  and the script still read `public`, so a run stopped at its first query
+  after the install. Every connection now puts the socle's schema first, found
+  by its marker as the command line finds it, PostgREST calls name it, and
+  `--reset` drops it with the rest.
+
+- **The MCP image builds the French e-reporting brick** (`Dockerfile`), which
+  the core depends on since the report of a period.
 
 ## [0.34.0] — 2026-12-08
 
