@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.35.0] — 2026-12-12
+
 ### Added
 
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
@@ -58,6 +60,11 @@ somewhere has already run it.
   lines still to reconcile, it is the `pending_bank_lines` of
   `portfolio_lines()`, the figure of a firm's cockpit. A key issued for the
   login reads it with `bank.read`.
+
+### Changed
+
+- **The schema is 0.35.0** (`20261212030000_schema_version_0_35_0`); the floor
+  of the packages stays at 0.19.0.
 
 ## [0.34.0] — 2026-12-08
 
