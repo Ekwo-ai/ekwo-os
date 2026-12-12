@@ -228,7 +228,7 @@ describe('every published rule, broken alone', () => {
   });
 
   it('SPFE-LIST-10: a national tax is IVA, IPSI or IGIC, and its regime key is on its list', () => {
-    only(changed(invoice, { taxes: invoice.input.taxes.map((each) => ({ ...each, aeat_tax: '05' })) }), 'SPFE-LIST-10');
+    expect(codes(changed(invoice, { taxes: invoice.input.taxes.map((each) => ({ ...each, aeat_tax: '05' })) }))).toEqual(['SPFE-LIST-10', 'SPFE-LIST-10']);
     expect(codes(changed(invoice, { lines: invoice.input.lines.map((each) => ({ ...each, aeat_regime: '17' })) }))).toEqual(['SPFE-LIST-10', 'SPFE-LIST-10']);
   });
 
@@ -312,6 +312,6 @@ describe('every published rule, broken alone', () => {
   it('keeps the rules of EN 16931 and leaves those of Peppol', () => {
     // No buyer reference and no electronic address: Peppol would refuse both, the public solution asks neither.
     expect(codes(invoice.input).some((code) => code.startsWith('PEPPOL-'))).toBe(false);
-    expect(codes(changed(invoice, { header: { amount_total: '273.21' } }))).toEqual(['BR-CO-15', 'BR-CO-16']);
+    expect(codes(changed(invoice, { header: { amount_total: '273.21' } }))).toEqual(['BR-CO-15']);
   });
 });

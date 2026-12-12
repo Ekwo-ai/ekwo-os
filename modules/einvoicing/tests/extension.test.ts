@@ -49,7 +49,7 @@ const totalsOf = (documentId: string) =>
 describe('a posted invoice and a credit note, in a profile that extends EN 16931 in UBL', () => {
   it('writes the invoice the books posted, breaking no rule', async () => {
     expect(profileOf(s.pack)).toBe(PROFILE);
-    const invoice = await sale(db, s, { date: '2027-11-02' });
+    const invoice = await sale(db, s, { date: '2026-11-02' });
     const produced = await validateEinvoice(s.backend, { document_id: invoice, include_file: true });
     expect(produced['violations']).toEqual([]);
     expect(produced['brick']).toBe('@ekwo-ai/aeat-ubl');
@@ -62,11 +62,11 @@ describe('a posted invoice and a credit note, in a profile that extends EN 16931
   });
 
   it('writes a credit note as a corrected invoice, its amounts the books\' with the sign turned, and names why it corrects as missing', async () => {
-    const invoice = await sale(db, s, { date: '2027-11-02' });
+    const invoice = await sale(db, s, { date: '2026-11-02' });
     const credit = await sale(db, s, {
       docType: 'sale_credit_note',
       credits: invoice,
-      date: '2027-11-20',
+      date: '2026-11-20',
       lines: [{ name: 'Returned licence', quantity: '1', price: '100.00' }],
     });
     const produced = await validateEinvoice(s.backend, { document_id: credit, include_file: true });
