@@ -36,8 +36,9 @@
 --   replaced. A figure no amendment changes after the day is the schedule's
 --   own. One that an amendment changes after the day is the one the latest
 --   amendment effective on or before the day wrote; where none did, the one
---   the schedule invoiced for its latest period started by the day (the line
---   of that issue, read under the policies of the documents); where it
+--   the schedule invoiced for its latest period started by the day (the
+--   product line of that issue, read under the policies of the documents —
+--   a heading or a note added to the draft is not it); where it
 --   invoiced none, the schedule's own. Any other field an amendment changes —
 --   the dates of the contract, a frequency — is read as it stands;
 -- - **per currency, never converted.** A contract invoices in its currency
@@ -136,10 +137,13 @@ begin
              and a.kind = 'amendment' and jsonb_typeof(x.f) = 'object'
         ) am on true
         left join lateral (
+          -- The product line issue_due() wrote: a heading or a note its
+          -- reader added to the draft carries no quantity or price of it.
           select l.quantity, l.unit_price
             from contracts.issues i
             join ekwo.document_lines l on l.document_id = i.document_id and l.company_id = i.company_id
            where i.schedule_id = r.schedule_id and i.company_id = p_company_id and i.period_start <= d.read_on
+             and l.line_type = 'product'
            order by i.period_start desc, l.sequence
            limit 1
         ) issued on am.quantity_later or am.price_later

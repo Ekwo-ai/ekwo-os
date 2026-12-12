@@ -196,6 +196,52 @@ describe('contracts.recurring_revenue()', () => {
     expect(yearly(july, null)).toBe('8360.00');
   });
 
+  it('reads the product line of the latest issue, not a heading its reader added before it', async () => {
+    const own = await newCompany(db, { name: 'Headed Agreements' });
+    await asUser(db, own.ownerId, () => db.query(`select enable_module($1, 'contracts')`, [own.companyId]));
+    const party = await newContact(db, own.companyId, { name: 'Customer' });
+    const agreement = (
+      await one<{ id: string }>(
+        db,
+        `insert into contracts.contracts (company_id, contact_id, number, name, kind, direction, state, starts_on)
+         values ($1, $2, 'H-1', 'H-1', 'subscription', 'sale', 'active', '2026-01-01') returning id`,
+        [own.companyId, party],
+      )
+    ).id;
+    const line = (
+      await one<{ id: string }>(
+        db,
+        `insert into contracts.schedules (company_id, contract_id, name, quantity, unit_price, frequency, next_on)
+         values ($1, $2, 'Line', 1, 100, 'monthly', '2026-01-01') returning id`,
+        [own.companyId, agreement],
+      )
+    ).id;
+    await asUser(db, own.ownerId, () => db.query(`select * from contracts.issue_due($1, date '2026-03-31')`, [own.companyId]));
+    const march = (
+      await one<{ document_id: string }>(
+        db,
+        `select document_id from contracts.issues where schedule_id = $1 order by period_start desc limit 1`,
+        [line],
+      )
+    ).document_id;
+    await asUser(db, own.ownerId, () =>
+      db.query(
+        `insert into document_lines (document_id, company_id, sequence, line_type, name) values ($1, $2, 5, 'section', 'Heading')`,
+        [march, own.companyId],
+      ),
+    );
+    await asUser(db, own.ownerId, () =>
+      db.query(
+        `select contracts.amend($1, $2, 'New price', date '2026-05-01',
+                                jsonb_build_object('schedules', jsonb_build_object($3::text, jsonb_build_object('unit_price', 150))))`,
+        [own.companyId, agreement, line],
+      ),
+    );
+    // Before the amendment, the 100 the March issue invoiced: 1 200.
+    const code = (await one<{ code: string }>(db, `select currency_code as code from companies where id = $1`, [own.companyId])).code;
+    expect(yearly(await readAs(own.ownerId, own.companyId, '2026-04-15'), null, code)).toBe('1200.00');
+  });
+
   it('answers each currency on its own rows, never converted or added', async () => {
     const found = await readAs(ownerId, companyId, '2026-06-15');
     expect(Number(yearly(found, null, otherCurrency))).toBe(120);
