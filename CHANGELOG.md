@@ -174,9 +174,9 @@ somewhere has already run it.
   older installation keeps its calendar. `filed_by` says who among them files
   it, from a closed vocabulary of what a company records: absent, every
   company; `vat_identified`, a company that records a VAT number
-  (`tax_report_templates.filed_by`). Belgium declares the deposit of the
-  annual accounts and the annual customer listing, filed by the companies
-  identified for VAT (pack 1.27.0).
+  (`tax_report_templates.filed_by`). A pack declares so the deposit of the
+  annual accounts on the company's financial year, or a yearly listing that
+  only the companies identified for VAT file.
 - **The books, read from a BI tool** (`20261207160216_reporting_views`,
   `budgets` `20261207160217_budgets_reporting_lines`, `docs/bi-tools.md`).
   Six read-only views in `ekwo` — `reporting_entry_lines`,
