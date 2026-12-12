@@ -46,6 +46,13 @@ somewhere has already run it.
   before; it is the first brick to depend on another, and
   `tests/formats.test.ts` lets a brick import exactly the bricks it lists.
   No table, no migration.
+- **The connectors, in one list** (`docs/compatibility.md`). The page of the
+  exports `ekwo import` reads now lists every integration, available or
+  planned: the banks read through their API, the electronic invoicing
+  standards and the Peppol access points, the MCP server and the Claude
+  connector, and the read-and-write connections to other accounting software
+  that are coming. Each line names its brick, the provider's own page and one
+  state — available, operated by Ekwo Cloud, or planned with no date.
 
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
