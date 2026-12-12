@@ -54,6 +54,17 @@ somewhere has already run it.
   that are coming. Each line names its brick, the provider's own page and one
   state — available, operated by Ekwo Cloud, or planned with no date.
 
+
+- **The bytes of a FEC** (`@ekwo-ai/fec`, `encodeFec()`). The file is
+  written in ISO 8859-15 by default, one of the character sets article
+  A. 47 A-1 of the Livre des procédures fiscales lists; a dash or a curly
+  quote outside it becomes its plain equivalent, any other character is
+  refused by name. The golden year of the French pack carried an em dash in
+  an account label, which a UTF-8 file kept. Its README gains a *Validated
+  against* section: the file checked against the specification and the
+  controls of the DGFiP tester, whose Windows build could not run here.
+
+
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
   writes flow 10 of the DGFiP external specifications v3.2 (30 April 2026):
