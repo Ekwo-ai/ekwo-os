@@ -26,7 +26,8 @@ describe('the golden files', () => {
     it(`${each.name} is written as it was, and breaks no rule`, () => {
       const { file, violations } = generateAeatUbl(each.input, each.options);
       const path = join(golden, `${each.name}.xml`);
-      if (process.env['UPDATE_GOLDEN'] === '1' || !existsSync(path)) writeFileSync(path, file);
+      if (process.env['UPDATE_GOLDEN'] === '1') writeFileSync(path, file);
+      expect(existsSync(path), `${path}: run once with UPDATE_GOLDEN=1, and read it`).toBe(true);
       expect(file).toBe(readFileSync(path, 'utf8'));
       expect(violations).toEqual([]);
     });

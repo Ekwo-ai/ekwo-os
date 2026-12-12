@@ -27,6 +27,26 @@ somewhere has already run it.
   `SDI`, `PEC`). No migration, no change to the module; the signature and
   the transmission through an accredited channel (SDICoop, SDIFTP, PEC) are
   a transport's.
+- **The Spanish B2B electronic invoice** (`@ekwo-ai/aeat-ubl`, profile
+  `aeat-ubl`). A new brick writes the invoice of the public e-invoicing
+  solution of the AEAT, annex I of Orden HAC/1028/2026 (BOE 5 October 2026):
+  EN 16931 in UBL, extended by the public solution, version 1.0.0. A credit
+  note is a corrected invoice of type 384, by difference, its amounts with
+  the sign turned; the parties are named by their NIF; every line carries its
+  regime key; the copy indicator, the fiscal QR code and the type of a
+  correction are written where they are given. Every rule broken comes back
+  by the identifier the AEAT publishes — the rules of EN 16931, then the
+  `BR-ES-*` business rules of annex I (v0.1, 19 November 2026) and the
+  `SPFE-*` business errors. A Spanish company now validates and issues its
+  invoices instead of being refused with `format_without_brick`; a credit
+  note issued from the books names `SPFE-CORE-51` until its header says why
+  it corrects (R1 to R4), which the books do not record. The brick builds on
+  `@ekwo-ai/peppol-ubl`, which exports its model, its writer and its rules
+  for a writer of an extension of EN 16931, and writes every Peppol file as
+  before; it is the first brick to depend on another, and
+  `tests/formats.test.ts` lets a brick import exactly the bricks it lists.
+  No table, no migration.
+
 - **The French e-reporting of a period** (`@ekwo-ai/fr-ereporting`,
   `fiscalReport()`, `ekwo einvoice report`, `einvoicing_report`). A new brick
   writes flow 10 of the DGFiP external specifications v3.2 (30 April 2026):
