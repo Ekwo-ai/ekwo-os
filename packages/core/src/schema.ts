@@ -404,10 +404,11 @@ export const SCHEMA_FEATURES = {
    * (`20261211080000_documents_are_counted_by_month`). Below it,
    * `document_counts_by_month()` — the MCP server's `document_counts` — is
    * refused by name; the list of documents still answers it, counted by
-   * whoever reads it.
+   * whoever reads it. The release 0.35.0 does not carry the function, so
+   * the first schema that has it is the one after it.
    */
   document_counts: {
-    since: '0.35.0',
+    since: '0.36.0',
     columns: [],
     functions: ['document_counts_by_month'],
   },
