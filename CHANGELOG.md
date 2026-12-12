@@ -55,6 +55,12 @@ somewhere has already run it.
   state — available, operated by Ekwo Cloud, or planned with no date.
 
 
+- **What the DES file was validated against** (`@ekwo-ai/des`). Its README
+  gains a *Validated against* section: no XSD is published, so the table of
+  checks of the customs cahier des charges was transcribed into one, and the
+  file of the French golden year passes it.
+
+
 - **What the eCDF file was validated against** (`@ekwo-ai/ecdf`). Its
   README gains a *Validated against* section: the file of the Luxembourg
   golden year passes the published schema, unmodified, with `xmlschema`.
