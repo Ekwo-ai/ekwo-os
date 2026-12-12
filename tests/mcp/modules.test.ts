@@ -156,6 +156,7 @@ describe('the loader', () => {
     expect(names.filter((name) => name.startsWith('contracts_')).sort()).toEqual([
       'contracts_amend',
       'contracts_card',
+      'contracts_churn',
       'contracts_counts',
       'contracts_deadlines',
       'contracts_from_template',
