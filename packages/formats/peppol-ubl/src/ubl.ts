@@ -12,12 +12,23 @@
  */
 
 import { type Decimal, formatDecimal, isZero } from './decimal.js';
-import type { DocumentModel, LineModel, PartyModel, SubtotalModel } from './model.js';
+import type { AdditionalDocumentModel, DocumentModel, LineModel, PartyModel, SubtotalModel } from './model.js';
 
 /** BT-24: what the file claims to conform to. */
 export const CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
 /** BT-23: the one business process Peppol BIS Billing 3.0 defines. */
 export const PROFILE_ID = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
+
+/**
+ * What a file declares it follows: BT-24 and BT-23. Peppol BIS Billing 3.0
+ * unless a writer of another specification of EN 16931 in UBL says otherwise.
+ */
+export interface Specification {
+  customizationId: string;
+  profileId: string;
+}
+
+const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
 
 const NAMESPACES = {
   Invoice: 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2',
@@ -79,7 +90,14 @@ function party(model: PartyModel): Node {
         leaf('cbc:CountrySubentity', a.region),
         group('cac:Country', [leaf('cbc:IdentificationCode', a.country)]),
       ]),
-    model.vatId === null ? null : group('cac:PartyTaxScheme', [leaf('cbc:CompanyID', model.vatId), vatScheme]),
+    ...(model.taxSchemes === undefined
+      ? [model.vatId === null ? null : group('cac:PartyTaxScheme', [leaf('cbc:CompanyID', model.vatId), vatScheme])]
+      : model.taxSchemes.map((each) =>
+          group('cac:PartyTaxScheme', [
+            leaf('cbc:CompanyID', each.companyId, { schemeID: each.schemeId }),
+            group('cac:TaxScheme', [leaf('cbc:ID', each.taxScheme)]),
+          ]),
+        )),
     group('cac:PartyLegalEntity', [
       leaf('cbc:RegistrationName', model.registrationName),
       leaf('cbc:CompanyID', model.legalId, { schemeID: model.legalIdScheme }),
@@ -126,6 +144,13 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string): 
         percent(model.category, model.rate),
         model.category === null ? null : vatScheme,
       ]),
+      ...(model.properties ?? []).map((each) =>
+        group('cac:AdditionalItemProperty', [
+          leaf('cbc:Name', each.name),
+          leaf('cbc:Value', each.value),
+          leaf('cbc:ValueQualifier', each.qualifier),
+        ]),
+      ),
     ]),
     model.netPrice === null
       ? null
@@ -142,7 +167,16 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string): 
   ]);
 }
 
-export function writeUbl(model: DocumentModel): string {
+function additionalDocument(model: AdditionalDocumentModel): Node {
+  return group('cac:AdditionalDocumentReference', [
+    leaf('cbc:ID', model.id),
+    leaf('cbc:UUID', model.uuid),
+    leaf('cbc:DocumentTypeCode', model.typeCode),
+    leaf('cbc:DocumentDescription', model.description),
+  ]);
+}
+
+export function writeUbl(model: DocumentModel, specification: Specification = PEPPOL): string {
   const { kind, currency } = model;
   const invoice = kind === 'Invoice';
 
@@ -171,7 +205,7 @@ export function writeUbl(model: DocumentModel): string {
       model.payment.iban === null
         ? null
         : group('cac:PayeeFinancialAccount', [
-            leaf('cbc:ID', model.payment.iban),
+            leaf('cbc:ID', model.payment.iban, { schemeID: model.payment.accountScheme ?? null }),
             group('cac:FinancialInstitutionBranch', [leaf('cbc:ID', model.payment.bic)]),
           ]),
     ]);
@@ -196,11 +230,14 @@ export function writeUbl(model: DocumentModel): string {
           leaf('cbc:DocumentTypeCode', '50'),
         ]);
 
+  const copyIndicator = model.copyIndicator === undefined ? null : leaf('cbc:CopyIndicator', String(model.copyIndicator));
+
   const head: Node[] = invoice
     ? [
-        leaf('cbc:CustomizationID', CUSTOMIZATION_ID),
-        leaf('cbc:ProfileID', PROFILE_ID),
+        leaf('cbc:CustomizationID', specification.customizationId),
+        leaf('cbc:ProfileID', specification.profileId),
         leaf('cbc:ID', model.number),
+        copyIndicator,
         leaf('cbc:IssueDate', model.issueDate),
         leaf('cbc:DueDate', model.dueDate),
         leaf('cbc:InvoiceTypeCode', model.typeCode),
@@ -210,9 +247,10 @@ export function writeUbl(model: DocumentModel): string {
         leaf('cbc:BuyerReference', model.buyerReference),
       ]
     : [
-        leaf('cbc:CustomizationID', CUSTOMIZATION_ID),
-        leaf('cbc:ProfileID', PROFILE_ID),
+        leaf('cbc:CustomizationID', specification.customizationId),
+        leaf('cbc:ProfileID', specification.profileId),
         leaf('cbc:ID', model.number),
+        copyIndicator,
         leaf('cbc:IssueDate', model.issueDate),
         leaf('cbc:TaxPointDate', model.taxPointDate),
         leaf('cbc:CreditNoteTypeCode', model.typeCode),
@@ -227,6 +265,7 @@ export function writeUbl(model: DocumentModel): string {
     billingReference,
     group('cac:ContractDocumentReference', [leaf('cbc:ID', model.contractReference)]),
     // In both schemas the additional documents come before the project.
+    ...(model.additionalDocuments ?? []).map(additionalDocument),
     project,
     group('cac:AccountingSupplierParty', [party(model.seller)]),
     group('cac:AccountingCustomerParty', [party(model.buyer)]),
