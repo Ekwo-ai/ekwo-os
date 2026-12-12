@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asUser, expectError, freshDatabase, rows } from '../../../tests/helpers/db.js';
+import { asUser, expectError, freshDatabase, rows, withoutTrigger } from '../../../tests/helpers/db.js';
 import { newCompany, newContact, newUser } from '../../../tests/helpers/factory.js';
 
 // `contracts.counts_by_month()` counts the contracts of a company by state as
@@ -88,8 +88,14 @@ beforeAll(async () => {
   await contract(companyId, a, 'S-2', { state: 'active', starts_on: '2025-01-01', ends_on: '2025-12-31', renewal: 'tacit' });
   // B: signed on 10 February, no start and no end — it runs on from its signature.
   await contract(companyId, b, 'S-3', { state: 'signed', signed_on: '2026-02-10' });
-  // C: over with no end written, and still being agreed: never in force.
-  await contract(companyId, c, 'S-4', { state: 'terminated', starts_on: '2026-01-01' });
+  // C: over with no end written, and still being agreed: never in force. The
+  // module refuses a contract ended without its end since
+  // 20261212090000; S-4 is one written before, its end taken away past the
+  // trigger as an older installation holds it.
+  await contract(companyId, c, 'S-4', { state: 'terminated', starts_on: '2026-01-01', ends_on: '2026-01-31' });
+  await withoutTrigger(db, 'contracts.contracts', 'contracts_contracts_complete', () =>
+    db.query(`update contracts.contracts set ends_on = null where company_id = $1 and number = 'S-4'`, [companyId]),
+  );
   await contract(companyId, c, 'S-5', { state: 'draft', starts_on: '2026-01-01' });
   // D: expired at the end of January.
   await contract(companyId, d, 'S-6', { state: 'expired', starts_on: '2025-06-01', ends_on: '2026-01-31' });
