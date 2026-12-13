@@ -275,7 +275,7 @@ describe('onSocle() on a database older than a rename', () => {
       updated.push({ table, patch, where });
       return [patch] as T[];
     };
-    return { backend: onSocle(inner, socle), selects, calls, inserted, updated };
+    return { backend: onSocle(inner, socle), inner, selects, calls, inserted, updated };
   }
 
   it('calls a renamed function under its former name, and refuses it below the feature that brought it', async () => {
@@ -320,6 +320,38 @@ describe('onSocle() on a database older than a rename', () => {
     expect(created).toEqual([{ name: 'Customer', tax_number: 'BE0123456749' }]);
     await at.backend.update('companies', { tax_number: 'BE0123456749' }, [{ column: 'id', op: 'eq', value: 'c' }]);
     expect(at.updated[0]?.patch).toEqual({ vat_number: 'BE0123456749' });
+  });
+
+  it('reads every column with *, a renamed one given back under its new name', async () => {
+    const at = older('0.36.0', [{ id: 'k', vat_number: 'BE0123456749', name: 'Customer' }]);
+    expect(await at.backend.select({ table: 'contacts', columns: ['*'] })).toEqual([{ id: 'k', tax_number: 'BE0123456749', name: 'Customer' }]);
+    expect(at.selects[0]?.columns).toEqual(['*']);
+    expect(at.calls).toEqual(['ekwo_schema_version']);
+
+    const template = older('0.36.0', [{ code: 'S21', vat_category: 'S' }]);
+    expect(await template.backend.select({ table: 'tax_templates', columns: ['*'] })).toEqual([{ code: 'S21', tax_category: 'S' }]);
+
+    // A write returns `*` when it names nothing to return, and with `*`.
+    const written = older('0.36.0');
+    written.inner.insert = async <T>(): Promise<T[]> => [{ id: 'k', vat_number: 'BE0123456749' }] as T[];
+    written.inner.update = async <T>(): Promise<T[]> => [{ id: 'k', vat_category: 'S' }] as T[];
+    expect(await written.backend.insert('contacts', [{ name: 'Customer' }])).toEqual([{ id: 'k', tax_number: 'BE0123456749' }]);
+    expect(await written.backend.insert('contacts', [{ name: 'Customer' }], ['*'])).toEqual([{ id: 'k', tax_number: 'BE0123456749' }]);
+    // country-literal: `id` is the column of every table, not a country.
+    expect(await written.backend.update('taxes', { name: 'Standard' }, [{ column: 'id', op: 'eq', value: 'k' }])).toEqual([
+      { id: 'k', tax_category: 'S' },
+    ]);
+
+    // From the rename on, * is read as it is.
+    const current = older('0.38.0', [{ id: 'k', tax_number: 'BE0123456749' }]);
+    expect(await current.backend.select({ table: 'contacts', columns: ['*'] })).toEqual([{ id: 'k', tax_number: 'BE0123456749' }]);
+  });
+
+  it('reads * of a table with no renamed column without asking the version', async () => {
+    const at = older('0.19.0');
+    await at.backend.select({ table: 'accounts', columns: ['*'] });
+    await at.backend.insert('accounts', [{ code: '6000' }]);
+    expect(at.calls).toEqual([]);
   });
 
   it('reads a renamed table under its former name', async () => {

@@ -204,9 +204,10 @@ const FEATURE_FUNCTIONS = new Map<string, SchemaFeature>();
 /**
  * The tables, the columns (`table.column`) and the functions a feature
  * renamed, under their new names: a call that names one asks the version, to
- * name it as that schema does (`nameOnSchema()`).
+ * name it as that schema does (`nameOnSchema()`). `columnsOf` are the tables
+ * with a renamed column, which `*` names.
  */
-const RENAMED = { tables: new Set<string>(), columns: new Set<string>(), functions: new Set<string>() };
+const RENAMED = { tables: new Set<string>(), columns: new Set<string>(), functions: new Set<string>(), columnsOf: new Set<string>() };
 for (const [feature, objects] of featureEntries()) {
   const formerColumns = objects.formerly?.columns ?? {};
   for (const qualified of objects.columns) {
@@ -216,7 +217,10 @@ for (const [feature, objects] of featureEntries()) {
   }
   for (const fn of objects.functions) FEATURE_FUNCTIONS.set(fn, feature);
   for (const table of Object.keys(objects.formerly?.tables ?? {})) RENAMED.tables.add(table);
-  for (const qualified of Object.keys(formerColumns)) RENAMED.columns.add(qualified);
+  for (const qualified of Object.keys(formerColumns)) {
+    RENAMED.columns.add(qualified);
+    RENAMED.columnsOf.add(qualified.split('.')[0] as string);
+  }
   for (const fn of Object.keys(objects.formerly?.functions ?? {})) RENAMED.functions.add(fn);
 }
 
@@ -425,11 +429,19 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
     const installed = await renamedAt(RENAMED.functions.has(fn), schema);
     return installed === undefined ? fn : nameOnSchema(installed, 'functions', fn);
   };
-  /** `columns` are every column the call names: read, filtered, ordered, written or returned. */
+  /**
+   * `columns` are every column the call names: read, filtered, ordered,
+   * written or returned. `*` names every column of the table, its renamed ones
+   * too.
+   */
   const tableOn = async (table: string, schema: string | undefined, columns: readonly string[]) =>
     namesOn(
       table,
-      await renamedAt(RENAMED.tables.has(table) || columns.some((c) => RENAMED.columns.has(`${table}.${selectedColumn(c)}`)), schema),
+      await renamedAt(
+        RENAMED.tables.has(table) ||
+          columns.some((c) => (c.trim() === '*' ? RENAMED.columnsOf.has(table) : RENAMED.columns.has(`${table}.${selectedColumn(c)}`))),
+        schema,
+      ),
     );
 
   const refuseWrite = async (table: string, rows: Row[], schema: string | undefined): Promise<void> => {
@@ -504,7 +516,8 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
       await refuseWrite(table, rows, schema);
       const missing = returning === undefined ? undefined : await lacking(table, schema, returning.map(selectedColumn));
       const kept = missing === undefined ? returning : returning?.filter((c) => !missing.columns.has(selectedColumn(c)));
-      const names = await tableOn(table, schema, [...rows.flatMap((row) => Object.keys(row)), ...(kept ?? [])]);
+      // No list returns `*`, as every backend does.
+      const names = await tableOn(table, schema, [...rows.flatMap((row) => Object.keys(row)), ...(kept ?? ['*'])]);
       if (!names.renamed) return inner.insert<T>(table, rows, kept, await schemaOf(schema));
       return names.read(
         await inner.insert<T>(names.table, rows.map(names.row), kept === undefined ? undefined : names.entries(kept), await schemaOf(schema)),
@@ -514,7 +527,7 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
       await refuseWrite(table, [patch], schema);
       const missing = returning === undefined ? undefined : await lacking(table, schema, returning.map(selectedColumn));
       const kept = missing === undefined ? returning : returning?.filter((c) => !missing.columns.has(selectedColumn(c)));
-      const names = await tableOn(table, schema, [...Object.keys(patch), ...where.map((f) => f.column), ...(kept ?? [])]);
+      const names = await tableOn(table, schema, [...Object.keys(patch), ...where.map((f) => f.column), ...(kept ?? ['*'])]);
       if (!names.renamed) return inner.update<T>(table, patch, where, kept, await schemaOf(schema));
       return names.read(
         await inner.update<T>(
