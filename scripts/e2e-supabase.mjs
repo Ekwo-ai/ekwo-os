@@ -47,9 +47,7 @@
  *                               periodic return is filed monthly or quarterly
  *                               depending on the company (LU): `month` or
  *                               `quarter`, passed as `--return-period`
- *                               (`--vat-period` to EKWO_E2E_PREVIOUS).
- *                               EKWO_E2E_VAT_PERIOD is its former name, read
- *                               when it is not set, until 0.38.0
+ *                               (`--vat-period` to EKWO_E2E_PREVIOUS)
  *   EKWO_E2E_ADMIN_EMAIL        the administrator this run creates and signs
  *   EKWO_E2E_ADMIN_PASSWORD     in as, to exercise PostgREST as a person
  *   EKWO_E2E_PREVIOUS           optional: the release to install first, so
@@ -333,7 +331,7 @@ async function main() {
   const language = process.env['EKWO_E2E_LANGUAGE'];
   const languageFlag = language === undefined ? [] : ['--language', language];
   const yearStart = process.env['EKWO_E2E_FISCAL_YEAR_START'];
-  const returnPeriod = process.env['EKWO_E2E_RETURN_PERIOD'] ?? process.env['EKWO_E2E_VAT_PERIOD'];
+  const returnPeriod = process.env['EKWO_E2E_RETURN_PERIOD'];
   // What `ekwo init` refuses to guess, passed only when the run names it.
   const baseFlags = [
     ...chartFlag,
