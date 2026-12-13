@@ -612,3 +612,62 @@ describe('an absorbed contact is not used again', () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// Another application on the same database
+// ---------------------------------------------------------------------------
+
+describe('a table of another application that names a contact', () => {
+  // Its own schema, a key to contacts(id) alone, no company_id. Dropped at the
+  // end, so that the walk of the tests above never meets it.
+  beforeAll(async () => {
+    await db.exec(`
+      create schema elsewhere;
+      create table elsewhere.people (
+        id serial primary key,
+        ekwo_contact uuid references ekwo.contacts (id),
+        note text
+      );
+      create table elsewhere.cards (
+        id serial primary key,
+        ekwo_contact uuid unique references ekwo.contacts (id)
+      );
+    `);
+  });
+  afterAll(async () => {
+    await db.exec(`drop schema elsewhere cascade`);
+  });
+
+  it('is repointed on the contact alone, and the rows of another contact stay', async () => {
+    const keep = await contact();
+    const absorb = await contact();
+    const bystander = await contact();
+    await db.query(`insert into elsewhere.people (ekwo_contact, note) values ($1, 'absorbed'), ($2, 'bystander')`, [
+      absorb,
+      bystander,
+    ]);
+
+    const merged = await merge(keep, absorb);
+
+    expect(merged.moved).toMatchObject({ 'elsewhere.people.ekwo_contact': 1 });
+    expect(await rows(db, `select note, ekwo_contact from elsewhere.people order by note`)).toEqual([
+      { note: 'absorbed', ekwo_contact: keep },
+      { note: 'bystander', ekwo_contact: bystander },
+    ]);
+  });
+
+  it('refuses merge_conflict, naming the table, when its unique constraint would hold the kept contact twice', async () => {
+    const keep = await contact();
+    const absorb = await contact();
+    await db.query(`insert into elsewhere.cards (ekwo_contact) values ($1), ($2)`, [keep, absorb]);
+
+    const refusal = await refusalAs(db, accountant, `select merge_contacts($1, $2)`, [keep, absorb]);
+    expect(refusal).toMatch(/^merge_conflict: elsewhere\.cards .*ekwo_contact.*cards_ekwo_contact_key/);
+    // Nothing moved: the absorbed contact is still in use, and still named.
+    expect(await one(db, `select active, merged_into from contacts where id = $1`, [absorb])).toEqual({
+      active: true,
+      merged_into: null,
+    });
+    expect(await namingCount('elsewhere.cards', 'ekwo_contact', absorb)).toBe(1);
+  });
+});

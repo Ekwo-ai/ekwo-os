@@ -78,6 +78,16 @@ somewhere has already run it.
   account propose as before. Same signature, same columns; `evidence` is the
   same comma-separated list with two more words, which a client of an earlier
   release reads as text. No table, no index.
+- **Merging two contacts no longer fails on a table of another application**
+  (`20261213110000_a_merge_repoints_a_table_without_company`). On a database
+  shared with another application whose table references `contacts(id)`
+  without a `company_id` column, every `merge_contacts()` raised `column
+  "company_id" does not exist`, from the screen, the command line and the MCP
+  tool alike. Such a column is now repointed on the contact alone — the
+  absorbed contact is of one company — and a table with `company_id` is
+  updated as before. A move that would give a unique constraint two rows for
+  the kept contact is refused by name, `merge_conflict`, with the table, the
+  column and the constraint (code 23505, as before). Same signature.
 
 ## [0.36.0] — 2026-12-12
 

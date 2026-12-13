@@ -82,6 +82,9 @@ const LATER = [
   // Replaces set_line_product() and the guard of an issued line again, and
   // comments on set_line_products(), which 20261204124528 defines.
   '20261204141715_an_issued_line_is_not_named_in_a_closed_year.sql',
+  // Rewrites merge_contacts() from the catalogue, which 20261019090000
+  // defines.
+  '20261213110000_a_merge_repoints_a_table_without_company.sql',
 ];
 
 let db: PGlite;
