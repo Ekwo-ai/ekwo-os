@@ -80,7 +80,7 @@ a repeated call return what the first one made. When the money moves,
 
 | MCP | Command line |
 |---|---|
-| `tax_return`, the prompt `prepare_vat_return` | — |
+| `tax_return`, the prompt `prepare_tax_return` | — |
 | `cancel_document`, `reverse_entry` | `ekwo cancel <doc>`, `ekwo reverse <entry>` |
 
 `tax_return` gives the boxes of a period with their names and amounts, summed
@@ -89,7 +89,7 @@ was already prepared or filed, its `filing` field gives the figures that were
 filed beside what the ledger says now. It prepares figures, and filing
 them is done by the person, on their administration's portal or through an
 operator they appoint ([`filing.md`](filing.md)). The prompt
-`prepare_vat_return` walks through checking the boxes against the ledger.
+`prepare_tax_return` walks through checking the boxes against the ledger.
 
 A posted entry stays as it was posted, and is corrected by another one.
 `cancel_document` undoes an invoice the one way its country allows — back to

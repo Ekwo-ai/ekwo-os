@@ -373,7 +373,7 @@ given in `EKWO_FISCAL_SYSTEM` — never one a model describes.
 declaration box each of its postings feeds.
 
 **Prompts.** `close_month` walks the month-end checklist — drafts, unmatched
-bank lines, the balance, the VAT, what is still open. `prepare_vat_return`
+bank lines, the balance, the tax return, what is still open. `prepare_tax_return`
 pulls the boxes and ties them back to the ledger before anything is filed.
 
 ### What each tool does to the books

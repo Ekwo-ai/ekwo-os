@@ -96,7 +96,7 @@ that reaches the tag is complete.
    `SUPABASE_SERVICE_ROLE_KEY`, `EKWO_E2E_COUNTRY` (required, so you choose the
    country and with it the chart), and where a pack needs them
    `EKWO_E2E_CHART`, `EKWO_E2E_LANGUAGE`, `EKWO_E2E_FISCAL_YEAR_START`,
-   `EKWO_E2E_VAT_PERIOD`. **Set `EKWO_E2E_PREVIOUS=ekwo-os@<last tag>`** so the
+   `EKWO_E2E_RETURN_PERIOD`. **Set `EKWO_E2E_PREVIOUS=ekwo-os@<last tag>`** so the
    run upgrades an installation, which is what users actually do.
    `EKWO_E2E_LOAD_DOCUMENTS` adds the load paths of [`load.md`](load.md).
 
@@ -328,6 +328,11 @@ becomes `tax_return`.
 | `EkwoClient.vatReturn()`, type `VatReturnRow` | `EkwoClient.taxReturn()`, `TaxReturnRow` | `@ekwo-ai/core` |
 | `--vat-period <cadence>` | `--return-period <cadence>`; `--filing-period <form>=<cadence>` is unchanged | `ekwo init` |
 | refusal `unknown_vat_period` | `unknown_filing_period` | `ekwo init` |
+| `ekwo vat`, and its key `vat` in `output.1.json` | `ekwo tax-return`, key `tax-return` | command line |
+| `prepare_vat_return` | `prepare_tax_return` | MCP prompt |
+| `BootstrapOptions.vatPeriod`, `BootstrapResult.vatPeriod` | `returnPeriod` | the command line's library |
+| `vatPeriod`, `vatScheme` of each company | `returnPeriod`, `taxScheme` | `ekwo status --json` |
+| `EKWO_E2E_VAT_PERIOD` | `EKWO_E2E_RETURN_PERIOD` | environment of `scripts/e2e-supabase.mjs` |
 
 The arguments, the result and what the function computes stay as they are.
 
@@ -358,6 +363,7 @@ stay as they are.
 | `EkwoClient.contactStatement()`, type `ContactStatementRow` | `EkwoClient.statementOfAccount()`, `StatementOfAccountRow` | `@ekwo-ai/core` |
 | `settle_from_statement(…)` | `settle_from_bank_statement(…)` | SQL function, and the REST call `/rpc/settle_from_statement` |
 | `settle_from_statement` | `settle_from_bank_statement` | MCP tool |
+| `settleFromStatement()`, type `SettleFromStatementArgs` | `settleFromBankStatement()`, `SettleFromBankStatementArgs` | `@ekwo-ai/core` |
 | `tax_report_templates`, `tax_report_box_templates` | `tax_return_forms`, `tax_return_form_boxes` | tables: the forms of a tax return a pack declares |
 
 `vat_return` becomes `tax_return`, above. `bank_statements`,

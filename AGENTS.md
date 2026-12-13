@@ -218,7 +218,7 @@ reach and whether you may write; without that box ticked, you read.
 | The deal a document belongs to, its stage and its closing (module `crm`) | `ekwo crm deal of <doc>` | `crm_deal_of_document` |
 | The contracts of the company, and the invoices they say are due (module `contracts`) | `ekwo contracts list`, `ekwo contracts deadlines`, then `ekwo contracts issue --on <date>` | `contracts_list`, `contracts_deadlines`, then `contracts_issue_due` |
 | A received Peppol file, or whether a recipient is on Peppol (no installation needed) | `ekwo peppol validate <file>`, `ekwo peppol lookup <participant>` | — |
-| The periodic tax return of a period | `ekwo vat --from <date> --to <date> [--form <code>]` | `tax_return` |
+| The periodic tax return of a period | `ekwo tax-return --from <date> --to <date> [--form <code>]` | `tax_return` |
 | The recapitulative statement of supplies to other Member States | `ekwo ecsl --from <date> --to <date> [--form <code>]` | `ec_sales_list` |
 | A balance sheet or an income statement on a scheme of the pack | `ekwo financial-statement`, then `ekwo financial-statement <code> [--from <date>] [--to <date>]` | `list_financial_statements`, then `financial_statement` |
 | The rate a foreign currency closes at, which the close of a year revalues what is still open in it at — the user gives it | `ekwo close rate <currency> <rate> --on <YYYY-MM-DD> [--source …]` | `currency_revaluation`, then `set_closing_rate` |

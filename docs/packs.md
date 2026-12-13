@@ -2254,7 +2254,7 @@ form says which territory inside the pack's country it is filed in:
   of its country, which is what it was held to before the field.
 - **A company files another territory's form where it records a cadence for
   it** — a seller with nexus there — and names it when it asks for the return
-  (`ekwo vat --form`). `ekwo init` records the cadence of the forms filed where
+  (`ekwo tax-return --form`). `ekwo init` records the cadence of the forms filed where
   the company is, and another territory's only when `--filing-period` names it.
 - **One periodic return per territory.** A list may carry one periodic form
   for each territory it names; `ekwo pack check` refuses two periodic forms of

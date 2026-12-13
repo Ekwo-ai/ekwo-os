@@ -26,7 +26,7 @@ parts around it, never the return itself.
 
 | Say | What it is | Where |
 |---|---|---|
-| **tax return** | The boxes of a period, computed from what was posted. Recomputed at every call. | `tax_return()`; MCP `tax_return`; `ekwo vat` |
+| **tax return** | The boxes of a period, computed from what was posted. Recomputed at every call. | `tax_return()`; MCP `tax_return`, prompt `prepare_tax_return`; `ekwo tax-return` |
 | **form** | The layout of a return a pack declares: its boxes, its cadence, the territory it is filed in. | `tax_return_forms`, `tax_return_form_boxes`; `tax_report.json` in a pack |
 | **filing** | One return of one period as it was prepared and then filed: its frozen boxes, its state, its reference, its deposits. | `tax_filings`, `tax_filing_boxes`, `prepare_filing()` |
 
