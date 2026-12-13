@@ -307,8 +307,10 @@ releases:
 - **0.37.0** brought every new name below beside the former one, which kept
   answering what it did — a SQL function as a wrapper over its successor, a
   table as a view of the same rows, a column kept in step by a trigger, an
-  MCP tool and a command-line flag under both names — and the changelog
-  listed the new names under *Added* and the former ones under *Deprecated*.
+  MCP tool or prompt, a command, a command-line flag, a field of an answer,
+  a function of the packages and an environment variable under both names —
+  and the changelog listed the new names under *Added* and the former ones
+  under *Deprecated*.
 - **0.38.0** removed the former names and the three legacy fields of the
   periodic return below (*Removed*) from the schema and from the surface of
   the packages (`20261213140000_the_former_names_are_removed`). The floor of
