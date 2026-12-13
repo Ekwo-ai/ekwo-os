@@ -100,7 +100,7 @@ describe('the column a VAT category lives in', () => {
       `update tax_templates set vat_category = $1 where id = $2`,
       [`${tax!.vat_category} `, tax!.id],
     );
-    expect(message).toMatch(/tax_templates_vat_category_format/);
+    expect(message).toMatch(/tax_templates_tax_category_format/);
   });
 });
 
