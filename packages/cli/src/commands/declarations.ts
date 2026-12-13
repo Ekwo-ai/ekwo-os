@@ -1,8 +1,7 @@
 /**
  * `ekwo tax-return` and `ekwo ecsl` — the declarations of a period read in a
  * terminal: `taxReturn()` and `ecSalesList()` of the core, which are the MCP
- * server's `tax_return` and `ec_sales_list`. `ekwo vat` is the former name of
- * `ekwo tax-return`, accepted until 0.38.0.
+ * server's `tax_return` and `ec_sales_list`.
  *
  * The form, its boxes, the order its administration prints them in and the
  * cadence a company files it on are country pack data the database reads; a

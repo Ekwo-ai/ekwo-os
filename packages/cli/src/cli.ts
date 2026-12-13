@@ -92,7 +92,6 @@ export const COMMANDS = [
   'journal',
   'aged',
   'tax-return',
-  'vat',
   'ecsl',
   'financial-statement',
   'close',
@@ -270,7 +269,7 @@ ${bold('Connecting')} ${dim('(every command)')}
   ${cyan('tax-return')}  --from <date> --to <date> [--form <code>] — the periodic tax return
               of the period, box by box in the order the form is printed, summed
               from posted entries; a period the company does not file on is
-              refused. ekwo vat is the old spelling, accepted until 0.38.0.
+              refused.
   ${cyan('ecsl')}        --from <date> --to <date> [--form <code>] — the recapitulative
               statement of supplies to other Member States, per customer VAT
               number and nature, and the lines that cannot be filed as they
@@ -741,8 +740,6 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
       case 'aged':
         return await agedCommand(args, deps);
       case 'tax-return':
-      // The former name of the command, accepted until 0.38.0.
-      case 'vat':
         return await taxReturnCommand(args, deps);
       case 'ecsl':
         return await ecslCommand(args, deps);

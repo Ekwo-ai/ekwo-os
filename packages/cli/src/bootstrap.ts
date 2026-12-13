@@ -83,8 +83,6 @@ export interface BootstrapOptions {
    * nothing here invents one.
    */
   returnPeriod?: string | undefined;
-  /** @deprecated The former name of `returnPeriod`, read when it is left out; removed in 0.38.0. */
-  vatPeriod?: string | undefined;
   /**
    * How often the company files each declaration it is subject to, keyed on
    * the code of the form. `returnPeriod` above is the same fact for the country's
@@ -113,8 +111,6 @@ export interface BootstrapResult {
   chartCode?: string | undefined;
   /** The cadence of the periodic return recorded on the company, when one was settled. */
   returnPeriod?: string | undefined;
-  /** @deprecated The former name of `returnPeriod`, the same value; removed in 0.38.0. */
-  vatPeriod?: string | undefined;
   /** Every cadence recorded, by the code of the form it was recorded for. */
   filingPeriods: Record<string, string>;
   /** The bank account, when one was asked for. */
@@ -564,15 +560,14 @@ export async function bootstrap(
   const forms = await countryFilingForms(db, country);
   const asked: Record<string, string> = { ...(options.filingPeriods ?? {}) };
   const periodicReturn = forms.find((form) => form.isPeriodicReturn);
-  const askedReturnPeriod = options.returnPeriod ?? options.vatPeriod;
-  if (askedReturnPeriod !== undefined) {
+  if (options.returnPeriod !== undefined) {
     if (periodicReturn === undefined) {
       throw new Error(
         `no_periodic_return: this installation carries no periodic return for ${country}, ` +
           'so there is no declaration a filing cadence could be about.',
       );
     }
-    asked[periodicReturn.code] = askedReturnPeriod;
+    asked[periodicReturn.code] = options.returnPeriod;
   }
   for (const code of Object.keys(asked)) {
     if (forms.some((form) => form.code === code)) continue;
@@ -750,7 +745,6 @@ export async function bootstrap(
     currencyCode,
     language,
     returnPeriod,
-    vatPeriod: returnPeriod,
     filingPeriods,
     packVersion: copied?.version,
     chartCode: copied?.chart_code,

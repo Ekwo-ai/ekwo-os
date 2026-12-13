@@ -131,19 +131,21 @@ describe('an archive written while a former column existed', () => {
   });
 });
 
-describe('a name of the packages under its former name', () => {
+describe('a former name of the packages', () => {
   it('is gone from @ekwo-ai/core, settling from a bank statement', () => {
     expect(core.settleFromBankStatement).toBeTypeOf('function');
     expect(core).not.toHaveProperty('settleFromStatement');
   });
 
-  it('is a command of the line, answered with the document of the new one', async () => {
-    expect(COMMANDS).toEqual(expect.arrayContaining(['tax-return', 'vat']));
+  it('is gone from the commands of the line and from the shapes of their answers', async () => {
+    expect(COMMANDS).toEqual(expect.arrayContaining(['tax-return', 'financial-statement']));
+    expect(COMMANDS).not.toEqual(expect.arrayContaining(['vat']));
+    expect(COMMANDS).not.toEqual(expect.arrayContaining(['statement']));
     const schema = JSON.parse(await readFile(join(repoRoot, 'packages', 'cli', 'schema', 'output.1.json'), 'utf8')) as {
-      $defs: { data: Record<string, { $ref?: string; $comment?: string }> };
+      $defs: { data: Record<string, unknown> };
     };
-    expect(schema.$defs.data['tax-return']).toBeDefined();
-    expect(schema.$defs.data['vat']?.$ref).toBe('#/$defs/data/tax-return');
-    expect(schema.$defs.data['vat']?.$comment).toMatch(/^Deprecated: the former name of /);
+    expect(Object.keys(schema.$defs.data)).toEqual(expect.arrayContaining(['tax-return', 'financial-statement']));
+    expect(Object.keys(schema.$defs.data)).not.toEqual(expect.arrayContaining(['vat']));
+    expect(Object.keys(schema.$defs.data)).not.toEqual(expect.arrayContaining(['statement']));
   });
 });

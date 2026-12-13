@@ -35,8 +35,6 @@ export interface CompanySummary {
    * offers "file the current period" read.
    */
   returnPeriod: string | null;
-  /** @deprecated The former name of `returnPeriod`, the same value; removed in 0.38.0. */
-  vatPeriod: string | null;
   /**
    * How often this company files each declaration it is subject to, by the
    * code of the form, with the name the pack gives it.
@@ -53,8 +51,6 @@ export interface CompanySummary {
    * rather than guessed. The scheme is what decides which forms it files.
    */
   taxScheme: { code: string; name: string; since: string } | null;
-  /** @deprecated The former name of `taxScheme`, the same value; removed in 0.38.0. */
-  vatScheme: { code: string; name: string; since: string } | null;
   /**
    * The payments on account its scheme asks for in the next three months,
    * by the form they are paid on account of. Empty without a scheme, or
@@ -149,14 +145,14 @@ export async function status(db: SqlClient, migrations: Migration[]): Promise<St
     closed_fiscal_years: string;
     pack_version: string | null;
     chart_code: string | null;
-    vat_period: string | null;
+    return_period: string | null;
     filing_periods: { report_code: string; report_name: string | null; period: string }[] | null;
     live_shares: string;
   }>(
     `select c.id::text as id,
             c.name,
             c.country,
-            filing_period(c.id, periodic_return_code(c.id))::text as vat_period,
+            filing_period(c.id, periodic_return_code(c.id))::text as return_period,
             (select coalesce(jsonb_agg(jsonb_build_object(
                       'report_code', f.report_code,
                       'report_name', t.name,
@@ -250,15 +246,13 @@ export async function status(db: SqlClient, migrations: Migration[]): Promise<St
       closedFiscalYears: Number(c.closed_fiscal_years),
       packVersion: c.pack_version,
       chartCode: c.chart_code,
-      returnPeriod: c.vat_period,
-      vatPeriod: c.vat_period,
+      returnPeriod: c.return_period,
       filingPeriods: (c.filing_periods ?? []).map((row) => ({
         reportCode: row.report_code,
         reportName: row.report_name,
         period: row.period,
       })),
       taxScheme: schemes.get(c.id) ?? null,
-      vatScheme: schemes.get(c.id) ?? null,
       instalments: instalments.get(c.id) ?? [],
       liveShares: Number(c.live_shares),
     })),

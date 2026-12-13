@@ -87,9 +87,6 @@ describe('status', () => {
     const installed = await status(db, migrations);
     const first = installed.companies[0];
     expect(first?.returnPeriod).toBe(somePack.report?.period_default ?? null);
-    // The former names of returnPeriod and taxScheme, until 0.38.0: the same values.
-    expect(first?.vatPeriod).toBe(first?.returnPeriod);
-    expect(first?.vatScheme).toEqual(first?.taxScheme);
     expect(first?.filingPeriods.map((f) => f.reportCode)).toEqual(
       somePack.report?.period_default === undefined ||
         somePack.report?.period_default === null
@@ -109,11 +106,9 @@ describe('status', () => {
       returnPeriod: filed,
     });
     expect(second.returnPeriod).toBe(filed);
-    expect(second.vatPeriod).toBe(filed);
     const report = await status(db, migrations);
     const company = report.companies.find((c) => c.name === 'Example Two');
     expect(company?.returnPeriod).toBe(filed);
-    expect(company?.vatPeriod).toBe(filed);
     expect(company?.filingPeriods).toEqual([
       { reportCode: somePack.report!.code, reportName: somePack.report!.name, period: filed },
     ]);

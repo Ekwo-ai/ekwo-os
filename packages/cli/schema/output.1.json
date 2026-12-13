@@ -325,10 +325,8 @@
                 "packVersion": { "type": ["string", "null"] },
                 "chartCode": { "type": ["string", "null"] },
                 "returnPeriod": { "type": ["string", "null"] },
-                "vatPeriod": { "$comment": "Deprecated: the former name of returnPeriod, the same value. Removed in 0.38.0.", "type": ["string", "null"] },
                 "filingPeriods": { "type": "array", "items": { "type": "object" } },
                 "taxScheme": { "type": ["object", "null"] },
-                "vatScheme": { "$comment": "Deprecated: the former name of taxScheme, the same value. Removed in 0.38.0.", "type": ["object", "null"] },
                 "instalments": { "type": "array", "items": { "type": "object" } },
                 "liveShares": { "type": "integer" }
               }
@@ -876,10 +874,6 @@
           "boxes": { "type": "array", "items": { "$ref": "#/$defs/row" } },
           "note": { "type": "string" }
         }
-      },
-      "vat": {
-        "$comment": "Deprecated: the former name of tax-return, which answers the same document. Removed in 0.38.0.",
-        "$ref": "#/$defs/data/tax-return"
       },
       "ecsl": {
         "$comment": "ec_sales_list(): one line per customer VAT number and nature of supply over the period, with vat_country, amount, currency_code, documents, contact_ids, contact_names and issue, and how many lines cannot be filed as they stand. Amounts are decimal strings.",

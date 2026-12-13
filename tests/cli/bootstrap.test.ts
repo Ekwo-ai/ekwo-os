@@ -436,8 +436,6 @@ describe('bootstrap', () => {
       returnPeriod: files,
     });
     expect(chosen.returnPeriod).toBe(files);
-    // vatPeriod is the former name of returnPeriod, until 0.38.0: the same value.
-    expect(chosen.vatPeriod).toBe(files);
     const recorded = await db.query<{ vat_period: string | null }>(
       'select filing_period(id, periodic_return_code(id))::text as vat_period from companies where id = $1',
       [chosen.companyId],
@@ -454,9 +452,7 @@ describe('bootstrap', () => {
     expect(chosen.filingPeriods).toEqual({ [choice.report!.code]: files });
 
     // A cadence the form is not filed on. The refusal names what the form does
-    // accept, so the operator can see the answer rather than guess again. It is
-    // asked under vatPeriod, the former name of returnPeriod, which is still
-    // read until 0.38.0.
+    // accept, so the operator can see the answer rather than guess again.
     await expect(
       bootstrap(db, {
         organization: 'Example Group',
@@ -464,7 +460,7 @@ describe('bootstrap', () => {
         company: 'Example Three',
         fiscalYear: 2026,
         adminUserId: userId,
-        vatPeriod: notFiled,
+        returnPeriod: notFiled,
       }),
     ).rejects.toThrow(
       new RegExp(`unknown_filing_period: .* is filed ${choice.report!.periods.join(' or ')}`),

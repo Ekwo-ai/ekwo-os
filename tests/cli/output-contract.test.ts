@@ -201,12 +201,12 @@ describe('every command answers --json with one document of the published shape'
     expect(document.exitCode).toBe(0);
     const companies = (document.data as { companies: Record<string, unknown>[] }).companies;
     expect(companies).toHaveLength(1);
-    // vatPeriod and vatScheme are the former names of returnPeriod and
-    // taxScheme, until 0.38.0: both keys are there, with the same values.
+    // vatPeriod and vatScheme, the former names of returnPeriod and
+    // taxScheme, are gone with 0.38.0.
     expect(companies[0]).toHaveProperty('returnPeriod');
     expect(companies[0]).toHaveProperty('taxScheme');
-    expect(companies[0]?.['vatPeriod']).toEqual(companies[0]?.['returnPeriod']);
-    expect(companies[0]?.['vatScheme']).toEqual(companies[0]?.['taxScheme']);
+    expect(companies[0]).not.toHaveProperty('vatPeriod');
+    expect(companies[0]).not.toHaveProperty('vatScheme');
   });
 
   it('doctor', async () => {
@@ -573,8 +573,12 @@ describe('every command answers --json with one document of the published shape'
     expect(vat.data).toMatchObject({ period: vatPeriod, boxes: expect.any(Array) });
     expect((vat.data as { boxes: { amount: string }[] }).boxes.every((b) => /^-?\d+\.\d{2}$/.test(b.amount))).toBe(true);
     expect((await asPerson(['tax-return', '--from', vatPeriod.from])).error).toMatchObject({ kind: 'usage' });
-    // `ekwo vat` is the former name of the command, until 0.38.0.
-    expect((await asPerson(['vat', '--from', vatPeriod.from, '--to', vatPeriod.to])).data).toEqual(vat.data);
+    // `ekwo vat`, the former name of the command, is gone with 0.38.0. Run
+    // outside asPerson, which would count it among the commands seen.
+    const formerName = documentOf(
+      await capture(() => run(['vat', '--from', vatPeriod.from, '--to', vatPeriod.to, '--json'], { fetchImpl: instance.fetchImpl, env, cwd })),
+    );
+    expect(formerName.error).toMatchObject({ kind: 'usage' });
     const ecsl = await asPerson(['ecsl', '--from', vatPeriod.from, '--to', vatPeriod.to]);
     expect(ecsl.exitCode).toBe(0);
     expect(ecsl.data).toMatchObject({ period: vatPeriod, lines: expect.any(Array), undeclarable_lines: expect.any(Number) });
