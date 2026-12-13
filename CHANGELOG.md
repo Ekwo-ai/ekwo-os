@@ -48,6 +48,16 @@ somewhere has already run it.
   is given, and answers `available: false`, never an error, where the module
   of the database does not have it yet.
 
+### Fixed
+
+- **Putting a contact in a segment that is not the company's is refused by
+  its name** (module `crm`,
+  `20261213072000_crm_join_segment_names_an_unknown_segment`).
+  `crm.join_segment()` answers `crm_unknown_segment`, as the MCP tool
+  `crm_join_segment` says it does, for a segment of another company or one
+  that does not exist; the foreign key of the membership used to answer
+  first, in Postgres's words. Same signature, same rows, same grants.
+
 ## [0.36.0] — 2026-12-12
 
 ### Added

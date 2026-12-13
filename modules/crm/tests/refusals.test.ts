@@ -1,4 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asUser, expectError, freshDatabase, one } from '../../../tests/helpers/db.js';
 import { newCompany, newContact } from '../../../tests/helpers/factory.js';
@@ -6,9 +7,7 @@ import { newCompany, newContact } from '../../../tests/helpers/factory.js';
 // What the `crm` module refuses, each refusal by the name it gives, so that a
 // change that lets one through, or renames it, fails here. The other tests of
 // the module name the refusals of the paths they walk; this file holds the
-// rest. One is not here: `crm.join_segment()` names `crm_unknown_segment` for
-// a segment that is not the company's, but the foreign key of its membership
-// answers first, in Postgres's words, so the name is never reached.
+// rest.
 
 let db: PGlite;
 let companyId: string;
@@ -61,6 +60,25 @@ describe('the crm module', () => {
     expect(await refusal(`select crm.open_deal($1, $2, $3, 'A deal')`, [companyId, closed, contactId])).toMatch(
       /^crm_pipeline_without_open_stage:/,
     );
+  });
+
+  it('refuses to put a contact in a segment that is not the company\'s, and writes nothing', async () => {
+    const other = await newCompany(db, { name: 'Other Relations' });
+    await asUser(db, other.ownerId, () => db.query(`select enable_module($1, 'crm')`, [other.companyId]));
+    const foreign = (
+      await one<{ id: string }>(
+        db,
+        `insert into crm.segments (company_id, kind, name, slug) values ($1, 'taxonomy', 'Theirs', 'theirs') returning id`,
+        [other.companyId],
+      )
+    ).id;
+    expect(await refusal(`select crm.join_segment($1, $2, $3)`, [companyId, foreign, contactId])).toMatch(/^crm_unknown_segment:/);
+    expect(await refusal(`select crm.join_segment($1, $2, $3)`, [companyId, randomUUID(), contactId])).toMatch(
+      /^crm_unknown_segment:/,
+    );
+    expect(
+      (await one<{ n: number }>(db, `select count(*)::int as n from crm.segment_members where contact_id = $1`, [contactId])).n,
+    ).toBe(0);
   });
 
   it('refuses a segment more than 32 levels down', async () => {
