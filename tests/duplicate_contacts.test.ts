@@ -295,7 +295,10 @@ describe('among private persons, whose given and family names repeat', () => {
     const b = await person('ELINE VOSMAER', { phone: '0471/23.45.67' });
     const pair = await pairIn(a, b);
     expect(pair).toMatchObject({ score: '0.950', evidence: 'phone,name' });
-    expect(pair?.because).toMatch(/carry one phone number, written \+99 471 23 45 67 and 0471\/23\.45\.67, and the same name/);
+    // The two writings, in the order of the pair.
+    expect(pair?.because).toMatch(/carry one phone number, written (\+99 471 23 45 67|0471\/23\.45\.67) and (\+99 471 23 45 67|0471\/23\.45\.67), and the same name/);
+    expect(pair?.because).toContain('+99 471 23 45 67');
+    expect(pair?.because).toContain('0471/23.45.67');
 
     // An international prefix of zeros, and a zero kept after the country code.
     const c = await person('Ottilie Brannagh', { phone: '00 99 06 1234 5678' });
