@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "0.37.0",
-  "migration": "20261213130000",
+  "schemaVersion": "0.38.0",
+  "migration": "20261213150000",
   "socle": {
     "schema": "ekwo",
     "tables": [
@@ -1131,14 +1131,6 @@
             "type": "timestamp with time zone"
           },
           {
-            "name": "vat_number",
-            "type": "text"
-          },
-          {
-            "name": "vat_period",
-            "type": "declaration_period"
-          },
-          {
             "name": "website",
             "type": "text"
           }
@@ -1737,10 +1729,6 @@
           {
             "name": "updated_at",
             "type": "timestamp with time zone"
-          },
-          {
-            "name": "vat_number",
-            "type": "text"
           }
         ]
       },
@@ -2046,14 +2034,6 @@
           {
             "name": "territory_required",
             "type": "boolean"
-          },
-          {
-            "name": "vat_period_default",
-            "type": "declaration_period"
-          },
-          {
-            "name": "vat_scheme",
-            "type": "text"
           }
         ]
       },
@@ -2381,14 +2361,6 @@
           {
             "name": "updated_at",
             "type": "timestamp with time zone"
-          },
-          {
-            "name": "vat_category",
-            "type": "text"
-          },
-          {
-            "name": "vat_rate",
-            "type": "numeric(7,4)"
           }
         ]
       },
@@ -4435,10 +4407,6 @@
           {
             "name": "valid_to",
             "type": "date"
-          },
-          {
-            "name": "vat_category",
-            "type": "text"
           }
         ]
       },
@@ -4568,10 +4536,6 @@
           {
             "name": "valid_to",
             "type": "date"
-          },
-          {
-            "name": "vat_category",
-            "type": "text"
           }
         ]
       },
@@ -5012,9 +4976,7 @@
       "reporting_document_lines",
       "reporting_documents",
       "reporting_entry_lines",
-      "reporting_fiscal_years",
-      "tax_report_box_templates",
-      "tax_report_templates"
+      "reporting_fiscal_years"
     ],
     "functions": [
       {
@@ -5342,10 +5304,6 @@
         "arguments": ""
       },
       {
-        "name": "companies_vat_period_is_a_filing_period",
-        "arguments": ""
-      },
-      {
         "name": "companies_with_capability",
         "arguments": "p_capability text"
       },
@@ -5396,10 +5354,6 @@
       {
         "name": "company_column",
         "arguments": "p_table regclass"
-      },
-      {
-        "name": "company_filing_periods_mirror",
-        "arguments": ""
       },
       {
         "name": "company_filing_periods_names_a_form",
@@ -5460,10 +5414,6 @@
       {
         "name": "contact_candidates_of",
         "arguments": "p_company_id uuid, p_where text, p_facts jsonb"
-      },
-      {
-        "name": "contact_statement",
-        "arguments": "p_company_id uuid, p_contact_id uuid, p_from date, p_to date"
       },
       {
         "name": "contacts_guard_merged",
@@ -6014,10 +5964,6 @@
         "arguments": ""
       },
       {
-        "name": "keep_former_names_in_step",
-        "arguments": ""
-      },
-      {
         "name": "key_holds",
         "arguments": "p_key api_keys, p_company_id uuid, p_capability text"
       },
@@ -6450,10 +6396,6 @@
         "arguments": "p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb"
       },
       {
-        "name": "settle_from_statement",
-        "arguments": "p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb"
-      },
-      {
         "name": "share_document",
         "arguments": "p_document_id uuid, p_expires_at timestamp with time zone"
       },
@@ -6672,10 +6614,6 @@
       {
         "name": "vat_prefix_of",
         "arguments": "p_code text"
-      },
-      {
-        "name": "vat_return",
-        "arguments": "p_company_id uuid, p_from date, p_to date, p_report_code text"
       },
       {
         "name": "vat_scheme_at",
@@ -7542,20 +7480,8 @@
         "name": "companies_territory_within_country"
       },
       {
-        "table": "companies",
-        "name": "companies_vat_period_is_a_filing_period"
-      },
-      {
-        "table": "companies",
-        "name": "companies_zz_former_names_in_step"
-      },
-      {
         "table": "company_filing_periods",
         "name": "company_filing_periods_audit"
-      },
-      {
-        "table": "company_filing_periods",
-        "name": "company_filing_periods_mirror"
       },
       {
         "table": "company_filing_periods",
@@ -7690,16 +7616,8 @@
         "name": "contacts_territory_within_country"
       },
       {
-        "table": "contacts",
-        "name": "contacts_zz_former_names_in_step"
-      },
-      {
         "table": "country_defaults",
         "name": "country_defaults_audit"
-      },
-      {
-        "table": "country_defaults",
-        "name": "country_defaults_zz_former_names_in_step"
       },
       {
         "table": "country_packs",
@@ -7780,10 +7698,6 @@
       {
         "table": "document_lines",
         "name": "document_lines_snapshot_tax"
-      },
-      {
-        "table": "document_lines",
-        "name": "document_lines_zz_former_names_in_step"
       },
       {
         "table": "document_unpostings",
@@ -8134,10 +8048,6 @@
         "name": "tax_postings_set_updated_at"
       },
       {
-        "table": "tax_templates",
-        "name": "tax_templates_zz_former_names_in_step"
-      },
-      {
         "table": "taxes",
         "name": "taxes_audit"
       },
@@ -8148,10 +8058,6 @@
       {
         "table": "taxes",
         "name": "taxes_set_updated_at"
-      },
-      {
-        "table": "taxes",
-        "name": "taxes_zz_former_names_in_step"
       },
       {
         "table": "user_preferences",
@@ -9810,26 +9716,6 @@
           "anon": [],
           "authenticated": [],
           "service_role": []
-        },
-        {
-          "name": "tax_report_box_templates",
-          "anon": [],
-          "authenticated": [
-            "select"
-          ],
-          "service_role": [
-            "select"
-          ]
-        },
-        {
-          "name": "tax_report_templates",
-          "anon": [],
-          "authenticated": [
-            "select"
-          ],
-          "service_role": [
-            "select"
-          ]
         }
       ],
       "sequences": [
@@ -10646,14 +10532,6 @@
           "service_role": []
         },
         {
-          "name": "companies_vat_period_is_a_filing_period",
-          "arguments": "",
-          "trigger": true,
-          "anon": [],
-          "authenticated": [],
-          "service_role": []
-        },
-        {
           "name": "companies_with_capability",
           "arguments": "p_capability text",
           "anon": [],
@@ -10788,14 +10666,6 @@
         {
           "name": "company_column",
           "arguments": "p_table regclass",
-          "anon": [],
-          "authenticated": [],
-          "service_role": []
-        },
-        {
-          "name": "company_filing_periods_mirror",
-          "arguments": "",
-          "trigger": true,
           "anon": [],
           "authenticated": [],
           "service_role": []
@@ -10936,17 +10806,6 @@
         {
           "name": "contact_candidates_of",
           "arguments": "p_company_id uuid, p_where text, p_facts jsonb",
-          "anon": [],
-          "authenticated": [
-            "execute"
-          ],
-          "service_role": [
-            "execute"
-          ]
-        },
-        {
-          "name": "contact_statement",
-          "arguments": "p_company_id uuid, p_contact_id uuid, p_from date, p_to date",
           "anon": [],
           "authenticated": [
             "execute"
@@ -12330,14 +12189,6 @@
           "service_role": []
         },
         {
-          "name": "keep_former_names_in_step",
-          "arguments": "",
-          "trigger": true,
-          "anon": [],
-          "authenticated": [],
-          "service_role": []
-        },
-        {
           "name": "key_holds",
           "arguments": "p_key api_keys, p_company_id uuid, p_capability text",
           "anon": [],
@@ -13485,17 +13336,6 @@
           ]
         },
         {
-          "name": "settle_from_statement",
-          "arguments": "p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb",
-          "anon": [],
-          "authenticated": [
-            "execute"
-          ],
-          "service_role": [
-            "execute"
-          ]
-        },
-        {
           "name": "share_document",
           "arguments": "p_document_id uuid, p_expires_at timestamp with time zone",
           "anon": [],
@@ -14071,17 +13911,6 @@
         {
           "name": "vat_prefix_of",
           "arguments": "p_code text",
-          "anon": [],
-          "authenticated": [
-            "execute"
-          ],
-          "service_role": [
-            "execute"
-          ]
-        },
-        {
-          "name": "vat_return",
-          "arguments": "p_company_id uuid, p_from date, p_to date, p_report_code text",
           "anon": [],
           "authenticated": [
             "execute"
