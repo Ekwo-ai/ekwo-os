@@ -112,7 +112,7 @@ shows one figure in boxes that are not sums of one another.
 
 - the base amount goes to the account of the document line, and picks up the
   box of the base posting — one line and one box, whatever the form does with
-  the figure afterwards: `vat_return()` is what reads the list and sums the
+  the figure afterwards: `tax_return()` is what reads the list and sums the
   line into each box of it;
 - for each tax posting, `round(tax x |factor| / 100, 2)` goes to that
   posting's account — on the same side as the base when `factor_percent` is
@@ -151,7 +151,7 @@ the return say the same thing, because they are the same rows.
 
 ## Settling a statement line
 
-`settle_from_statement(transaction, line_ids, amounts, extra_lines)` books a
+`settle_from_bank_statement(transaction, line_ids, amounts, extra_lines)` books a
 bank statement line as the payment it is and matches it against the open
 items named, in one entry. `amounts` says how much settles each item, in the
 order named; left out, the items are settled oldest first — in full when
@@ -249,8 +249,8 @@ bank charge that pays no item.
 | [`tax_filings`](#tax_filings) | One row per declaration of a period: what was filed, when, under which reference, and in which state. The figures are in tax_filing_boxes and they are frozen — this table exists so that "what did we declare" is a question with an answer. |
 | [`tax_posting_templates`](#tax_posting_templates) |  |
 | [`tax_postings`](#tax_postings) | Where a tax lands: ledger account and VAT-return box, per tax and per document kind. |
-| [`tax_report_box_templates`](#tax_report_box_templates) | The boxes of a declaration form, and the plus/minus lists a total is computed from. Read by vat_return(). |
-| [`tax_report_templates`](#tax_report_templates) | Declaration forms per country, from packs/<cc>/tax_report.json. Reference data: a form is not customisable, so it is never copied into a company. |
+| [`tax_return_form_boxes`](#tax_return_form_boxes) | The boxes of a declaration form, and the plus/minus lists a total is computed from. Read by vat_return(). |
+| [`tax_return_forms`](#tax_return_forms) | Declaration forms per country, from packs/<cc>/tax_report.json. Reference data: a form is not customisable, so it is never copied into a company. |
 | [`tax_templates`](#tax_templates) | Reference taxes per country, with their period of validity. |
 | [`taxes`](#taxes) | VAT and similar taxes, with temporal validity and a legal reference. |
 | [`territories`](#territories) | The territories of the common system of value added tax: the Member States with the day each became bound, the United Kingdom with the day it stopped being, Northern Ireland, and the territories articles 6 and 7 of Directive 2006/112/EC take out of the system or put into it. Framework data filled by the release, like currencies — no company owns a row and no country pack writes one. A territory this table does not carry is outside the common system, which is the answer for every third country. |
@@ -741,7 +741,7 @@ Legal entities kept in this instance. One instance may hold several.
 | `legal_form` | `text` |  |
 | `country` | `character(2)` | not null |
 | `fiscal_country` | `character(2)` | not null — Country whose VAT rules apply; differs from `country` for a foreign VAT registration. |
-| `vat_number` | `text` |  |
+| `tax_number` | `text` |  |
 | `registration_number` | `text` |  |
 | `address_line1` | `text` |  |
 | `address_line2` | `text` |  |
@@ -789,6 +789,7 @@ Legal entities kept in this instance. One instance may hold several.
 | `invoice_typeface` | `text` | The pair of typefaces of this company's invoice PDF, by the name @ekwo-ai/invoice-pdf embeds it under: elegant (Inter, with Fraunces for the title, the names and the headings) or classic (Noto Sans). Null is the default, elegant. |
 | `agent_posting` | `text` | not null — How an agent — a machine key, or the MCP server — books a document of this company: review (the default), once a person has approved the draft as it stands (approve_document()), unless the session opted into autopilot; autopilot, directly, within the capabilities it holds; review_only, as review, and no session may opt into autopilot. A person signed in posts as before in all three. Written with company.write; an agent may only make it stricter. |
 | `invoice_late_payment_mention` | `boolean` | not null — Whether this company's sale invoices to a business print the late payment mention of its country pack (legal_mention_templates.applies_when = late_payment). True by default; never on a credit note, nor on an invoice to a consumer (contacts.is_company false), whatever it says. |
+| `vat_number` | `text` | Deprecated: the former name of tax_number, kept equal to it by keep_former_names_in_step(). Read and write tax_number; this column is removed in 0.38.0. |
 
 Constraints:
 
@@ -1063,7 +1064,7 @@ Third parties. `contact_type` is explicit rather than two hidden counters.
 | `contact_type` | `contact_type` | not null |
 | `is_company` | `boolean` | not null |
 | `parent_id` | `uuid` | Billing parent; commercial_entity() walks to the root. |
-| `vat_number` | `text` |  |
+| `tax_number` | `text` |  |
 | `registration_number` | `text` |  |
 | `auxiliary_code` | `text` | Sub-ledger code, exported as CompAuxNum in the FEC. |
 | `email` | `text` |  |
@@ -1097,6 +1098,7 @@ Third parties. `contact_type` is explicit rather than two hidden counters.
 | `account_identifier` | `text` | The account this party pays from or is paid into, in the scheme account_scheme names. Read by contact_candidates() to recognise the party on a statement line. |
 | `bank_scheme` | `text` | The scheme bank_identifier is written in: a code of bank_identifier_schemes that identifies an institution. Null together with bank_identifier. |
 | `bank_identifier` | `text` | The bank that keeps this party's account, in the scheme bank_scheme names. |
+| `vat_number` | `text` | Deprecated: the former name of tax_number, kept equal to it by keep_former_names_in_step(). Read and write tax_number; this column is removed in 0.38.0. |
 
 Constraints:
 
@@ -1147,7 +1149,7 @@ Which template account plays which role, per country.
 | `einvoice_profile` | `text` | The structured invoice this country expects: peppol-bis-3, factur-x-en16931, xrechnung, a PINT profile. Null where electronic invoicing is not a thing. |
 | `einvoice_mandatory_from` | `date` | The day the obligation starts. Where reception and emission start on different days, this is reception, which is what binds every company at once. |
 | `party_scheme` | `text` | The Electronic Address Scheme (EAS) code under which a party of this country is usually *addressed* on the network — the scheme of an electronic address, BT-34-1 and BT-49-1. Four characters; the pack carries the value and the core never guesses one. It is a default an application may propose, not the address of anybody: that is companies.peppol_scheme and contacts.peppol_scheme. And it is not the scheme a registration number is written in (BT-30-1, BT-47-1), which has to be an ISO 6523 ICD: several EAS codes are not. |
-| `vat_scheme` | `text` | The Electronic Address Scheme (EAS) code under which a party of this country is addressed by its VAT number, where the network allows it. Distinct from party_scheme: a company is addressed by its registration number or by its VAT number, and they are not the same identifier. Not an ISO 6523 ICD in general — the VAT schemes of the EAS list are outside that standard. |
+| `tax_number_scheme` | `text` | The Electronic Address Scheme (EAS) code under which a party of this country is addressed by its VAT number, where the network allows it. Distinct from party_scheme: a company is addressed by its registration number or by its VAT number, and they are not the same identifier. Not an ISO 6523 ICD in general — the VAT schemes of the EAS list are outside that standard. |
 | `bank_statement_formats` | `text[]` | Statement formats a bank of this country sends — coda, camt.053, cfonb120 — from the pack. **Read by clients, not by the socle**: import_bank_statement() takes what a format reader returned and does not ask which format it came from, so this list is what a client offers, and a name in it is a promise only where a reader exists. camt.053 has one; the others are owed, by name, in tests/bank_statement_formats.test.ts. |
 | `payment_formats` | `text[]` | Payment file formats a bank of this country accepts — pain.001, cfonb160 — from the pack. **Declared, no reader yet**: the socle writes no payment file. Same shape as bank_statement_formats, and it will be read by the same phase. |
 | `fiscal_year_default` | `text` | Month the financial year usually opens on: calendar (January), february, march, april, may, june, july, august, september, october, november or december. A default offered, never imposed — fiscal_years holds what a company actually keeps. |
@@ -1192,6 +1194,7 @@ Which template account plays which role, per country.
 | `number_shape` | `jsonb` | What the law of this country prescribes about the shape of a document number: max_length, characters (letters, digits, or one other character allowed) and never_restarts, each absent where the law says nothing of it. From documents.number_shape of the pack, cited by numbering_legal_reference; null where the law leaves the shape to the seller. |
 | `fx_unrealised_gain_code` | `text` | Account an unrealised exchange gain on a receivable or payable still open at the close is booked on, from defaults.roles.fx_unrealised_gain of the pack. Null until the pack names one, and then a close that finds such a gain is refused (no_fx_revaluation_accounts) rather than booked somewhere else. |
 | `fx_unrealised_loss_code` | `text` | The same for an unrealised loss. A pair, because a chart that defers the difference keeps the two on opposite sides of the balance sheet. |
+| `vat_scheme` | `text` | Deprecated: the former name of tax_number_scheme, kept equal to it by keep_former_names_in_step(). Read tax_number_scheme; this column is removed in 0.38.0. |
 
 Constraints:
 
@@ -1213,8 +1216,8 @@ END)`
 - `CHECK ((((other_comprehensive_income_heads IS NULL) AND (other_comprehensive_income_closes_to IS NULL) AND (other_comprehensive_income_legal_reference IS NULL) AND (other_comprehensive_income_source_key IS NULL)) OR ((cardinality(other_comprehensive_income_heads) > 0) AND (other_comprehensive_income_closes_to IS NOT NULL) AND (other_comprehensive_income_legal_reference IS NOT NULL))))`
 - `CHECK (((party_scheme IS NULL) OR (party_scheme ~ '^[0-9]{4}$'::text)))`
 - `CHECK (((posted_edit_policy IS NULL) OR (posted_edit_policy = ANY (ARRAY['reversal_only'::text, 'unpost_if_untouched'::text]))))`
+- `CHECK (((tax_number_scheme IS NULL) OR (tax_number_scheme ~ '^[0-9]{4}$'::text)))`
 - `CHECK (((tax_point_rule IS NULL) OR (tax_point_rule = ANY (ARRAY['invoice_date'::text, 'delivery_date'::text, 'payment_date'::text, 'invoice_if_issued'::text, 'earliest_of_delivery_or_payment'::text]))))`
-- `CHECK (((vat_scheme IS NULL) OR (vat_scheme ~ '^[0-9]{4}$'::text)))`
 - `PRIMARY KEY (country)`
 
 ### `country_packs`
@@ -1362,8 +1365,8 @@ Lines of a document. A product line carries its base, its account and its tax (t
 | `discount_percent` | `numeric(7,4)` | not null |
 | `tax_id` | `uuid` |  |
 | `account_id` | `uuid` |  |
-| `vat_category` | `text` | EN 16931 BT-151 as the line carries it. Derived from the tax while the document is a draft and frozen when it is posted, so a pack upgrade that recategorises a tax cannot rewrite an invoice that has been sent. Never keyed. |
-| `vat_rate` | `numeric(7,4)` | EN 16931 BT-152 as the line carries it: the percentage of the tax, derived while the document is a draft and frozen when it is posted, so a later change of rate cannot rewrite an invoice that has been sent. Null where the tax is not a percentage. Never keyed. |
+| `tax_category` | `text` | EN 16931 BT-151 as the line carries it. Derived from the tax while the document is a draft and frozen when it is posted, so a pack upgrade that recategorises a tax cannot rewrite an invoice that has been sent. Never keyed. |
+| `tax_rate` | `numeric(7,4)` | EN 16931 BT-152 as the line carries it: the percentage of the tax, derived while the document is a draft and frozen when it is posted, so a later change of rate cannot rewrite an invoice that has been sent. Null where the tax is not a percentage. Never keyed. |
 | `amount_untaxed` | `numeric` | quantity x unit_price less the discount, rounded once at the decimals of the document's currency. Written by a trigger on every insert and update, so it is derived and never keyed in. |
 | `created_at` | `timestamp with time zone` | not null |
 | `updated_at` | `timestamp with time zone` | not null |
@@ -1374,6 +1377,8 @@ Lines of a document. A product line carries its base, its account and its tax (t
 | `attributes` | `jsonb` | not null — What an electronic invoice format asks of this line that no other column says, by the name the format's brick reads: {"<name>": "<value>"}, as products.attributes. Wins over the country pack's line_attributes and tax_attributes for this line. Pre-filled from the product with the names the line does not carry; frozen with the document once posted. Empty, not null, where there is none. |
 | `base_includes_tax` | `boolean` | not null — The tax of this line is computed inside its own base. Derived from the tax while the document is a draft and kept when it is posted, like unit_price_includes_tax, so a later change to the tax cannot rewrite an invoice that has been sent. |
 | `stated_tax_amount` | `numeric` | The tax the source of the document states for this line, in the document's currency — a supplier or a billing system that rounds the tax line by line. Optional; null computes the tax as always. When every product line of a tax group states it, the group's tax is the sum, accepted within one unit of the currency per line of Ekwo's computation (stated_tax_tolerance) and refused at posting beyond it. Decision 0099. |
+| `vat_category` | `text` | Deprecated: the former name of tax_category, kept equal to it by keep_former_names_in_step(). Read tax_category; this column is removed in 0.38.0. |
+| `vat_rate` | `numeric(7,4)` | Deprecated: the former name of tax_rate, kept equal to it by keep_former_names_in_step(). Read tax_rate; this column is removed in 0.38.0. |
 
 Constraints:
 
@@ -1383,7 +1388,7 @@ Constraints:
 - `CHECK (((NOT unit_price_includes_tax) OR (tax_id IS NOT NULL)))`
 - `CHECK (((line_type <> 'product'::document_line_type) OR (account_id IS NOT NULL)))`
 - `CHECK (((stated_tax_amount IS NULL) OR ((line_type = 'product'::document_line_type) AND (tax_id IS NOT NULL))))`
-- `CHECK (((vat_category IS NULL) OR (vat_category ~ '^[A-Z]{1,2}$'::text)))`
+- `CHECK (((tax_category IS NULL) OR (tax_category ~ '^[A-Z]{1,2}$'::text)))`
 - `PRIMARY KEY (id)`
 
 ### `document_shares`
@@ -2231,7 +2236,7 @@ CASE
 END)`
 - `PRIMARY KEY (id)`
 
-### `tax_report_box_templates`
+### `tax_return_form_boxes`
 
 The boxes of a declaration form, and the plus/minus lists a total is computed from. Read by vat_return().
 
@@ -2273,7 +2278,7 @@ Constraints:
 - `CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))`
 - `PRIMARY KEY (country, report_code, box, kind)`
 
-### `tax_report_templates`
+### `tax_return_forms`
 
 Declaration forms per country, from packs/<cc>/tax_report.json. Reference data: a form is not customisable, so it is never copied into a company.
 
@@ -2359,7 +2364,7 @@ Reference taxes per country, with their period of validity.
 | `valid_from` | `date` | not null |
 | `valid_to` | `date` |  |
 | `legal_reference` | `text` |  |
-| `vat_category` | `text` | EN 16931 BT-118 / BT-151 category code the pack declares for this tax, as UNCL5305 writes it. |
+| `tax_category` | `text` | EN 16931 BT-118 / BT-151 category code the pack declares for this tax, as UNCL5305 writes it. |
 | `exemption_code` | `text` |  |
 | `sequence` | `integer` | not null |
 | `tax_kind` | `tax_kind` | not null — vat, gst, sales_tax, withholding, other. A label for the reports, never an input to the calculation. |
@@ -2376,12 +2381,13 @@ Reference taxes per country, with their period of validity.
 | `applies_supply_territory` | `text` | Territory the supply has to take place in, from `applies_when.supply_in`. A sale is taxed where the goods are delivered, which is why this is not the same column as the buyer's. |
 | `applies_supply_vs_seller` | `territory_relation` | Whether the supply has to lie inside the seller's territory (same) or outside it (other), from `applies_when.supply_vs_seller` of the pack. Null means the tax says nothing about it. |
 | `base_includes_tax` | `boolean` | not null — The taxable base of this tax contains the tax itself. Compiled from the pack and copied onto the tax a company installs. Decision 0077. |
+| `vat_category` | `text` | Deprecated: the former name of tax_category, kept equal to it by keep_former_names_in_step(). Read tax_category; this column is removed in 0.38.0. |
 
 Constraints:
 
 - `CHECK (((NOT base_includes_tax) OR ((amount_type = 'percent'::tax_amount_type) AND (amount < (100)::numeric))))`
 - `CHECK (((NOT price_include) OR (amount_type = 'percent'::tax_amount_type)))`
-- `CHECK (((vat_category IS NULL) OR (vat_category ~ '^[A-Z]{1,2}$'::text)))`
+- `CHECK (((tax_category IS NULL) OR (tax_category ~ '^[A-Z]{1,2}$'::text)))`
 - `PRIMARY KEY (id)`
 - `UNIQUE (country, code)`
 
@@ -2404,7 +2410,7 @@ VAT and similar taxes, with temporal validity and a legal reference.
 | `valid_from` | `date` | not null |
 | `valid_to` | `date` |  |
 | `legal_reference` | `text` |  |
-| `vat_category` | `text` | EN 16931 BT-118 / BT-151 category code, as UNCL5305 writes it: S, Z, E, AE, K, G, O, L, M. One or two capitals, never padded. |
+| `tax_category` | `text` | EN 16931 BT-118 / BT-151 category code, as UNCL5305 writes it: S, Z, E, AE, K, G, O, L, M. One or two capitals, never padded. |
 | `exemption_code` | `text` |  |
 | `price_include` | `boolean` | not null — The unit price of a line carrying this tax is the gross price: the engine takes the tax out of it per group rather than adding it on top. Only a percentage tax may say so. |
 | `sequence` | `integer` | not null |
@@ -2422,14 +2428,15 @@ VAT and similar taxes, with temporal validity and a legal reference.
 | `applies_supply_territory` | `text` | Territory the supply has to take place in for this tax to apply. |
 | `applies_supply_vs_seller` | `territory_relation` | Whether the supply has to lie inside the seller's territory (same) or outside it (other). Read at the level of the seller: post_document() refuses a document whose seller is known only by a country, and one that contradicts the relation. |
 | `base_includes_tax` | `boolean` | not null — The taxable base of this tax contains the tax itself: on a net amount N at rate r the tax is N x r / (100 - r), and on a price that holds it the tax is the price x r / 100. The rate is the rate of the law. Only a percentage below 100 may say so. Decision 0077. |
+| `vat_category` | `text` | Deprecated: the former name of tax_category, kept equal to it by keep_former_names_in_step(). Read and write tax_category; this column is removed in 0.38.0. |
 
 Constraints:
 
 - `CHECK (((NOT base_includes_tax) OR ((amount_type = 'percent'::tax_amount_type) AND (amount < (100)::numeric))))`
 - `CHECK (((country IS NULL) OR (country ~ '^[A-Z]{2}$'::text)))`
 - `CHECK (((NOT price_include) OR (amount_type = 'percent'::tax_amount_type)))`
+- `CHECK (((tax_category IS NULL) OR (tax_category ~ '^[A-Z]{1,2}$'::text)))`
 - `CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))`
-- `CHECK (((vat_category IS NULL) OR (vat_category ~ '^[A-Z]{1,2}$'::text)))`
 - `PRIMARY KEY (id)`
 - `UNIQUE (company_id, code)`
 
@@ -2680,7 +2687,9 @@ Constraints:
 | `analytic_report(p_company_id uuid, p_axis_id uuid, p_from date, p_to date)` | The result of each value of an analytic axis over a period, read from the posted ledger, in the company's currency. One row per value a share of the axis reaches, itself or below it (row_kind value), in the order of the tree, with level its depth: income, expense, result and fixed_assets (the net movement of the fixed-asset accounts, ordinary entries only) of the value and every value below it; the direct_ columns hold its own amount alone. Then row_kind unassigned, the part no share of the axis reaches, and total, the whole income statement of the period and the whole movement of the fixed assets. The direct_ columns of the values and the unassigned row add up to the total, closing entry left out. Refuses unknown_company, not_allowed (entries.read and settings.read), invalid_period and unknown_analytic_axis. |
 | `api_key_on_company(p_company_id uuid)` | Whether the machine key presented in this transaction reaches anything on this company — at least one capability of its list that key_holds() still grants there. What is_company_member() asks for a key. False, never NULL, and false without a key. |
 | `approve_document(p_document_id uuid)` | A person who may post a draft approves it, as it stands, for an agent to post in review: writes a document_approved row on the audit trail naming document_version(). A change to the draft afterwards voids it. Refused to an agent or a machine key (approval_by_a_person), without documents.post (not_allowed), and on a document that is not a draft. Returns the version approved. |
+| `archive_columns_under_current_names(p_tables jsonb)` | The tables of an archive with every column of archive_former_columns() under the name of today: filled from whichever of the two names the archive carries, the former one kept beside it while this installation still has that column and left out once it does not. Called by import_company() after the checksums are read. |
 | `archive_company(p_company_id uuid)` | Archives a company: its books become read-only for the ledger, while reading, exporting, the members and the profile stay available. The act of the owner preset, refused to everybody else with not_allowed. Archiving a company that is already archived changes nothing and answers the row. Writes company_archived on the trail. |
+| `archive_former_columns()` | The columns of a company's tables that an archive may carry under a former name: the table as an archive names it, the former column and the column of today. Read by archive_columns_under_current_names(). |
 | `archive_statement_timeout()` | The statement_timeout a request is given when it carries a whole company: export_company(), its manifest and tables, and import_company(). Applied by ekwo_pre_request(), only ever upwards. |
 | `archive_under_current_names(p_archive jsonb)` | The archive with its tables and its manifest filed under the names of today: a `public.<table>` of the socle read as `ekwo.<table>`, then a former name of a module (`<schema>.archive_former_names()`) read as its current one. An archive carrying one table under two names is refused. |
 | `assert_amount_of_currency(p_company_id uuid, p_currency_code text, p_amount numeric, p_what text)` | Refuses, amount_finer_than_currency, an amount with more decimals than its currency has for this company (rounding_of(); the company's own currency when none is named): it passes exactly when round_amount() would leave it as it is, so 12.30 and 12.300 are euro amounts and 1200.00 a yen amount. p_what names the amount in the sentence. Never rounds. Called by amounts_of_currency_guard() and by the guards of the modules. |
@@ -2760,7 +2769,7 @@ Constraints:
 | `confirm_contact(p_transaction_id uuid, p_contact_id uuid)` | Attributes a statement line to a contact and learns from it, through learn_contact_patterns(): the account and the name as this bank writes them become motifs, and every motif that had named somebody else is charged a use without a success. Knowing who the money came from is not knowing what it pays — this function never touches a document and never reconciles anything. |
 | `contact_candidates(p_company_id uuid, p_where text, p_name text, p_description text, p_words text, p_account text, p_amount numeric, p_currency character, p_document_types doc_type[])` | The one scoring of a counterparty, for whatever line carries the facts: the account it moved on, the motifs of contact_patterns, the number of a document of the types named (none named, none looked for), and the words of a contact's name — capped at 0.600 when the words reach several contacts, unless the label is a contact's whole name. Each candidate with its score, the evidence in a sentence and how many contacts that same evidence reached. Read by suggest_contacts() for a statement line and by suggest_line_contacts() for a ledger line; it writes nothing and decides nothing. |
 | `contact_candidates_of(p_company_id uuid, p_where text, p_facts jsonb)` | The scoring of contact_candidates(), for the facts of many lines at once: p_facts is a JSON array of objects with the arguments contact_candidates() takes — name, description, words, account, amount, currency, document_types (an array of document types, or null for none) — and each row names its line by its position in the array (fact, from 1). The candidates of a line, their scores, sentences and alternatives are the ones contact_candidates() gives that line alone. Unordered. Read by contact_candidates() and suggest_line_contacts(); it writes nothing and decides nothing. |
-| `contact_statement(p_company_id uuid, p_contact_id uuid, p_from date, p_to date)` | The statement of account of a contact over a period: first the balance carried forward to p_from (row_kind opening, dated p_from), then every posted line of the period on an asset_receivable or liability_payable account that names the contact (row_kind line), in ledger order, with its journal, entry, document, debit, credit and the running balance — debit minus credit, in the company currency, positive when the contact owes. matched_amount, open_amount and matching_state (open, partial, matched) say how far a matching has settled each line today. The running balance is computed over the whole period, so a page of the result keeps it. Security invoker: entries.read, and the caller's own rights on the ledger. Refused by name: unknown_company, not_allowed, unknown_contact, invalid_period. |
+| `contact_statement(p_company_id uuid, p_contact_id uuid, p_from date, p_to date)` | Deprecated: the former name of statement_of_account(), which it calls with the same arguments and whose rows it answers. Call statement_of_account(); this name is removed in 0.38.0. |
 | `contacts_guard_merged()` | Keeps a merged contact retired (decision 0074): merged_into is written by merge_contacts() alone, in the transaction that recorded the merge in contact_merges (contact_merged_by_merge_contacts otherwise, and on an insert that arrives merged); once written it changes only to follow the contact it names when that one is merged in its turn, the contact is not made active again and is not deleted while its company stands (contact_merged). |
 | `contacts_language_reaches_drafts()` | A customer who changes language changes the drafts addressed to them, and nothing else: a posted document keeps the language it was sent in. |
 | `contacts_territory_within_country()` | Refuses a contacts.territory_code that does not lie within the contact's country, on insert and whenever either column changes. A contact with no country is not held to one, and none is required: a contact without a territory resolves to its country. |
@@ -2889,6 +2898,7 @@ Constraints:
 | `journal_totals(p_company_id uuid, p_from date, p_to date)` | The head of each journal's book: one row per journal of the company, with how many posted entries and lines went through it in the period and their debit and credit — zero where nothing did. A screen draws these figures rather than adding the lines of journal_book() up again. |
 | `journals_number_prefix_fits_its_country()` | Refuses a change of a journal's number_prefix or code whose numbers, under the pattern the company numbers with, do not fit the shape the country pack gives a document number (country_defaults.number_shape). |
 | `journals_number_prefix_is_its_own()` | Refuses a journal whose number prefix (or code, where it has none) is what another journal of the company already prints. |
+| `keep_former_names_in_step()` | Trigger before a write that keeps a column renamed before 1.0 and its former name equal, for the one minor release the former name is kept: its arguments are pairs (column, former column); a write that sets either sets both, and on an update the one that changed wins, the column itself when both did. Fires last among the triggers before a write of its table (its name sorts last), so what another trigger wrote is carried too. |
 | `key_holds(p_key api_keys, p_company_id uuid, p_capability text)` | Whether one machine key holds one capability on one company now: the key is live and on that company, the capability is on its list, and the person who issued it holds it there today (member_holds). A key the installation issued, created_by null, is bounded by its list alone. Worked out at the call, never stored. |
 | `label_for(p_name text, p_i18n jsonb, p_languages text[])` | The label in the first language of the list that has one, and the row's own name when none of them does. The only place a translated label is chosen. |
 | `learn_contact_patterns(p_company_id uuid, p_contact_id uuid, p_where text, p_name text, p_description text, p_words text, p_account text, p_amount numeric, p_currency character, p_document_types doc_type[])` | What a decision teaches contact_patterns, from the same facts contact_candidates() scored: every motif that had named somebody else is charged a use without a success, and the account and the name as the line wrote them become learned motifs of the contact chosen. Called by confirm_contact() and set_line_contact(), the only two places a motif is learned. |
@@ -2995,7 +3005,8 @@ Constraints:
 | `set_updated_at()` | Generic BEFORE UPDATE trigger keeping updated_at honest. |
 | `settle_cash_basis_tax(p_document_id uuid, p_date date)` | Moves the share of a cash-basis tax that settlement has made due, from the transition account to the account and the box it is declared on. Derived from the ledger, so it is the same call whether a matching was made or undone. |
 | `settle_filing(p_filing_id uuid, p_credit tax_credit_treatment, p_reference text, p_contact_id uuid, p_date date)` | Clears the tax accounts a declared period moved and carries the net to the account the pack names for what is owed to the administration — or, where the period ends in a credit, to the one it names for a credit, once the company has said whether it is carried forward or claimed back. One entry per declaration, through post_entry(), with the reference the payment will be matched by. The net names the administration: the contact passed, or else the company's own, found or created by tax_payee() — matching books a payment, and a payment is made to somebody. |
-| `settle_from_statement(p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb)` | Books the payment a statement line is, and matches it against the open items named, in one entry through post_entry() and one transaction. p_amounts, beside p_line_ids, says how much settles each item (partial settlement, several items at once); without it the items are settled oldest first, and in full when there are extra lines. p_extra_lines books beside the settlement what the money is net of or carries besides — a fee a payment provider kept, bank charges, a small difference — as [{account, amount, tax?, description?}]: account and tax are codes of the company, a positive amount is a charge (debit) and a negative one a credit, and a tax is taken out of the amount from the postings of a purchase invoice. The line balances to the cent — money in is the items less the charges, money out the items plus the charges — or settlement_unbalanced names the difference; extra lines alone settle a bank charge with no item. Without extra lines, post_payment() books the payment as before. The matchings are reconcile()'s, one counterparty; the one writer of bank_transactions.entry_id and of the reconciled state, which bank_transactions_guard() holds it to. |
+| `settle_from_bank_statement(p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb)` | Books the payment a statement line is, and matches it against the open items named, in one entry through post_entry() and one transaction. p_amounts, beside p_line_ids, says how much settles each item (partial settlement, several items at once); without it the items are settled oldest first, and in full when there are extra lines. p_extra_lines books beside the settlement what the money is net of or carries besides — a fee a payment provider kept, bank charges, a small difference — as [{account, amount, tax?, description?}]: account and tax are codes of the company, a positive amount is a charge (debit) and a negative one a credit, and a tax is taken out of the amount from the postings of a purchase invoice. The line balances to the cent — money in is the items less the charges, money out the items plus the charges — or settlement_unbalanced names the difference; extra lines alone settle a bank charge with no item. Without extra lines, post_payment() books the payment as before. The matchings are reconcile()'s, one counterparty; the one writer of bank_transactions.entry_id and of the reconciled state, which bank_transactions_guard() holds it to. |
+| `settle_from_statement(p_transaction_id uuid, p_line_ids uuid[], p_amounts numeric[], p_extra_lines jsonb)` | Deprecated: the former name of settle_from_bank_statement(), which it calls once with the same arguments and whose answer it returns. Call settle_from_bank_statement(); this name is removed in 0.38.0. |
 | `share_document(p_document_id uuid, p_expires_at timestamp with time zone)` | Publishes a sales document behind a link and returns the token once — only its hash is stored. `url` is the instance's public base plus /shared/<token>, or null where the instance has not recorded one. A share is never edited: revoke it and make another. |
 | `share_instance(p_companies_per_person integer)` | Turns the shared setting on (decision 0065): a signed-in person may create up to this many companies of their own, and nobody learns of a company they may not know of. The installer or an instance administrator, on an installation that has an administrator. |
 | `shared_document(p_token text)` | One document, read by whoever holds its link: the header, the lines with the price as it was keyed and whether that price holds the tax, the tax breakdown, the totals, the legal mentions in the language the document was written in, and what is still owed today. Returns null — the same null, in the same shape — for a token that is unknown, withdrawn, expired, or onto a document that may no longer be shared. |
@@ -3003,6 +3014,7 @@ Constraints:
 | `stated_tax_tolerance(p_company_id uuid, p_currency_code text, p_lines integer)` | How far a stated tax may be from Ekwo's computation of its group: one unit of the currency (0.01 where it has cents) per line of the group, the drift a tax rounded line by line can have (EN 16931). The one place the tolerance is written; posting and any connector that chooses a tax for a stated amount ask it. |
 | `statement_account_matches(p_company_id uuid, p_statement_code text, p_from date, p_to date)` | Which line of a statement each account of a company falls on, with its balance: cumulative to the end date on a balance sheet, over the period otherwise. On a balance sheet the income and expense accounts no line catches are what nobody has closed yet: the other comprehensive income the pack names stands on the account it closes to, and the result on year_result_account(); in_progress is the part of each balance that is still unclosed — an income or expense account a line catches, or a moved figure — and nil elsewhere. The one place statement_figures() and unmapped_accounts() read. |
 | `statement_figures(p_company_id uuid, p_statement_code text, p_from date, p_to date)` | A financial statement as financial_statement() returns it, with in_progress beside each line: the part of the line that is the result of the year nobody has closed, read with the line's sign — nil on a total, on a statement that is not a balance sheet, and once the year is closed. Read by financial_statement() and financial_statement_of_kind(), so the ledger is summed once. |
+| `statement_of_account(p_company_id uuid, p_contact_id uuid, p_from date, p_to date)` | The statement of account of a contact over a period: first the balance carried forward to p_from (row_kind opening, dated p_from), then every posted line of the period on an asset_receivable or liability_payable account that names the contact (row_kind line), in ledger order, with its journal, entry, document, debit, credit and the running balance — debit minus credit, in the company currency, positive when the contact owes. matched_amount, open_amount and matching_state (open, partial, matched) say how far a matching has settled each line today. The running balance is computed over the whole period, so a page of the result keeps it. Security invoker: entries.read, and the caller's own rights on the ledger. Refused by name: unknown_company, not_allowed, unknown_contact, invalid_period. |
 | `statement_rule_catches(p_rule statement_line_rules, p_code text, p_account_type account_type, p_balance numeric)` | Whether a rule of a statement line takes an account with this code, type and balance. A call to account_rule_catches(), so a statement and an analysis read a rule the same way; read by statement_account_matches(). |
 | `storage_path_company(p_name text)` | The company a file of the bucket attachments belongs to: the first folder of its path when it is a company id, else null. Read by the policies of storage.objects on that bucket. |
 | `subledger(p_company_id uuid, p_from date, p_to date, p_account_ids uuid[])` | The subsidiary ledger of control accounts over a period: one row per account and contact with the balance brought forward before p_from (opening_balance), the debit and credit of the period, the closing balance at p_to, the number of lines of the period (line_count) and the number of lines dated up to p_to that a matching has not settled today (open_items); one row per account with contact_id null for the lines that name no contact. Debit minus credit, in the company currency. p_account_ids null reads every asset_receivable and liability_payable account. Posted entries only; per account, the rows sum to trial_balance() to the cent. A contact with nothing brought forward, no line in the period and nothing open is left out. Security invoker: entries.read. Refused by name: unknown_company, not_allowed, invalid_period, unknown_account. |
@@ -3022,6 +3034,7 @@ Constraints:
 | `tax_point_of(p_company_id uuid, p_document_date date, p_delivery_date date, p_payment_date date)` | The day the tax on a document falls due, under the rule its company's country declares. The only function that reads country_defaults.tax_point_rule, and the only place the vocabulary of that column is written out. Null where the country declares no rule or where the rule names a date the caller does not have, and null means the entry's own date to every reader of it. |
 | `tax_posting_boxes_agree()` | Keeps declaration_box and declaration_boxes in step on a tax posting: a writer that moves one is handed the other. A writer that moves both is left alone and judged by the check constraint, and a writer that clears the box clears the list with it. |
 | `tax_rate_at(p_tax_id uuid, p_date date)` | Percentage in force at a date, NULL when the tax does not apply then. |
+| `tax_return(p_company_id uuid, p_from date, p_to date, p_report_code text)` | Declaration boxes for a period: summed from the ledger by the day each figure's tax fell due — `entry_lines.declared_on`, read through declared_lines() — into the boxes and on the form each line was frozen with when it was written (entry_lines.declaration_boxes and report_code) — and, for a base line whose list names a box of another form as `<form>/<box>`, on that form too, in that box — so a posting changed afterwards moves no return; then the totals of the country's form worked out by evaluate_totals(), the same evaluator financial_statement() uses. A form that restates another (reads_postings_of) adds up the boxes of that form each of its boxes names, and a box that reads the payments on account of the declaration takes them from declaration_instalments or instalment_plan(). With no form named it takes the periodic return of the company's country that is the whole country's or the one of its territory (tax_return_forms.territory_code), and asks when there are several. Refuses a period the company does not file **this form** on, when it has recorded one for it; under the scheme the company is on (company_vat_schemes) refuses a form the scheme does not file and a cadence it does not file it on, and takes the scheme's form when none is named. No country rule lives in this function. |
 | `taxes_reach_draft_lines()` | A tax whose category, rate or kind of amount changes rewrites the snapshot of the draft lines that carry it, and nothing else: a posted line keeps what it was posted with. |
 | `territory_of(p_code text)` | The territory a code or a VAT prefix names, or null when this table carries none. A code wins over a prefix, so FR is France and not the Monaco row that identifies under it. |
 | `territory_within(p_code text, p_of text)` | True when the first territory is the second one or lies inside it, following territories.parent_code: US-CA is within US, XI is within GB, and neither is within the other. False for a code this table does not carry. |
@@ -3047,7 +3060,7 @@ Constraints:
 | `use_api_key(p_secret text)` | Presents a machine key for the current transaction: has_capability() answers for it until the transaction ends. Refuses a key that is unknown, withdrawn or expired. Records the use when the transaction may write — a read request runs in a read-only transaction, where the stamp is worth less than the request. |
 | `user_preferences_company_is_known()` | Refuses a preferred company that does not exist or that the person may not know of, with one answer for both (decision 0065). |
 | `vat_prefix_of(p_code text)` | The two letters a territory's VAT identification numbers carry: EL for Greece, FR for Monaco, GB for the Isle of Man, and the code itself everywhere else — including for a territory this table does not carry, whose own two letters come back unchanged. Null when what it resolves to is not two letters, which is a territory that identifies under nobody. |
-| `vat_return(p_company_id uuid, p_from date, p_to date, p_report_code text)` | Declaration boxes for a period: summed from the ledger by the day each figure's tax fell due — `entry_lines.declared_on`, read through declared_lines() — into the boxes and on the form each line was frozen with when it was written (entry_lines.declaration_boxes and report_code) — and, for a base line whose list names a box of another form as `<form>/<box>`, on that form too, in that box — so a posting changed afterwards moves no return; then the totals of the country's form worked out by evaluate_totals(), the same evaluator financial_statement() uses. A form that restates another (reads_postings_of) adds up the boxes of that form each of its boxes names, and a box that reads the payments on account of the declaration takes them from declaration_instalments or instalment_plan(). With no form named it takes the periodic return of the company's country that is the whole country's or the one of its territory (tax_report_templates.territory_code), and asks when there are several. Refuses a period the company does not file **this form** on, when it has recorded one for it; under the scheme the company is on (company_vat_schemes) refuses a form the scheme does not file and a cadence it does not file it on, and takes the scheme's form when none is named. No country rule lives in this function. |
+| `vat_return(p_company_id uuid, p_from date, p_to date, p_report_code text)` | Deprecated: the former name of tax_return(), which it calls with the same arguments and whose rows it answers. Call tax_return(); this name is removed in 0.38.0. |
 | `vat_scheme_at(p_company_id uuid, p_date date)` | The VAT scheme the company is on that day: the row of company_vat_schemes that starts last on or before it. Null when the company has recorded none, which is not an error. Asked for 'infinity', the last scheme the company recorded, which is the one its filing periods follow. |
 | `vat_scheme_ceilings_crossed(p_company_id uuid, p_from date, p_to date)` | The ceilings of the scheme the company is on at the end of the period, against its books: the turnover of the period or of the one before it, as turnover_of() reads it, and whether it is above the ceiling. A ceiling counted on goods or on services alone is compared with the whole turnover, which the ledger does not split by activity, so it can only over-warn. measured and crossed are null for a measure the books do not give (tax_previous_year). An alert: it changes no scheme. |
 | `vat_scheme_files(p_company_id uuid, p_report_code text, p_date date)` | Whether the company files that form on that day as far as its scheme is concerned: true when it has recorded no scheme, true for a form no scheme of its country names, and otherwise whether its scheme names the form. |
