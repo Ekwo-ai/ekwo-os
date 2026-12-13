@@ -144,7 +144,7 @@ export const SCHEMA_FEATURES = {
   /**
    * The statement of account of a contact, read from the ledger by the
    * schema (`20261029010300_a_contact_has_a_statement`). Below it,
-   * `contactStatement()` — the MCP server's `contact_statement` and
+   * `statementOfAccount()` — the MCP server's `statement_of_account` and
    * `ekwo contact statement` — is refused by name.
    */
   contact_statement: {
@@ -410,6 +410,26 @@ export const SCHEMA_FEATURES = {
     since: '0.36.0',
     columns: [],
     functions: ['document_counts_by_month'],
+  },
+  /**
+   * The names that hold in every country, which replace names of value added
+   * tax (`20261213120400_tax_number_and_tax_category`; `docs/releasing.md`,
+   * "Names that change before 1.0"). A read asks for the new column beside
+   * the former one, which this schema keeps in step until 0.38.0; below it,
+   * the former one is read alone. The functions renamed in the same release
+   * are called under their former names, which every schema at the floor has.
+   */
+  tax_names: {
+    since: '0.37.0',
+    columns: [
+      'companies.tax_number',
+      'contacts.tax_number',
+      'country_defaults.tax_number_scheme',
+      'taxes.tax_category',
+      'document_lines.tax_category',
+      'document_lines.tax_rate',
+    ],
+    functions: [],
   },
 } as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
 

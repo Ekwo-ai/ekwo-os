@@ -21,7 +21,7 @@
 import type { FecOptions, FecViolation } from '@ekwo-ai/fec';
 import { BooksError, type Backend, type Row } from './books/backend.js';
 import { contactStatementAnswer, contactStatementRows } from './books/contacts.js';
-import { vatReturn } from './books/declarations.js';
+import { taxReturn } from './books/declarations.js';
 import { generateFec } from './books/fec.js';
 import { financialAnalysis } from './books/financial-statements.js';
 import { postDocument } from './books/documents.js';
@@ -31,7 +31,7 @@ import { only } from './books/shared.js';
 import { supabaseBackend, type SupabaseClientLike } from './books/supabase.js';
 import type {
   AgedBalanceRow,
-  ContactStatementRow,
+  StatementOfAccountRow,
   Decimal,
   Entry,
   EntryLine,
@@ -44,7 +44,7 @@ import type {
   SubledgerRow,
   TrialBalanceRow,
   Uuid,
-  VatReturnRow,
+  TaxReturnRow,
 } from './types.js';
 
 export interface RpcResult<T> {
@@ -95,12 +95,16 @@ export interface Period {
 export type RowsWith<R, A> = R[] & A;
 
 export type TrialBalance = RowsWith<TrialBalanceRow, { period: Period; accounts: TrialBalanceRow[]; totals: { debit: Decimal; credit: Decimal } }>;
-export type VatReturn = RowsWith<VatReturnRow, { period: Period; report_code: string | null; boxes: VatReturnRow[]; filing?: unknown; note: string }>;
+export type TaxReturn = RowsWith<TaxReturnRow, { period: Period; report_code: string | null; boxes: TaxReturnRow[]; filing?: unknown; note: string }>;
+/** @deprecated The former name of `TaxReturn`, removed in 0.38.0. */
+export type VatReturn = TaxReturn;
 export type AgedBalance = RowsWith<AgedBalanceRow, { at: IsoDate; group: 'receivable' | 'payable'; rows: AgedBalanceRow[] }>;
-export type ContactStatement = RowsWith<
-  ContactStatementRow,
-  { contact_id: Uuid; period: Period; opening_balance: Decimal | null; closing_balance: Decimal | null; lines: Omit<ContactStatementRow, 'row_kind'>[]; count: number }
+export type StatementOfAccount = RowsWith<
+  StatementOfAccountRow,
+  { contact_id: Uuid; period: Period; opening_balance: Decimal | null; closing_balance: Decimal | null; lines: Omit<StatementOfAccountRow, 'row_kind'>[]; count: number }
 >;
+/** @deprecated The former name of `StatementOfAccount`, removed in 0.38.0. */
+export type ContactStatement = StatementOfAccount;
 export type FinancialAnalysis = RowsWith<
   FinancialAnalysisRow,
   { period: Period; source: FinancialAnalysisSource | null; aggregates: FinancialAnalysisRow[]; note: string }
@@ -208,16 +212,21 @@ export class EkwoClient {
   }
 
   /** The boxes of the periodic tax return of the period, and the declaration filed for it, if any. */
-  async vatReturn(range: PeriodRange & { reportCode?: string | undefined }): Promise<VatReturn> {
-    return this.answer('vat_return', async () => {
-      const read = (await vatReturn(this.backend, {
+  async taxReturn(range: PeriodRange & { reportCode?: string | undefined }): Promise<TaxReturn> {
+    return this.answer('tax_return', async () => {
+      const read = (await taxReturn(this.backend, {
         company_id: range.companyId,
         from: range.from,
         to: range.to,
         report_code: range.reportCode,
-      })) as VatReturn;
+      })) as TaxReturn;
       return rowsWith(read.boxes, read);
     });
+  }
+
+  /** @deprecated The former name of `taxReturn()`, which it calls; removed in 0.38.0. */
+  async vatReturn(range: PeriodRange & { reportCode?: string | undefined }): Promise<TaxReturn> {
+    return this.taxReturn(range);
   }
 
   /** What is still open on the receivable (or payable) accounts at `at`, by contact and by how overdue. */
@@ -235,12 +244,17 @@ export class EkwoClient {
    * The rows keep the opening row first; `lines`, `opening_balance` and
    * `closing_balance` are the answer the other surfaces give.
    */
-  async contactStatement(range: PeriodRange & { contactId: Uuid }): Promise<ContactStatement> {
-    return this.answer('contact_statement', async () => {
+  async statementOfAccount(range: PeriodRange & { contactId: Uuid }): Promise<StatementOfAccount> {
+    return this.answer('statement_of_account', async () => {
       const args = { company_id: range.companyId, contact_id: range.contactId, from: range.from, to: range.to };
       const rows = await contactStatementRows(this.backend, args);
-      return rowsWith(rows as unknown as ContactStatementRow[], contactStatementAnswer(args, rows) as unknown as ContactStatement);
+      return rowsWith(rows as unknown as StatementOfAccountRow[], contactStatementAnswer(args, rows) as unknown as StatementOfAccount);
     });
+  }
+
+  /** @deprecated The former name of `statementOfAccount()`, which it calls; removed in 0.38.0. */
+  async contactStatement(range: PeriodRange & { contactId: Uuid }): Promise<StatementOfAccount> {
+    return this.statementOfAccount(range);
   }
 
   /**

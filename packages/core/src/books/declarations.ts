@@ -25,10 +25,11 @@ export interface DeclarationArgs extends PeriodArgs {
 }
 
 /**
- * The boxes of the VAT return for a period, with their names, their order
- * of calculation and of printing, and the form they belong to.
+ * The boxes of the periodic tax return for a period — a VAT, GST or sales tax
+ * return, whichever the country files — with their names, their order of
+ * calculation and of printing, and the form they belong to.
  */
-export async function vatReturn(backend: Backend, args: DeclarationArgs): Promise<unknown> {
+export async function taxReturn(backend: Backend, args: DeclarationArgs): Promise<unknown> {
   const rows = await backend.rpc<Row>('vat_return', {
     p_company_id: args.company_id,
     p_from: args.from,
@@ -47,6 +48,9 @@ export async function vatReturn(backend: Backend, args: DeclarationArgs): Promis
       'A box flagged computed is a total the form derives from the others, following the plus and minus lists of the country pack, or the rate of one other box where the form states a line as a multiplication; hidden means the form does not print it. Everything else is summed from what the tax postings wrote on the ledger lines. Order by print_sequence to print the form the way its administration does, which is not always the order the boxes are worked out in.',
   };
 }
+
+/** @deprecated The former name of `taxReturn()`, removed in 0.38.0. */
+export const vatReturn = taxReturn;
 
 export interface FilingArgs {
   company_id: string;

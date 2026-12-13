@@ -17,6 +17,9 @@ export interface CreateContactArgs {
   name: string;
   /** Left out, the database's own default applies. */
   contact_type?: ContactType | undefined;
+  /** The party's tax number, whatever tax its country levies. */
+  tax_number?: string | undefined;
+  /** @deprecated The former name of `tax_number`, removed in 0.38.0. */
   vat_number?: string | undefined;
   /** The number of the commercial register of its country. */
   registration_number?: string | undefined;
@@ -57,6 +60,9 @@ export interface SearchContactsArgs {
   company_id: string;
   query?: string | undefined;
   contact_type?: ContactType | undefined;
+  /** Exact match on the tax number. */
+  tax_number?: string | undefined;
+  /** @deprecated The former name of `tax_number`, removed in 0.38.0. */
   vat_number?: string | undefined;
   /**
    * False leaves out the contacts merged into another one, as the contact
@@ -72,7 +78,7 @@ export interface SearchContactsArgs {
    * True adds to each contact returned where its account stands at
    * `balance_at`: `balance`, debit minus credit of its posted lines on the
    * receivable and payable accounts — the `closing_balance` of
-   * `contactStatement()` for a period ending that day — and `open_items`, the
+   * `statementOfAccount()` for a period ending that day — and `open_items`, the
    * lines dated up to that day a matching has not settled today. Left out,
    * the search reads the contacts and nothing else.
    */
@@ -88,8 +94,16 @@ export async function createContact(
   const before = await createdBefore(backend, 'contacts', args.company_id, args.client_ref, columns.CONTACT);
   if (before !== undefined) return { contact: before, replayed: true };
 
-  const { company_id, territory_code, ...rest } = args;
-  const row: Row = { company_id, ...rest, ...(territory_code === undefined ? {} : { territory_code: territory_code.toUpperCase() }) };
+  // Written under the former column, which every schema this package reads
+  // has: from 0.37.0 the database keeps `tax_number` equal to it.
+  const { company_id, territory_code, tax_number, vat_number, ...rest } = args;
+  const taxNumber = tax_number ?? vat_number;
+  const row: Row = {
+    company_id,
+    ...rest,
+    ...(taxNumber === undefined ? {} : { vat_number: taxNumber }),
+    ...(territory_code === undefined ? {} : { territory_code: territory_code.toUpperCase() }),
+  };
   const created = only(
     await backend.insert<Row>('contacts', [row], columns.CONTACT),
     'the contact could not be created',
@@ -104,7 +118,8 @@ export async function searchContacts(
   const where: Filter[] = [{ column: 'company_id', op: 'eq', value: args.company_id }];
   if (args.query !== undefined) where.push({ column: 'name', op: 'ilike', value: `%${args.query}%` });
   if (args.contact_type !== undefined) where.push({ column: 'contact_type', op: 'eq', value: args.contact_type });
-  if (args.vat_number !== undefined) where.push({ column: 'vat_number', op: 'eq', value: args.vat_number });
+  const taxNumber = args.tax_number ?? args.vat_number;
+  if (taxNumber !== undefined) where.push({ column: 'vat_number', op: 'eq', value: taxNumber });
   // `merged_into` is older than the oldest schema this package reads
   // (`20261019090000`), so it is asked for on every installation.
   if (args.include_merged === false) where.push({ column: 'merged_into', op: 'is', value: null });
@@ -384,12 +399,15 @@ export interface ContactStatementArgs {
  * are decimal strings in the company currency, debit minus credit: positive
  * when the contact owes the company, negative when the company owes them.
  */
-export async function contactStatement(
+export async function statementOfAccount(
   backend: Backend,
   args: ContactStatementArgs,
 ): Promise<unknown> {
   return contactStatementAnswer(args, await contactStatementRows(backend, args));
 }
+
+/** @deprecated The former name of `statementOfAccount()`, removed in 0.38.0. */
+export const contactStatement = statementOfAccount;
 
 /** The amounts of a row of `contact_statement()`. */
 const STATEMENT_AMOUNTS = ['debit', 'credit', 'running_balance', 'matched_amount', 'open_amount'];

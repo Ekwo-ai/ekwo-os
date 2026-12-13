@@ -17,6 +17,7 @@ export const COMPANY = [
   'country',
   'fiscal_country',
   'vat_number',
+  'tax_number',
   'registration_number',
   'address_line1',
   'address_line2',
@@ -79,6 +80,7 @@ export const CONTACT = [
   'name',
   'contact_type',
   'vat_number',
+  'tax_number',
   'registration_number',
   'identifiers',
   'auxiliary_code',
@@ -109,6 +111,7 @@ export const TAX = [
   'applies_to',
   'treatment',
   'vat_category',
+  'tax_category',
   'valid_from::text',
   'valid_to::text',
   'legal_reference',
@@ -195,6 +198,7 @@ export const COUNTRY_DOCUMENT_RULES = [
   'einvoice_mandatory_from::text',
   'party_scheme',
   'vat_scheme',
+  'tax_number_scheme',
 ];
 
 /**
@@ -314,6 +318,8 @@ export const DOCUMENT_LINE = [
   'account_id',
   'vat_category',
   'vat_rate::text',
+  'tax_category',
+  'tax_rate::text',
   'amount_untaxed::text',
   'unit_price_includes_tax',
   'amount_incl_tax::text',
