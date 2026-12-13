@@ -27,23 +27,24 @@ import {
 import { emptyDatabase, makeAuthUser, migrationsPath, seedPath } from './helpers.js';
 
 /** The schema this release defines. */
-const RELEASE = '0.37.0';
+const RELEASE = '0.38.0';
 
 /** What `ekwo_schema_version()` returned before the migration of this release. */
-const PREVIOUS = '0.36.0';
+const PREVIOUS = '0.37.0';
 
 /** The migration that carries the number, and nothing else. */
-const BUMP = 'schema_version_0_37_0';
+const BUMP = 'schema_version_0_38_0';
 
 /**
  * The floor the packages of this release declare. It is not the release: it
  * rises only when a migration is breaking for what the packages read (see
  * `docs/releasing.md`, step 3), and `tests/schema_floor.test.ts` proves it
- * against the tag of that version. 0.37.0 renamed functions, tables and
- * columns and kept every former name answering beside the new one, which the
- * packages read only where `SCHEMA_FEATURES` says the schema has it — so the
- * floor stays at 0.19.0, the oldest schema the reads of this release were run
- * against.
+ * against the tag of that version. 0.38.0 removed the former names 0.37.0
+ * kept beside the renamed ones (`20261213140000_the_former_names_are_removed`),
+ * which is breaking for a reader that names them; the packages of this
+ * release name each object as the schema they reach does
+ * (`SCHEMA_FEATURES.tax_names`, under `formerly`), so the floor stays at
+ * 0.19.0.
  */
 const FLOOR = '0.19.0';
 
