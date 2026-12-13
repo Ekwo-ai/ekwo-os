@@ -42,6 +42,12 @@ somewhere has already run it.
   | `ekwo contact add` and `ekwo contact list --tax-number <number>` | `--vat` | command line |
   | `ekwo financial-statement` | `ekwo statement` | command line |
   | `taxBalance`, type `DescribedTaxBalance` | `vatBalance`, `DescribedVatBalance` | `ekwo pack describe --json`, the command line's library |
+  | `settleFromBankStatement()`, type `SettleFromBankStatementArgs` | `settleFromStatement()`, `SettleFromStatementArgs` | `@ekwo-ai/core` |
+  | prompt `prepare_tax_return` | `prepare_vat_return` | MCP server |
+  | `ekwo tax-return`, key `tax-return` of `output.1.json` | `ekwo vat`, key `vat` | command line |
+  | `returnPeriod`, `taxScheme` of each company | `vatPeriod`, `vatScheme` | `ekwo status --json` |
+  | `BootstrapOptions.returnPeriod`, `BootstrapResult.returnPeriod` | `vatPeriod` | the command line's library |
+  | `EKWO_E2E_RETURN_PERIOD` | `EKWO_E2E_VAT_PERIOD` | environment of `scripts/e2e-supabase.mjs` |
 
   The arguments, the results and what each computes are unchanged. A
   function under its new name is the former one read from the catalogue; a
@@ -139,12 +145,22 @@ somewhere has already run it.
     the functions `vatReturn()` and `contactStatement()`, the field
     `vat_number` of `CreateContactArgs` and `SearchContactsArgs`, and the
     types `VatReturnRow`, `ContactStatementRow`, `VatReturn` and
-    `ContactStatement`, marked `@deprecated`;
+    `ContactStatement`, and `settleFromStatement()` and
+    `SettleFromStatementArgs`, marked `@deprecated`;
+  - the MCP prompt `prepare_vat_return`, registered beside
+    `prepare_tax_return` with the same arguments and messages, and a
+    description that starts "Deprecated: the former name of …";
   - on the command line, `ekwo init --vat-period`, refused under its own
     name `unknown_vat_period` when the cadence is not one the form is filed
     on; `--vat` of `ekwo contact add` and `ekwo contact list`; `ekwo
-    statement`; and `vatBalance` and `DescribedVatBalance` of `ekwo pack
-    describe --json` and the command line's library.
+    statement` and `ekwo vat`, each with its key in `output.1.json` as a
+    reference to the new one; `vatPeriod` and `vatScheme` of `ekwo status
+    --json`, answered beside `returnPeriod` and `taxScheme` with the same
+    values; and `vatBalance` and `DescribedVatBalance` of `ekwo pack
+    describe --json`, `BootstrapOptions.vatPeriod` and
+    `BootstrapResult.vatPeriod` of the command line's library;
+  - `EKWO_E2E_VAT_PERIOD`, read by `scripts/e2e-supabase.mjs` when
+    `EKWO_E2E_RETURN_PERIOD` is not set.
 
   The three legacy fields of the periodic return — `companies.vat_period`,
   `country_defaults.vat_period_default` and `defaults.vat_period` in a pack's
