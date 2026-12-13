@@ -52,9 +52,11 @@ somewhere has already run it.
   `formerly`, what each renamed table, column and function was called
   before, `nameOnSchema()` answers the name at a version, and `onSocle()`
   sends every read, write and call through it; a row read from an older
-  schema comes back under the new names. A project between 0.19.0 and
+  schema comes back under the new names, a row asked for with `*` and a row
+  a write returns too. A project between 0.19.0 and
   0.36.x keeps working with the packages of 0.38.0 without migrating, and
   `tests/schema_floor.test.ts` proves it on databases of `v0.19.0` and
+  `v0.36.0`, and proves the list complete against the catalogue of
   `v0.36.0`.
 
 - **`ekwo status` reads the cadence of the periodic return from
