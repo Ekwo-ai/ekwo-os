@@ -4,16 +4,16 @@
  * `ekwo contact territory` and `ekwo contact certificate add|list` —
  * `createContact()`, `setContactTerritory()`,
  * `searchContacts()`, `suggestDuplicateContacts()`, `mergeContacts()`,
- * `contactStatement()`, `recordTaxCertificate()` and `listTaxCertificates()`
+ * `statementOfAccount()`, `recordTaxCertificate()` and `listTaxCertificates()`
  * of the core, which are the MCP server's `create_contact`,
  * `set_contact_territory`,
  * `search_contacts`, `suggest_duplicate_contacts`, `merge_contacts`,
- * `contact_statement`, `record_tax_certificate` and `list_tax_certificates`.
+ * `statement_of_account`, `record_tax_certificate` and `list_tax_certificates`.
  */
 
 import {
   CONTACT_TYPES,
-  contactStatement,
+  statementOfAccount,
   createContact,
   listTaxCertificates,
   mergeContacts,
@@ -31,8 +31,8 @@ import { BOOKS_FLAGS, CREATE_FLAGS, given, openBooks, readPeriod, stdinDocument,
 import { setResult } from '../output.js';
 import { dim, heading, note, pairs, step, table } from '../ui.js';
 
-const ADD_FLAGS = [...CREATE_FLAGS, 'type', 'vat', 'email', 'country', 'territory', 'terms', 'aux', 'address', 'postal-code', 'city', 'account-scheme', 'account', 'bank-scheme', 'bank'] as const;
-const LIST_FLAGS = [...BOOKS_FLAGS, 'query', 'type', 'vat', 'limit', 'balance', 'at'] as const;
+const ADD_FLAGS = [...CREATE_FLAGS, 'type', 'tax-number', 'vat', 'email', 'country', 'territory', 'terms', 'aux', 'address', 'postal-code', 'city', 'account-scheme', 'account', 'bank-scheme', 'bank'] as const;
+const LIST_FLAGS = [...BOOKS_FLAGS, 'query', 'type', 'tax-number', 'vat', 'limit', 'balance', 'at'] as const;
 const MERGE_FLAGS = [...BOOKS_FLAGS] as const;
 const DUPLICATES_FLAGS = [...BOOKS_FLAGS] as const;
 const STATEMENT_FLAGS = [...BOOKS_FLAGS, 'from', 'to'] as const;
@@ -41,13 +41,18 @@ const CERTIFICATE_LIST_FLAGS = [...BOOKS_FLAGS] as const;
 const TERRITORY_FLAGS = [...BOOKS_FLAGS, 'clear'] as const;
 
 const USAGE =
-  'usage: ekwo contact add <name> [--type --vat --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --vat --balance [--at <date>]] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --note --ref] | ekwo contact certificate list [<name|id>]';
+  'usage: ekwo contact add <name> [--type --tax-number --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --tax-number --balance [--at <date>]] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --note --ref] | ekwo contact certificate list [<name|id>]';
 
 const ADD_FIELDS = [
-  'name', 'contact_type', 'vat_number', 'registration_number', 'identifiers', 'email', 'phone', 'country', 'territory_code',
+  'name', 'contact_type', 'tax_number', 'vat_number', 'registration_number', 'identifiers', 'email', 'phone', 'country', 'territory_code',
   'payment_terms_days', 'auxiliary_code', 'address_line1', 'postal_code', 'city',
   'account_scheme', 'account_identifier', 'bank_scheme', 'bank_identifier', 'client_ref',
 ] as const;
+
+/** `--tax-number`, or `--vat`, its former spelling, accepted until 0.38.0. */
+function taxNumberFlag(args: ParsedArgs): string | undefined {
+  return stringFlag(args, 'tax-number') ?? stringFlag(args, 'vat');
+}
 
 function contactType(value: string | undefined): ContactType | undefined {
   if (value === undefined) return undefined;
@@ -79,7 +84,9 @@ async function add(args: ParsedArgs, deps: BooksDeps): Promise<number> {
     ...input,
     name: args.positional[1] ?? input['name'],
     contact_type: contactType(stringFlag(args, 'type')) ?? input['contact_type'],
-    vat_number: stringFlag(args, 'vat') ?? input['vat_number'],
+    // `--vat` and `vat_number` are the former names, accepted until 0.38.0.
+    tax_number: taxNumberFlag(args) ?? input['tax_number'] ?? input['vat_number'],
+    vat_number: undefined,
     email: stringFlag(args, 'email') ?? input['email'],
     country: stringFlag(args, 'country') ?? input['country'],
     // Where the party is below its country (US-CA), where the pack's taxes
@@ -158,7 +165,7 @@ async function list(args: ParsedArgs, deps: BooksDeps): Promise<number> {
     company_id: company.id,
     query: stringFlag(args, 'query'),
     contact_type: contactType(stringFlag(args, 'type')),
-    vat_number: stringFlag(args, 'vat'),
+    tax_number: taxNumberFlag(args),
     limit: numberFlag(args, 'limit'),
     // The balance is asked for, never read on the way: a list of names stays one read.
     with_balance: boolFlag(args, 'balance') || undefined,
@@ -173,12 +180,12 @@ async function list(args: ParsedArgs, deps: BooksDeps): Promise<number> {
     const figure = (value: unknown): string => (value === null || value === undefined ? dim('—') : String(value));
     table(
       [
-        { title: 'name' }, { title: 'type' }, { title: 'vat' },
+        { title: 'name' }, { title: 'type' }, { title: 'tax number' },
         ...(withBalance ? [{ title: 'balance', align: 'right' as const }, { title: 'open', align: 'right' as const }] : []),
         { title: 'id' },
       ],
       result.contacts.map((c) => [
-        String(c['name']), String(c['contact_type']), String(c['vat_number'] ?? ''),
+        String(c['name']), String(c['contact_type']), String(c['tax_number'] ?? c['vat_number'] ?? ''),
         ...(withBalance ? [figure(c['balance']), figure(c['open_items'])] : []),
         dim(String(c['id'])),
       ]),
@@ -264,7 +271,7 @@ async function statement(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   const { from, to, said } = await readPeriod(args, backend, company.id);
   const contact = await resolveContact(backend, company.id, wanted);
 
-  const result = (await contactStatement(backend, { company_id: company.id, contact_id: contact.id, from, to })) as {
+  const result = (await statementOfAccount(backend, { company_id: company.id, contact_id: contact.id, from, to })) as {
     opening_balance: string;
     closing_balance: string;
     lines: Record<string, unknown>[];

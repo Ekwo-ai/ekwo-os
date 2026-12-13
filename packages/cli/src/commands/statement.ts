@@ -1,7 +1,8 @@
 /**
- * `ekwo statement` — the financial statements read in a terminal:
+ * `ekwo financial-statement` — the financial statements read in a terminal:
  * `listStatements()` and `financialStatement()` of the core, which are the
- * MCP server's `list_statements` and `financial_statement`.
+ * MCP server's `list_financial_statements` and `financial_statement`.
+ * `ekwo statement` is its former name, accepted until 0.38.0.
  *
  * Without a code it lists the schemes the company can be presented on; with
  * one, it prints that balance sheet or income statement for the period, line
@@ -23,7 +24,7 @@ type Row = Record<string, unknown>;
 const LIST_FLAGS = [...BOOKS_FLAGS, 'at'] as const;
 const STATEMENT_FLAGS = [...BOOKS_FLAGS, 'from', 'to'] as const;
 
-const USAGE = 'usage: ekwo statement [--at <YYYY-MM-DD>] | ekwo statement <code> [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
+const USAGE = 'usage: ekwo financial-statement [--at <YYYY-MM-DD>] | ekwo financial-statement <code> [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]';
 
 const cell = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 
@@ -73,7 +74,7 @@ async function listCommand(args: ParsedArgs, deps: BooksDeps): Promise<number> {
     ]),
   );
   note(dim('default: a scheme the chart of accounts of this company reports on. No country: the generic framework by account type, which fits any chart.'));
-  note(dim('ekwo statement <code> --from <date> --to <date> prints one.'));
+  note(dim('ekwo financial-statement <code> --from <date> --to <date> prints one.'));
   return 0;
 }
 
@@ -90,7 +91,7 @@ async function printCommand(code: string, args: ParsedArgs, deps: BooksDeps): Pr
 
   heading(`${code} of ${company.name}, ${from} to ${to}`);
   if (said !== undefined) note(dim(said));
-  if (result.lines.length === 0) note(dim(`The scheme ${code} has no line: see ekwo statement for the codes of this company.`));
+  if (result.lines.length === 0) note(dim(`The scheme ${code} has no line: see ekwo financial-statement for the codes of this company.`));
   else {
     const depth = depths(result.lines);
     table(

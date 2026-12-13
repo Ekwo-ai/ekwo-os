@@ -93,6 +93,7 @@ export const COMMANDS = [
   'aged',
   'vat',
   'ecsl',
+  'financial-statement',
   'statement',
   'close',
   'reopen',
@@ -273,10 +274,11 @@ ${bold('Connecting')} ${dim('(every command)')}
               statement of supplies to other Member States, per customer VAT
               number and nature, and the lines that cannot be filed as they
               stand. Both prepare figures; neither files anything.
-  ${cyan('statement')}   [<code> [--from <date>] [--to <date>]] — without a code, the balance
-              sheets and income statements the company can be presented on; with
-              one, that statement line by line in the order the scheme prints it,
-              and every account no line catches. It files nothing.
+  ${cyan('financial-statement')} [<code> [--from <date>] [--to <date>]] — without a code, the
+              balance sheets and income statements the company can be presented
+              on; with one, that statement line by line in the order the scheme
+              prints it, and every account no line catches. It files nothing.
+              ekwo statement is the old spelling, accepted until 0.38.0.
   ${cyan('close')}       month <YYYY-MM> | year <name|id> [--final] — a month closed by
               moving the lock date to its last day; a financial year closed by
               close_fiscal_year(), the way the country pack says, and with
@@ -480,10 +482,11 @@ ${bold('ekwo init')}
   --bank-scheme <scheme> --bank <v>  The bank of that account in any scheme of
                             bank_identifier_schemes (bic, aba, sort-code, bsb,
                             ifsc…), the two together, checked. Optional.
-  --vat-period <cadence>    How often the company files its VAT return: month,
-                            bimonth, quarter, four_month, half_year or year.
-                            Asked when the country's form offers several and
-                            the law proposes none.
+  --return-period <cadence> How often the company files its periodic tax return:
+                            month, bimonth, quarter, four_month, half_year or
+                            year. Asked when the country's form offers several
+                            and the law proposes none. --vat-period is the old
+                            spelling, accepted until 0.38.0.
   --filing-period <c>=<p>   The same, for any declaration the country files, by
                             the code of its form. Repeatable, one per
                             declaration: a company files its return and its
@@ -742,6 +745,8 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
         return await vatCommand(args, deps);
       case 'ecsl':
         return await ecslCommand(args, deps);
+      case 'financial-statement':
+      // The former name of the command, accepted until 0.38.0.
       case 'statement':
         return await statementCommand(args, deps);
       case 'close':

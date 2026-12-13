@@ -206,7 +206,7 @@ export interface FilingForm {
   periods: string[];
   /** The cadence the law of that country gives everybody, when it gives one. */
   periodDefault?: string | undefined;
-  /** Whether this is the periodic return, which is what `--vat-period` names. */
+  /** Whether this is the periodic return, which is what `--return-period` names. */
   isPeriodicReturn: boolean;
   /**
    * Whether a company of the territory asked about files this form where it

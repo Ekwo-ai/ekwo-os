@@ -563,6 +563,19 @@ describe('the verbs', () => {
     expect(refused.error?.name).toBe('entry_of_a_document');
   });
 
+  it('contact add and list take the tax number as --tax-number, and as --vat until 0.38.0', async () => {
+    const now = await ekwo(['contact', 'add', 'Taxed Under New Name', '--country', HOME, '--tax-number', 'TN-0001']);
+    expect(now.exitCode).toBe(0);
+    expect((now.data as { contact: Row }).contact).toMatchObject({ tax_number: 'TN-0001', vat_number: 'TN-0001' });
+    const before = await ekwo(['contact', 'add', 'Taxed Under Old Name', '--country', HOME, '--vat', 'TN-0002']);
+    expect((before.data as { contact: Row }).contact).toMatchObject({ tax_number: 'TN-0002', vat_number: 'TN-0002' });
+
+    const found = await ekwo(['contact', 'list', '--tax-number', 'TN-0001']);
+    expect((found.data as { contacts: Row[] }).contacts.map((c) => c['name'])).toEqual(['Taxed Under New Name']);
+    const foundBefore = await ekwo(['contact', 'list', '--vat', 'TN-0002']);
+    expect((foundBefore.data as { contacts: Row[] }).contacts.map((c) => c['name'])).toEqual(['Taxed Under Old Name']);
+  });
+
   it('never reaches a company its answer does not name', async () => {
     const elsewhere = await ekwo(['doc', 'list', '--company', 'Example Two']);
     expect(elsewhere.context?.company).toEqual({ id: otherCompanyId, name: 'Example Two' });

@@ -1,7 +1,7 @@
 /**
  * `ekwo vat` and `ekwo ecsl` — the declarations of a period read in a
- * terminal: `vatReturn()` and `ecSalesList()` of the core, which are the MCP
- * server's `vat_return` and `ec_sales_list`.
+ * terminal: `taxReturn()` and `ecSalesList()` of the core, which are the MCP
+ * server's `tax_return` and `ec_sales_list`.
  *
  * The form, its boxes, the order its administration prints them in and the
  * cadence a company files it on are country pack data the database reads; a
@@ -10,7 +10,7 @@
  * Both prepare figures; neither files anything.
  */
 
-import { ecSalesList, vatReturn } from '@ekwo-ai/core';
+import { ecSalesList, taxReturn } from '@ekwo-ai/core';
 import { UsageError, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
 import { BOOKS_FLAGS, openBooks, required, type BooksDeps } from '../books.js';
 import { setResult } from '../output.js';
@@ -50,7 +50,7 @@ export async function vatCommand(args: ParsedArgs, deps: BooksDeps = {}): Promis
   const { from, to, form } = declaration(args, VAT_USAGE);
   const { backend, company } = await openBooks(args, deps);
 
-  const result = (await vatReturn(backend, {
+  const result = (await taxReturn(backend, {
     company_id: company.id,
     from,
     to,

@@ -62,6 +62,7 @@ export {
   type DescribedSaleTax,
   type DescribedStatement,
   type DescribedTaxes,
+  type DescribedTaxBalance,
   type DescribedVatBalance,
   type PackDescription,
 } from './pack/describe.js';

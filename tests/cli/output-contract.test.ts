@@ -140,6 +140,24 @@ describe('every command answers --json with one document of the published shape'
   });
 
   it('init', async () => {
+    // A cadence the periodic return is not filed on is refused before the
+    // company is created: `unknown_filing_period` under `--return-period`,
+    // and under `--vat-period`, its former spelling until 0.38.0, the former
+    // name of the refusal.
+    if ((somePack.report?.periods.length ?? 0) > 0) {
+      const base = [
+        'init', '--yes', '--country', HOME, '--org', 'Example Group', '--company', 'Example One',
+        '--admin-user-id', adminUserId, '--fiscal-year', '2026', '--fiscal-year-start', '2026-01-01',
+        '--language', somePack.languages[0] as string,
+        '--chart', (somePack.charts.find((chart) => chart.is_default) ?? somePack.charts[0]!).code,
+      ];
+      const refused = await json([...base, '--return-period', 'never']);
+      expect(refused.exitCode).toBe(EXIT_USAGE);
+      expect(refused.error?.name).toBe('unknown_filing_period');
+      const before = await json([...base, '--vat-period', 'never']);
+      expect(before.error?.name).toBe('unknown_vat_period');
+    }
+
     const document = await json([
       'init',
       '--yes',
@@ -159,7 +177,7 @@ describe('every command answers --json with one document of the published shape'
       somePack.languages[0] as string,
       '--chart',
       (somePack.charts.find((chart) => chart.is_default) ?? somePack.charts[0]!).code,
-      ...(somePack.report?.periods[0] === undefined ? [] : ['--vat-period', somePack.report.periods[0]]),
+      ...(somePack.report?.periods[0] === undefined ? [] : ['--return-period', somePack.report.periods[0]]),
     ]);
     expect(document.error).toBeUndefined();
     expect(document.exitCode).toBe(0);
@@ -556,27 +574,29 @@ describe('every command answers --json with one document of the published shape'
 
     // The financial statements: the schemes the company can be presented
     // on, then one of them for the year, every line in the order it prints.
-    const schemes = await asPerson(['statement']);
+    const schemes = await asPerson(['financial-statement']);
     expect(schemes.exitCode).toBe(0);
+    // `ekwo statement` is the former name of the command, until 0.38.0.
+    expect((await asPerson(['statement'])).data).toEqual(schemes.data);
     const statements = (schemes.data as { statements: { code: string; is_default: boolean }[] }).statements;
     expect(statements.length).toBeGreaterThan(0);
     const scheme = (statements.find((s) => s.is_default) ?? statements[0])?.code as string;
     const fiscal = { from: '2026-01-01', to: '2026-12-31' };
-    const statement = await asPerson(['statement', scheme, '--from', fiscal.from, '--to', fiscal.to]);
+    const statement = await asPerson(['financial-statement', scheme, '--from', fiscal.from, '--to', fiscal.to]);
     expect(statement.exitCode).toBe(0);
     expect(statement.data).toMatchObject({ period: fiscal, statement_code: scheme, lines: expect.any(Array), unmapped_accounts: expect.any(Array) });
     expect((statement.data as { lines: { amount: string }[] }).lines.every((l) => /^-?\d+\.\d{2}$/.test(l.amount))).toBe(true);
     // Printed for a person: the heading, then every line under its code.
     const printed = await capture(() =>
-      run(['statement', scheme, '--from', fiscal.from, '--to', fiscal.to], { fetchImpl: instance.fetchImpl, env, cwd }),
+      run(['financial-statement', scheme, '--from', fiscal.from, '--to', fiscal.to], { fetchImpl: instance.fetchImpl, env, cwd }),
     );
     expect(printed.exitCode).toBe(0);
     expect(printed.stdout).toContain(`${scheme} of Example One, ${fiscal.from} to ${fiscal.to}`);
     const first = (statement.data as { lines: { line_code: string }[] }).lines[0];
     if (first !== undefined) expect(printed.stdout).toContain(first.line_code);
     // Without --from, the first day of the year that holds --to: the same period.
-    expect((await asPerson(['statement', scheme, '--to', fiscal.to])).data).toMatchObject({ period: fiscal });
-    expect((await asPerson(['statement', scheme, 'extra', '--from', fiscal.from, '--to', fiscal.to])).error).toMatchObject({ kind: 'usage' });
+    expect((await asPerson(['financial-statement', scheme, '--to', fiscal.to])).data).toMatchObject({ period: fiscal });
+    expect((await asPerson(['financial-statement', scheme, 'extra', '--from', fiscal.from, '--to', fiscal.to])).error).toMatchObject({ kind: 'usage' });
 
     // Books from elsewhere: a balance on two accounts of the chart, rehearsed.
     const cash = await root.query<{ code: string }>(`select a.code from bank_accounts b join accounts a on a.id = b.account_id where b.id = $1`, [bankAccount]);

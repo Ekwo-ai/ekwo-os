@@ -79,6 +79,7 @@ export const INIT_FLAGS = [
   'currency',
   'language',
   'territory',
+  'return-period',
   'vat-period',
   'filing-period',
   'iban',
@@ -111,6 +112,7 @@ const COMPANY_ONLY_FLAGS = [
   'currency',
   'language',
   'territory',
+  'return-period',
   'vat-period',
   'filing-period',
   'iban',
@@ -222,15 +224,20 @@ export async function initCommand(args: ParsedArgs, deps: InitDeps = {}): Promis
       }
       askedPeriods.set(pair.slice(0, equals), pair.slice(equals + 1).toLowerCase());
     }
-    const askedVatPeriod = stringFlag(args, 'vat-period')?.toLowerCase();
-    if (askedVatPeriod !== undefined) {
+    // `--vat-period` is the former spelling of `--return-period`, accepted
+    // until 0.38.0; a cadence given under it is refused under the former name
+    // of the refusal too, so a script written against it reads what it did.
+    const returnPeriodFlag = stringFlag(args, 'return-period') !== undefined ? 'return-period' : 'vat-period';
+    const askedReturnPeriod = stringFlag(args, returnPeriodFlag)?.toLowerCase();
+    const unknownPeriod = returnPeriodFlag === 'return-period' ? 'unknown_filing_period' : 'unknown_vat_period';
+    if (askedReturnPeriod !== undefined) {
       if (periodicReturn === undefined) {
         throw new UsageError(
           `no_periodic_return: this installation carries no periodic return for ${country}, ` +
-            'so there is no declaration --vat-period could be about.',
+            `so there is no declaration --${returnPeriodFlag} could be about.`,
         );
       }
-      askedPeriods.set(periodicReturn.code, askedVatPeriod);
+      askedPeriods.set(periodicReturn.code, askedReturnPeriod);
     }
     for (const code of askedPeriods.keys()) {
       if (forms.some((form) => form.code === code)) continue;
@@ -246,7 +253,7 @@ export async function initCommand(args: ParsedArgs, deps: InitDeps = {}): Promis
       if (flagged === undefined && !form.filedWhereItIs) continue;
       if (flagged !== undefined && form.periods.length > 0 && !form.periods.includes(flagged)) {
         throw new UsageError(
-          `unknown_vat_period: ${form.code} is filed ${form.periods.join(' or ')}, not ${flagged}.`,
+          `${unknownPeriod}: ${form.code} is filed ${form.periods.join(' or ')}, not ${flagged}.`,
         );
       }
       const chosen =
@@ -273,7 +280,7 @@ export async function initCommand(args: ParsedArgs, deps: InitDeps = {}): Promis
           `no_filing_period: ${form.code} is filed ${form.periods.join(' or ')} and the ` +
             `${country} pack proposes none, because the law makes it depend on the company. ` +
             `Pass --filing-period ${form.code}=<cadence>` +
-            (form.isPeriodicReturn ? ', or --vat-period <cadence>' : '') +
+            (form.isPeriodicReturn ? ', or --return-period <cadence>' : '') +
             '.',
         );
       }

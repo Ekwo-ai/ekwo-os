@@ -26,6 +26,11 @@ function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
+/** Code without its single-quoted strings either: a flag or a usage line may say `--tax-number`. */
+function codeOnly(text: string): string {
+  return code(text).replace(/'[^'\n]*'/g, "''");
+}
+
 const ARITHMETIC = [
   /\bparseFloat\b/,
   /\bparseInt\b/,
@@ -44,7 +49,7 @@ describe('packages/cli/src/commands', () => {
     const files = (await readdir(join(src, 'commands'))).filter((file) => file.endsWith('.ts'));
     expect(files).toEqual(expect.arrayContaining(BOOKKEEPING));
     for (const file of [...files.map((f) => join('commands', f)), 'books.ts']) {
-      const text = code(await readFile(join(src, file), 'utf8'));
+      const text = codeOnly(await readFile(join(src, file), 'utf8'));
       for (const pattern of ARITHMETIC) {
         const hit = pattern.exec(text);
         expect(hit?.[0], `${file} matches ${String(pattern)}`).toBeUndefined();

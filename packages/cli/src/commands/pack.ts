@@ -570,8 +570,8 @@ function describeToTerminal(description: PackDescription): void {
   }
   rows.push([
     'tax balance',
-    `payable ${description.vatBalance.payable ?? 'no account named'} · ` +
-      `receivable ${description.vatBalance.receivable ?? 'no account named'}`,
+    `payable ${description.taxBalance.payable ?? 'no account named'} · ` +
+      `receivable ${description.taxBalance.receivable ?? 'no account named'}`,
   ]);
   rows.push([
     'bank account',

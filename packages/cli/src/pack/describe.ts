@@ -171,10 +171,13 @@ export interface DescribedEinvoicing {
  * owed back on one account names only the first, and `settle_filing()` carries
  * the net there either way.
  */
-export interface DescribedVatBalance {
+export interface DescribedTaxBalance {
   payable: string | null;
   receivable: string | null;
 }
+
+/** @deprecated The former name of `DescribedTaxBalance`, removed in 0.38.0. */
+export type DescribedVatBalance = DescribedTaxBalance;
 
 /** One bank format a pack names, and whether anything in this repository reads it. */
 export interface DescribedBankFormat {
@@ -314,7 +317,9 @@ export interface PackDescription {
    */
   vatSchemes: DescribedVatScheme[];
   einvoicing: DescribedEinvoicing | null;
-  vatBalance: DescribedVatBalance;
+  taxBalance: DescribedTaxBalance;
+  /** @deprecated The former name of `taxBalance`, the same object, removed in 0.38.0. */
+  vatBalance: DescribedTaxBalance;
   /** How a bank of this country identifies an account. Null where the pack says nothing: a free-text account number, never an IBAN. */
   bankAccountScheme: string | null;
   bankStatementFormats: DescribedBankFormat[];
@@ -405,6 +410,10 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
     .filter((day) => typeof day === 'string' && day !== '')
     .sort();
 
+  const taxBalance: DescribedTaxBalance = {
+    payable: filing.taxPayable,
+    receivable: typeof receivable === 'string' ? receivable : null,
+  };
   return {
     slug: pack.slug,
     country: pack.manifest.country,
@@ -462,10 +471,8 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
       legalReference: scheme.legal_reference,
     })),
     einvoicing,
-    vatBalance: {
-      payable: filing.taxPayable,
-      receivable: typeof receivable === 'string' ? receivable : null,
-    },
+    taxBalance,
+    vatBalance: taxBalance,
     bankAccountScheme: pack.documents.bank_account_scheme,
     bankStatementFormats,
     paymentFormats: pack.documents.payment_formats,

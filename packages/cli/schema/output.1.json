@@ -886,7 +886,7 @@
           "note": { "type": "string" }
         }
       },
-      "statement": {
+      "financial-statement": {
         "$comment": "Without a code, available_statements(): every scheme the company can be presented on, with code, name, kind, framework, country, chart_code and is_default. With a code, financial_statement() and unmapped_accounts(): every line of the scheme for the period, with line_code, parent_code, name, sequence, is_total, amount and xbrl_element, and the accounts no line catches, with their balance. Amounts are decimal strings.",
         "type": "object",
         "required": ["note"],
@@ -898,6 +898,10 @@
           "unmapped_accounts": { "type": "array", "items": { "$ref": "#/$defs/row" } },
           "note": { "type": "string" }
         }
+      },
+      "statement": {
+        "$comment": "Deprecated: the former name of financial-statement, which answers the same document. Removed in 0.38.0.",
+        "$ref": "#/$defs/data/financial-statement"
       },
       "close month": {
         "$comment": "lockPeriod() of @ekwo-ai/core — the MCP server's lock_period — with the lock date moved to the last day of the month. previous_lock_date is what it was, null when the company was not locked.",
