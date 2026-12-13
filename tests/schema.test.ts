@@ -46,7 +46,7 @@ describe('migrations', () => {
       'attachments',
       'account_templates', 'journal_templates', 'tax_templates',
       'tax_posting_templates', 'country_defaults',
-      'tax_report_templates', 'tax_report_box_templates',
+      'tax_return_forms', 'tax_return_form_boxes',
       'modules', 'company_modules',
     ]) {
       expect(tables).toContain(expected);

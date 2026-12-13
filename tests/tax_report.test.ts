@@ -63,9 +63,9 @@ describe('the forms the packs carry', () => {
     const forms = await rows<{ country: string; code: string; periods: string[]; boxes: number }>(
       db,
       `select t.country, t.code, t.periods::text[] as periods,
-              (select count(*)::int from tax_report_box_templates b
+              (select count(*)::int from tax_return_form_boxes b
                 where b.country = t.country and b.report_code = t.code) as boxes
-         from tax_report_templates t
+         from tax_return_forms t
         where not exists (select 1 from turnover_tax_regimes r where r.country = t.country and r.report_code = t.code)
         order by t.country, t.code`,
     );
@@ -87,7 +87,7 @@ describe('the forms the packs carry', () => {
     // The form of a regime on turnover is seeded from turnover_tax.json, once per form.
     const turnoverForms = await rows<{ country: string; code: string }>(
       db,
-      `select distinct t.country, t.code from tax_report_templates t
+      `select distinct t.country, t.code from tax_return_forms t
          join turnover_tax_regimes r on r.country = t.country and r.report_code = t.code
         order by t.country, t.code`,
     );
@@ -100,16 +100,16 @@ describe('the forms the packs carry', () => {
   it('refuse a formula on a box that is summed from the ledger', async () => {
     const message = await expectError(
       db,
-      `insert into tax_report_box_templates (country, report_code, box, kind, name, plus_boxes)
+      `insert into tax_return_form_boxes (country, report_code, box, kind, name, plus_boxes)
        values ('BE', 'BE-VAT-PERIODIC', '99', 'tax', 'Essai', array['54'])`,
     );
-    expect(message).toMatch(/tax_report_box_templates_formula_is_a_total/);
+    expect(message).toMatch(/tax_return_form_boxes_formula_is_a_total/);
   });
 
   it('refuse a box on a form that does not exist', async () => {
     const message = await expectError(
       db,
-      `insert into tax_report_box_templates (country, report_code, box, kind, name)
+      `insert into tax_return_form_boxes (country, report_code, box, kind, name)
        values ('BE', 'BE-VAT-NOPE', '99', 'tax', 'Essai')`,
     );
     expect(message).toMatch(/foreign key/i);
@@ -415,14 +415,14 @@ describe('the form tables under row level security', () => {
     await asUser(db, ownerId, async () => {
       const seen = await one<{ n: number }>(
         db,
-        `select count(*)::int as n from tax_report_box_templates`,
+        `select count(*)::int as n from tax_return_form_boxes`,
       );
       expect(seen.n).toBeGreaterThan(40);
 
       // An insert is refused outright.
       for (const statement of [
-        `insert into tax_report_templates (country, code, name) values ('BE', 'BE-MINE', 'À moi')`,
-        `insert into tax_report_box_templates (country, report_code, box, kind, name)
+        `insert into tax_return_forms (country, code, name) values ('BE', 'BE-MINE', 'À moi')`,
+        `insert into tax_return_form_boxes (country, report_code, box, kind, name)
          values ('BE', 'BE-VAT-PERIODIC', '99', 'tax', 'À moi')`,
       ]) {
         const message = await expectError(db, statement);
@@ -433,18 +433,18 @@ describe('the form tables under row level security', () => {
       // `20260914151207`: the grant on a form table is SELECT, so neither
       // statement reaches a policy.
       for (const statement of [
-        `update tax_report_box_templates set name = 'Changé' where box = '59'`,
-        `delete from tax_report_box_templates where box = '59'`,
+        `update tax_return_form_boxes set name = 'Changé' where box = '59'`,
+        `delete from tax_return_form_boxes where box = '59'`,
       ]) {
         expect(await expectError(db, statement), statement).toMatch(
-          /permission denied for table tax_report_box_templates/,
+          /permission denied for table tax_return_form_boxes/,
         );
       }
     });
 
     const intact = await one<{ name: string }>(
       db,
-      `select name from tax_report_box_templates
+      `select name from tax_return_form_boxes
         where country = 'BE' and box = '59' and kind = 'tax'`,
     );
     expect(intact.name).toBe('TVA déductible');
@@ -457,8 +457,8 @@ describe('the form tables under row level security', () => {
     await db.exec(`select set_config('request.jwt.claims', '', false); set role anon;`);
     try {
       for (const sql of [
-        `select code from tax_report_templates`,
-        `select box from tax_report_box_templates`,
+        `select code from tax_return_forms`,
+        `select box from tax_return_form_boxes`,
       ]) {
         expect(await expectError(db, sql), sql).toMatch(/permission denied for table/);
       }
@@ -767,20 +767,20 @@ describe('vat_return, where a box is printed before the box it is worked out fro
     expect(source, 'this form derives no total from the ledger').toBeDefined();
     const form = await one<{ country: string; code: string }>(
       db,
-      `select country, code from tax_report_templates where code = $1`,
+      `select country, code from tax_return_forms where code = $1`,
       [source!.report_code],
     );
 
     await db.exec('begin');
     try {
       await db.query(
-        `insert into tax_report_box_templates
+        `insert into tax_return_form_boxes
            (country, report_code, box, kind, name, sequence, print_sequence, plus_boxes)
          values ($1, $2, 'ZZS', 'total', 'The source, printed last', 900000, 900000, array[$3])`,
         [form.country, form.code, `${source!.box}:${source!.kind}`],
       );
       await db.query(
-        `insert into tax_report_box_templates
+        `insert into tax_return_form_boxes
            (country, report_code, box, kind, name, sequence, print_sequence, rate, rate_of_box)
          values ($1, $2, 'ZZR', 'total', 'A half of it, printed first', 1, 1, 50, 'ZZS')`,
         [form.country, form.code],
@@ -788,7 +788,7 @@ describe('vat_return, where a box is printed before the box it is worked out fro
       // And one that says nothing about where it is printed, which is what
       // every box written before this said.
       await db.query(
-        `insert into tax_report_box_templates
+        `insert into tax_return_form_boxes
            (country, report_code, box, kind, name, sequence, plus_boxes)
          values ($1, $2, 'ZZQ', 'total', 'Silent about its print order', 900001, array['ZZR'])`,
         [form.country, form.code],
@@ -818,29 +818,29 @@ describe('vat_return, where a box is printed before the box it is worked out fro
   it('refuses a rate on a box the ledger fills, and a rate that names itself', async () => {
     const country = await one<{ country: string; code: string }>(
       db,
-      `select t.country, t.code from tax_report_templates t
+      `select t.country, t.code from tax_return_forms t
         where t.is_periodic_return order by t.country limit 1`,
     );
     const cases: [string, RegExp][] = [
       [
-        `insert into tax_report_box_templates (country, report_code, box, kind, name, rate, rate_of_box)
+        `insert into tax_return_form_boxes (country, report_code, box, kind, name, rate, rate_of_box)
          values ($1, $2, 'ZZ1', 'tax', 'Essai', 6, '54')`,
-        /tax_report_box_templates_rate_is_a_total/,
+        /tax_return_form_boxes_rate_is_a_total/,
       ],
       [
-        `insert into tax_report_box_templates (country, report_code, box, kind, name, rate)
+        `insert into tax_return_form_boxes (country, report_code, box, kind, name, rate)
          values ($1, $2, 'ZZ2', 'total', 'Essai', 6)`,
-        /tax_report_box_templates_rate_names_a_box/,
+        /tax_return_form_boxes_rate_names_a_box/,
       ],
       [
-        `insert into tax_report_box_templates (country, report_code, box, kind, name, rate, rate_of_box, plus_boxes)
+        `insert into tax_return_form_boxes (country, report_code, box, kind, name, rate, rate_of_box, plus_boxes)
          values ($1, $2, 'ZZ3', 'total', 'Essai', 6, '54', array['54'])`,
-        /tax_report_box_templates_rate_or_a_list/,
+        /tax_return_form_boxes_rate_or_a_list/,
       ],
       [
-        `insert into tax_report_box_templates (country, report_code, box, kind, name, rate, rate_of_box)
+        `insert into tax_return_form_boxes (country, report_code, box, kind, name, rate, rate_of_box)
          values ($1, $2, 'ZZ4', 'total', 'Essai', 6, 'ZZ4:total')`,
-        /tax_report_box_templates_rate_is_not_itself/,
+        /tax_return_form_boxes_rate_is_not_itself/,
       ],
     ];
     for (const [sql, expected] of cases) {
@@ -1272,7 +1272,7 @@ describe('what `ekwo pack check` refuses about a cadence', () => {
       if (pack.report === null) continue;
       const form = await one<{ period_default: string | null }>(
         db,
-        'select period_default::text as period_default from tax_report_templates where country = $1 and code = $2',
+        'select period_default::text as period_default from tax_return_forms where country = $1 and code = $2',
         [pack.manifest.country, pack.report.code],
       );
       expect(form.period_default, pack.slug).toBe(pack.report.period_default);
@@ -1317,17 +1317,17 @@ describe('a posting that names more than one box', () => {
     // above one of the two. It is not a periodic return, so it is asked for
     // by name and the pack's own form is left alone.
     await own.query(
-      `insert into tax_report_templates (country, code, name, periods, is_periodic_return)
+      `insert into tax_return_forms (country, code, name, periods, is_periodic_return)
        values ($1, $2, 'A form of one test', array[$3]::declaration_period[], false)`,
       [host.manifest.country, form, host.report!.periods[0]!],
     );
     await own.query(
-      `insert into tax_report_box_templates (country, report_code, box, kind, name, sequence)
+      `insert into tax_return_form_boxes (country, report_code, box, kind, name, sequence)
        values ($1, $2, 'AA', 'base', 'Outputs', 10), ($1, $2, 'BB', 'base', 'Inputs', 20)`,
       [host.manifest.country, form],
     );
     await own.query(
-      `insert into tax_report_box_templates
+      `insert into tax_return_form_boxes
          (country, report_code, box, kind, name, sequence, plus_boxes)
        values ($1, $2, 'PP', 'total', 'Outputs, totalled', 30, array['AA'])`,
       [host.manifest.country, form],

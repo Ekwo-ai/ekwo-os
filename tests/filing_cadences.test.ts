@@ -304,13 +304,13 @@ describe('a form filed in whole units over a ledger kept in cents', () => {
       `update tax_report_templates set rounding_unit = 0.05 where country = $1 and code = $2`,
       [pack.manifest.country, form],
     );
-    expect(coin).toContain('tax_report_templates_rounding_unit_is_a_power_of_ten');
+    expect(coin).toContain('tax_return_forms_rounding_unit_is_a_power_of_ten');
     const silent = await expectError(
       db,
       `update tax_report_templates set rounding_reference = null where country = $1 and code = $2`,
       [pack.manifest.country, form],
     );
-    expect(silent).toContain('tax_report_templates_rounding_unit_has_its_text');
+    expect(silent).toContain('tax_return_forms_rounding_unit_has_its_text');
   });
 
   it('is refused by `ekwo pack check` when it is not a power of ten', async () => {

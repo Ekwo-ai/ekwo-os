@@ -115,7 +115,7 @@ describe('the short name of a declaration', () => {
         `update tax_report_templates set short_name = $1 where country = $2 and code = $3`,
         [bad, source.manifest.country, form.code],
       );
-      expect(message).toMatch(/tax_report_templates_short_name_length/);
+      expect(message).toMatch(/tax_return_forms_short_name_length/);
     }
   });
 });

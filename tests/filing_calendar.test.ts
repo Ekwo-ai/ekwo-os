@@ -76,7 +76,7 @@ describe('the date a pack declares', () => {
         () => null,
         (error: unknown) => (error instanceof Error ? error.message : String(error)),
       );
-    expect(refused).toContain('tax_report_templates_deadline_shape');
+    expect(refused).toContain('tax_return_forms_deadline_shape');
   });
 
   it('is at least declared by one pack, and read by the function', async () => {

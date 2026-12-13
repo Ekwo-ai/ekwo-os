@@ -203,7 +203,7 @@ describe('on a database with the migration', () => {
           where country = $1 and is_periodic_return`,
         [country],
       ),
-    ).rejects.toThrow(/tax_report_templates_filed_by/);
+    ).rejects.toThrow(/tax_return_forms_filed_by/);
   });
 
   it('is in the portfolio when it falls due in the window, with the same columns', async () => {

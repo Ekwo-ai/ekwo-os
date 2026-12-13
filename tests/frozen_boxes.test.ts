@@ -43,6 +43,13 @@ const LATER = [
   FORM_TERRITORY,
   // And again, reading a box of another form named on a base posting.
   '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
+  // Renames the function and the form tables those write, so it comes after
+  // them, and the renames of 0.37.0 that follow it.
+  '20261213120000_tax_return_is_the_periodic_return.sql',
+  '20261213120100_statement_of_account_is_its_name.sql',
+  '20261213120200_settle_from_bank_statement_is_its_name.sql',
+  '20261213120300_tax_return_forms.sql',
+  '20261213120400_tax_number_and_tax_category.sql',
 ];
 
 /**
