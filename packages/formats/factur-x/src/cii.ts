@@ -3,7 +3,7 @@
  * following the element order of the EN 16931 schema and its business rules
  * for VAT breakdowns.
  */
-import type { DocumentType, GenerateOptions, Invoice, Party, Profile } from './types.js';
+import type { DocumentType, GenerateOptions, Invoice, Party, PostalAddress, Profile } from './types.js';
 import { computeTotals, lineNetAmount, lineVatCategory } from './totals.js';
 import { toUnitCode } from './units.js';
 import { DEFAULT_EXEMPTION_REASONS, EXEMPTION_REASON_CODES, EXEMPT_CATEGORIES } from './vat.js';
@@ -46,8 +46,20 @@ const carriesEn16931 = (profile: Profile) => profile === 'en16931' || profile ==
 /** MINIMUM and BASIC WL ("without lines") describe the document and its totals only. */
 const carriesLines = (profile: Profile) => profile !== 'minimum' && profile !== 'basic-wl';
 
+/** A postal address, in the order the schema sets; MINIMUM keeps the country alone. */
+function addressXml(a: PostalAddress, minimum: boolean): string {
+  return `<ram:PostalTradeAddress>
+          ${minimum ? '' : tag('ram:PostcodeCode', a.postalCode)}
+          ${minimum ? '' : tag('ram:LineOne', a.line1)}
+          ${minimum ? '' : tag('ram:LineTwo', a.line2)}
+          ${minimum ? '' : tag('ram:LineThree', a.line3)}
+          ${minimum ? '' : tag('ram:CityName', a.city)}
+          <ram:CountryID>${escapeXml(a.country.toUpperCase())}</ram:CountryID>
+          ${minimum ? '' : tag('ram:CountrySubDivisionName', a.subdivision)}
+        </ram:PostalTradeAddress>`;
+}
+
 function partyXml(name: 'SellerTradeParty' | 'BuyerTradeParty', party: Party, profile: Profile): string {
-  const a = party.address;
   const legal = party.legalId
     ? `<ram:SpecifiedLegalOrganization><ram:ID${party.legalId.scheme ? ` schemeID="${escapeXml(party.legalId.scheme)}"` : ''}>${escapeXml(party.legalId.value.replace(/\s/g, ''))}</ram:ID></ram:SpecifiedLegalOrganization>`
     : '';
@@ -70,15 +82,7 @@ function partyXml(name: 'SellerTradeParty' | 'BuyerTradeParty', party: Party, pr
   return `<ram:${name}>
         ${tag('ram:Name', party.name)}
         ${legal}${contact}
-        <ram:PostalTradeAddress>
-          ${minimum ? '' : tag('ram:PostcodeCode', a.postalCode)}
-          ${minimum ? '' : tag('ram:LineOne', a.line1)}
-          ${minimum ? '' : tag('ram:LineTwo', a.line2)}
-          ${minimum ? '' : tag('ram:LineThree', a.line3)}
-          ${minimum ? '' : tag('ram:CityName', a.city)}
-          <ram:CountryID>${escapeXml(a.country.toUpperCase())}</ram:CountryID>
-          ${minimum ? '' : tag('ram:CountrySubDivisionName', a.subdivision)}
-        </ram:PostalTradeAddress>
+        ${addressXml(party.address, minimum)}
         ${electronic}${vat}
       </ram:${name}>`;
 }
@@ -222,7 +226,15 @@ export function generateCiiXml(invoice: Invoice, options: GenerateOptions = {}):
     ${
       minimum
         ? '<ram:ApplicableHeaderTradeDelivery/>'
-        : `<ram:ApplicableHeaderTradeDelivery>
+        : `<ram:ApplicableHeaderTradeDelivery>${
+      // The deliver-to address (BG-15) comes before the delivery date in the schema.
+      invoice.deliveryAddress
+        ? `
+      <ram:ShipToTradeParty>
+        ${addressXml(invoice.deliveryAddress, false)}
+      </ram:ShipToTradeParty>`
+        : ''
+    }
       <ram:ActualDeliverySupplyChainEvent>
         <ram:OccurrenceDateTime>${date102(invoice.deliveryDate ?? invoice.issueDate)}</ram:OccurrenceDateTime>
       </ram:ActualDeliverySupplyChainEvent>

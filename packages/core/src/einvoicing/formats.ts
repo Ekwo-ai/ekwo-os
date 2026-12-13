@@ -207,6 +207,10 @@ function partyOf(
   if (region !== null) party.address.subdivision = region;
   const vat = text(header[`${side}_vat_number`]);
   if (vat !== null) party.vatId = vat;
+  // BT-30 / BT-47, without a scheme: the books name none for a registration
+  // number, and the Peppol writer reads the same column the same way.
+  const registration = text(header[`${side}_registration_number`]);
+  if (registration !== null) party.legalId = { value: registration };
   const scheme = text(header[`${side}_peppol_scheme`]);
   const identifier = text(header[`${side}_peppol_identifier`]);
   if (scheme !== null && identifier !== null) party.electronicAddress = { scheme, value: identifier };
@@ -244,10 +248,8 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
   if (isOutsideScope(source.lines as unknown as DocumentLineRow[])) {
     delete seller.vatId;
     delete buyer.vatId;
-    const registration = text(header['seller_registration_number']);
-    if (registration !== null) seller.legalId = { value: registration };
   }
-  if (seller.vatId === undefined && text(header['seller_registration_number']) === null) {
+  if (seller.vatId === undefined && seller.legalId === undefined) {
     violations.push({
       code: 'BR-CO-26',
       message: 'The seller has neither a VAT number nor a registration number in the books.',
@@ -331,6 +333,24 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
     exemptionReasons: reasons,
   };
   if (delivery !== null) invoice.deliveryDate = delivery;
+  // Where the goods went (BG-15), from the columns the Peppol writer reads.
+  const shipTo = {
+    line1: text(header['delivery_address_line1']),
+    postalCode: text(header['delivery_postal_code']),
+    city: text(header['delivery_city']),
+    country: text(header['delivery_country']),
+  };
+  if (Object.values(shipTo).some((value) => value !== null)) {
+    if (shipTo.country === null) {
+      violations.push({ code: 'BR-57', message: 'The delivery address has no country in the books.' });
+    }
+    invoice.deliveryAddress = {
+      line1: shipTo.line1 ?? '',
+      postalCode: shipTo.postalCode ?? '',
+      city: shipTo.city ?? '',
+      country: shipTo.country ?? '',
+    };
+  }
   const due = text(header['due_date']);
   if (due !== null) invoice.dueDate = due;
   for (const [field, column] of [

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **The deliver-to address.** `Invoice.deliveryAddress` (BG-15) is written as
+  a `ShipToTradeParty` with its postal address, before the delivery date, as
+  the schema orders them, from BASIC WL up. Left out, the file is unchanged.
+
 ### Changed
 - **The currency of an invoice is stated.** `Invoice.currency` (BT-5) is
   required, and `generateCiiXml` throws a `TypeError` naming the field when it

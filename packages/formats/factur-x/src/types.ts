@@ -122,6 +122,8 @@ export interface Invoice {
   dueDate?: IsoDate;
   /** Actual delivery date (BT-72). Defaults to the issue date. */
   deliveryDate?: IsoDate;
+  /** Deliver-to address (BG-15). Left out, the file carries no deliver-to party. */
+  deliveryAddress?: PostalAddress;
   /** Invoice currency (BT-5). Stated by the caller: an invoice has no currency by default. */
   currency: CurrencyCode;
   seller: Party;

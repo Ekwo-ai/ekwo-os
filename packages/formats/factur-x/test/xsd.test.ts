@@ -36,6 +36,7 @@ const filled = (invoice: Invoice): Invoice => ({
     electronicAddress: { scheme: 'EM', value: 'billing@seller.example' },
   },
   buyer: { ...invoice.buyer, electronicAddress: { scheme: 'EM', value: 'accounts@buyer.example' } },
+  deliveryAddress: { line1: 'Dock 4', line2: 'Gate B', postalCode: '1000', city: 'Brussels', country: 'BE', subdivision: 'Brussels-Capital' },
   payment: { iban: 'BE71 0961 2345 6769', bic: 'GKCCBEBB', reference: 'RF18539007547034', terms: '30 days net' },
   lines: invoice.lines.map((line, i) => ({
     ...line,

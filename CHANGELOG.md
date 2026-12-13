@@ -50,6 +50,17 @@ somewhere has already run it.
 
 ### Fixed
 
+- **A Factur-X invoice names both parties by their registration numbers and
+  carries the delivery address** (`@ekwo-ai/core`, `@ekwo-ai/factur-x`). The
+  CII file now writes the registration number of the seller (BT-30) and of the
+  buyer (BT-47) whenever the books hold one, without a scheme as the Peppol
+  file does, and the address the goods went to (BG-15) as a
+  `ShipToTradeParty`, from the same `delivery_*` columns the Peppol file and
+  the printed invoice read. The seller's number used to be written only on a
+  sale outside the scope of VAT, and the buyer's and the delivery address
+  never. A delivery address without a country is reported as `BR-57`. An
+  invoice without these data is written exactly as before.
+
 - **Putting a contact in a segment that is not the company's is refused by
   its name** (module `crm`,
   `20261213072000_crm_join_segment_names_an_unknown_segment`).

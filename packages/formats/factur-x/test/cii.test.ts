@@ -104,6 +104,18 @@ describe('generateCiiXml', () => {
     expect(out).toContain('<ram:SpecifiedLegalOrganization><ram:ID>0999999922</ram:ID></ram:SpecifiedLegalOrganization>');
   });
 
+  it('writes the deliver-to address (BG-15) before the delivery date, and nothing where none is given', () => {
+    const out = generateCiiXml(
+      { ...domesticInvoice, deliveryAddress: { line1: 'Dock 4', postalCode: '1000', city: 'Brussels', country: 'be' } },
+      { profile: 'en16931' },
+    );
+    expect(out).toMatch(
+      /<ram:ApplicableHeaderTradeDelivery>\s*<ram:ShipToTradeParty>\s*<ram:PostalTradeAddress>\s*<ram:PostcodeCode>1000<\/ram:PostcodeCode>\s*<ram:LineOne>Dock 4<\/ram:LineOne>\s*<ram:CityName>Brussels<\/ram:CityName>\s*<ram:CountryID>BE<\/ram:CountryID>\s*<\/ram:PostalTradeAddress>\s*<\/ram:ShipToTradeParty>\s*<ram:ActualDeliverySupplyChainEvent>/,
+    );
+    expect(generateCiiXml(domesticInvoice, { profile: 'en16931' })).not.toContain('ShipToTradeParty');
+    expect(generateCiiXml({ ...domesticInvoice, deliveryAddress: { line1: 'Dock 4', postalCode: '1000', city: 'Brussels', country: 'BE' } }, { profile: 'minimum' })).not.toContain('ShipToTradeParty');
+  });
+
   it('escapes XML special characters', () => {
     const out = generateCiiXml({ ...exampleInvoice, note: 'Terms & conditions <v2>' });
     expect(out).toContain('<ram:Content>Terms &amp; conditions &lt;v2&gt;</ram:Content>');
