@@ -68,6 +68,7 @@ import {
 import { buildServer, readSchemaStatus } from '../packages/mcp/src/index.js';
 import { listMigrations, status } from '../packages/cli/src/index.js';
 import { adapt, migrationsPath } from './cli/helpers.js';
+import { SOCLE_SCHEMA } from '../packages/core/src/books/socle-names.js';
 import { freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { DEMO_OWNER, demoCompanyId } from './helpers/factory.js';
 import { backendFor } from './mcp/helpers.js';
@@ -545,8 +546,94 @@ describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
   });
 });
 
+/**
+ * What 0.38.0 removed from a schema at 0.36.0 without giving it a new name:
+ * the legacy fields of the periodic return, which `company_filing_periods`
+ * replaced (`20261213140000_the_former_names_are_removed`). Anything else
+ * the catalogue of 0.36.0 has and this release lacks is a rename, and has to
+ * be under `formerly`.
+ */
+const REMOVED_WITHOUT_A_NEW_NAME = {
+  columns: ['companies.vat_period', 'country_defaults.vat_period_default'],
+  functions: ['companies_vat_period_is_a_filing_period', 'company_filing_periods_mirror'],
+};
+
+/** The tables and views, their columns and the functions of every schema but the system's, each `schema.name`. */
+async function catalogue(db: PGlite): Promise<{ tables: Set<string>; columns: Set<string>; functions: Set<string> }> {
+  const user = `n.nspname not in ('information_schema') and n.nspname not like 'pg\\_%'`;
+  const relations = await rows<{ name: string; columns: string[] }>(
+    db,
+    `select n.nspname || '.' || c.relname as name,
+            array(select a.attname::text from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped) as columns
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'p', 'v', 'm') and ${user}`,
+  );
+  const functions = await rows<{ name: string }>(
+    db,
+    `select distinct n.nspname || '.' || p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${user}`,
+  );
+  return {
+    tables: new Set(relations.map((r) => r.name)),
+    columns: new Set(relations.flatMap((r) => r.columns.map((column) => `${r.name}.${column}`))),
+    functions: new Set(functions.map((f) => f.name)),
+  };
+}
+
 describe.runIf(READY && hasTag(BEFORE_THE_RENAMES))(`a project before the renames (${BEFORE_THE_RENAMES})`, () => {
   describeFirstSession(BEFORE_THE_RENAMES);
+
+  it('names under formerly every table, column and function this release renamed, read from both catalogues', async () => {
+    const version = BEFORE_THE_RENAMES.slice(1);
+    const before = await freshDatabase({ root: await checkoutOf(BEFORE_THE_RENAMES) });
+    const current = await freshDatabase();
+    try {
+      const then = await catalogue(before);
+      const now = await catalogue(current);
+      // Every object of this release, named as the schema at 0.36.0 names it:
+      // the socle's through `nameOnSchema()`, a module's as it is.
+      const socle = `${SOCLE_SCHEMA}.`;
+      const tableThen = (qualified: string): string =>
+        qualified.startsWith(socle) ? socle + nameOnSchema(version, 'tables', qualified.slice(socle.length)) : qualified;
+      const columnThen = (qualified: string): string => {
+        const cut = qualified.lastIndexOf('.');
+        const table = qualified.slice(0, cut);
+        const column = qualified.slice(cut + 1);
+        const own = qualified.startsWith(socle) ? nameOnSchema(version, 'columns', `${table.slice(socle.length)}.${column}`) : column;
+        return `${tableThen(table)}.${own}`;
+      };
+      const functionThen = (qualified: string): string =>
+        qualified.startsWith(socle) ? socle + nameOnSchema(version, 'functions', qualified.slice(socle.length)) : qualified;
+      const named = {
+        tables: new Set([...now.tables].map(tableThen)),
+        columns: new Set([...now.columns].map(columnThen)),
+        functions: new Set([...now.functions].map(functionThen)),
+      };
+      const gone = (kind: 'tables' | 'columns' | 'functions'): string[] => [...then[kind]].filter((name) => !named[kind].has(name)).sort();
+      const removed = (list: string[]): string[] => list.map((name) => socle + name).sort();
+
+      // What 0.36.0 has and this release does not have under any name.
+      expect(gone('tables')).toEqual([]);
+      expect(gone('columns')).toEqual(removed(REMOVED_WITHOUT_A_NEW_NAME.columns));
+      expect(gone('functions')).toEqual(removed(REMOVED_WITHOUT_A_NEW_NAME.functions));
+
+      // And every name under formerly is the one 0.36.0 really has.
+      for (const [, { formerly }] of FEATURES) {
+        for (const table of Object.keys(formerly?.tables ?? {})) {
+          expect(then.tables.has(tableThen(socle + table)), `${table} at ${version}`).toBe(true);
+        }
+        for (const qualified of Object.keys(formerly?.columns ?? {})) {
+          expect(now.columns.has(socle + qualified), `${qualified} in this release`).toBe(true);
+          expect(then.columns.has(columnThen(socle + qualified)), `${qualified} at ${version}`).toBe(true);
+        }
+        for (const fn of Object.keys(formerly?.functions ?? {})) {
+          expect(then.functions.has(functionThen(socle + fn)), `${fn}() at ${version}`).toBe(true);
+        }
+      }
+    } finally {
+      await before.close();
+      await current.close();
+    }
+  }, 600_000);
 });
 
 const BELOW = READY ? tagBelowTheFloor() : undefined;
