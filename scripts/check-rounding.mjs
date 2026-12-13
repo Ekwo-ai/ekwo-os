@@ -66,6 +66,10 @@ const ALLOWED = new Map([
     'modules/contracts/supabase/migrations/20261213070000_contracts_churn_by_month.sql',
     'two shares, the customers lost over the customers at the start of a month and the revenue lost over the revenue at its start, to four decimals; every amount of the file is rounded by round_amount()',
   ],
+  [
+    'modules/contracts/supabase/migrations/20261213071000_contracts_revenue_movements_by_month.sql',
+    'one share, the net revenue retention, what the customers of twelve months before bring over what they brought then, to four decimals; every amount of the file is rounded by round_amount()',
+  ],
 ]);
 
 /** `-- …` comments stripped, so a call quoted in a comment is not a finding. */

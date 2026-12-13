@@ -11,6 +11,25 @@ somewhere has already run it.
 
 ### Added
 
+- **The movements of the recurring revenue, month by month, and its net
+  retention** (module `contracts`,
+  `20261213071000_contracts_revenue_movements_by_month`; `@ekwo-ai/mcp`
+  `contracts_revenue_movements`).
+  `contracts.revenue_movements_by_month(company, from, to)` reads, for each
+  month of a period and per currency, never converted, the monthly recurring
+  revenue at its start and at its end — the day after its last, the day the
+  churn asks whether a customer is still under contract — and, customer by
+  customer, what came in between: new (a first customer), reactivated (a
+  customer one of whose contracts ended before), expansion, contraction and
+  churned. The end is the start plus the first three less the last two, and
+  the start of the next month. The net revenue retention of each month is
+  what the customers of twelve months before its end bring at its end over
+  what they brought then, to four decimals. The revenue is read through
+  `contracts.recurring_yearly()`, the one rule of the recurring revenue and
+  the churn. The tool reads the financial year to today when no period is
+  given, and answers `available: false`, never an error, where the module of
+  the database does not have it yet.
+
 - **The churn of the contracts, month by month** (module `contracts`,
   `20261213070000_contracts_churn_by_month`; `@ekwo-ai/mcp`
   `contracts_churn`). `contracts.churn_by_month(company, from, to)` answers,

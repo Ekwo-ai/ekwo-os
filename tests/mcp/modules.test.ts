@@ -163,6 +163,7 @@ describe('the loader', () => {
       'contracts_issue_due',
       'contracts_list',
       'contracts_recurring_revenue',
+      'contracts_revenue_movements',
       'contracts_schedule',
       'contracts_upsert',
     ]);

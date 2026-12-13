@@ -231,6 +231,7 @@ reach and whether you may write; without that box ticked, you read.
 | How many contracts and customers in each contract state, and how many customers under contract month by month (module `contracts`) | — | `contracts_counts` |
 | The annual and monthly recurring revenue of the sale contracts in force, per currency, today and at the end of each of the last twelve months — a projection from the contracts, not revenue in the books (module `contracts`) | — | `contracts_recurring_revenue` |
 | The churn of each month: customers under contract at its start and lost by its end, the recurring revenue lost with the contracts that ended, and the average revenue per customer, per currency — a projection from the contracts, not revenue in the books (module `contracts`) | — | `contracts_churn` |
+| Where the monthly recurring revenue went each month, customer by customer — new, reactivated, expansion, contraction, churned — and the net revenue retention over twelve months, per currency — a projection from the contracts, not revenue in the books (module `contracts`) | — | `contracts_revenue_movements` |
 | What is overdue, customers and suppliers, in every company of the portfolio | — | `portfolio_overview` |
 | The result by project, cost centre or site | `ekwo analytic report --axis <code> [--from …] [--to …]` | `list_analytic_axes`, `analytic_report` |
 | A whole posted document given to a project, a cost centre or a site, on its ledger lines | — | `set_document_analytics` |

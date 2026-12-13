@@ -84,8 +84,9 @@ describe('the contracts toolset', () => {
   it('is offered where ekwo.modules carries contracts, under its prefix, and not otherwise', async () => {
     expect(await installedModules(backend)).toContain('contracts');
     const names = (await client.listTools()).tools.map((tool) => tool.name);
-    expect(names.filter((name) => name.startsWith('contracts_')).length).toBe(11);
+    expect(names.filter((name) => name.startsWith('contracts_')).length).toBe(12);
     expect(names).toContain('contracts_churn');
+    expect(names).toContain('contracts_revenue_movements');
     expect(names).toContain('contracts_counts');
     expect(names).toContain('contracts_recurring_revenue');
     const without = await connect(['budgets']);
@@ -295,6 +296,46 @@ describe('the contracts toolset', () => {
     } finally {
       await db.query(definition);
       await db.query(`grant execute on function contracts.churn_by_month(uuid, date, date) to authenticated, service_role`);
+    }
+  });
+
+  it('reads the movements of the recurring revenue as the function does, over the period asked', async () => {
+    const read = await call('contracts_revenue_movements', { company_id: companyId, from: '2026-03-01', to: '2026-04-30' });
+    expect(read).toMatchObject({ period: { from: '2026-03-01', to: '2026-04-30' }, available: true });
+    const direct = await asUser(db, ownerId, () =>
+      rows(
+        db,
+        `select month::text, period_from::text, period_to::text, aggregate, currency_code, amount::text
+           from contracts.revenue_movements_by_month($1, '2026-03-01', '2026-04-30')`,
+        [companyId],
+      ),
+    );
+    // The same rows; an amount compared as the figure it is, however the transport writes its decimals.
+    const figures = (found: Record<string, unknown>[]): Record<string, unknown>[] =>
+      found.map((row) => ({ ...row, amount: row['amount'] === null ? null : Number(row['amount']) }));
+    expect(figures(read['movements'] as Record<string, unknown>[])).toEqual(figures(direct as Record<string, unknown>[]));
+  });
+
+  it('reads the movements over the financial year to today when no period is given, and answers absent where the function is not there', async () => {
+    const read = await call('contracts_revenue_movements', { company_id: companyId });
+    expect((read['period'] as { to: string }).to).toBe(
+      (await one<{ today: string }>(db, `select current_date::text as today`)).today,
+    );
+    const definition = (
+      await one<{ definition: string }>(
+        db,
+        `select pg_get_functiondef('contracts.revenue_movements_by_month(uuid, date, date)'::regprocedure) as definition`,
+      )
+    ).definition;
+    await db.query(`drop function contracts.revenue_movements_by_month(uuid, date, date)`);
+    try {
+      expect(await call('contracts_revenue_movements', { company_id: companyId, from: '2026-03-01', to: '2026-04-30' })).toMatchObject({
+        available: false,
+        movements: [],
+      });
+    } finally {
+      await db.query(definition);
+      await db.query(`grant execute on function contracts.revenue_movements_by_month(uuid, date, date) to authenticated, service_role`);
     }
   });
 

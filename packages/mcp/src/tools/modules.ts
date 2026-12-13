@@ -75,6 +75,7 @@ import {
   contractsCard,
   contractsCounts,
   contractsDeadlines,
+  contractsRevenueMovements,
   contractsFromTemplate,
   contractsIssueDue,
   contractsRecurringRevenue,
@@ -1813,6 +1814,27 @@ const CONTRACTS: ModuleToolset = {
           to: args['to'] as unknown as string | undefined,
         });
         const read = await inSchema('contracts', () => contractsChurn(backend, period));
+        return { period: { from: period.from, to: period.to }, ...read };
+      },
+    },
+    {
+      verb: 'revenue_movements',
+      title: 'Movements of the recurring revenue, month by month',
+      effect: 'read',
+      description:
+        'Where the monthly recurring revenue of the company\'s sale contracts went, for each calendar month of the period, per currency, never converted, the company\'s always there. A customer (the contact of its contracts) is read by its monthly recurring revenue at the start of the month and at its end, the day after its last day, as contracts_recurring_revenue reads it: monthly_recurring_revenue_new, none at the start and some at the end, no sale contract of the customer ended before; monthly_recurring_revenue_reactivated, the same for a customer one of whose sale contracts ended before; monthly_recurring_revenue_expansion and monthly_recurring_revenue_contraction, some at both, the difference as a positive amount; monthly_recurring_revenue_churned, none at the end, what it was at the start; with monthly_recurring_revenue_at_start and monthly_recurring_revenue_at_end. The end is the start plus new, reactivated and expansion, less contraction and churned, each amount rounded on its own. net_revenue_retention: over the customers with a revenue twelve months before the end of the month, what they bring at its end over what they brought then, a share to four decimals (1.0800 is 108 %), null where nobody. Read by customer: a contract a customer loses while another of its contracts runs on is a contraction here, and revenue lost in contracts_churn. A projection of the contracts before tax, not revenue in the books: say so when you give it. available false: the module of this database does not read it yet — say so rather than working it out from contracts_list. Left out, to is today and from the first day of the financial year that holds to; the answer states the period read. It reads; it changes nothing.',
+      input: z.object({
+        company_id: companyId,
+        from: periodFrom('First day of the period; its month is the first one read.'),
+        to: periodTo('Last day of the period; its month is the last one read.'),
+      }),
+      async run(backend, args) {
+        const period = await inPeriod(backend, {
+          company_id: args['company_id'] as unknown as string,
+          from: args['from'] as unknown as string | undefined,
+          to: args['to'] as unknown as string | undefined,
+        });
+        const read = await inSchema('contracts', () => contractsRevenueMovements(backend, period));
         return { period: { from: period.from, to: period.to }, ...read };
       },
     },
