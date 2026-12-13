@@ -12,11 +12,19 @@
  * - every object `SCHEMA_FEATURES` names is missing there and present here,
  *   so the list says exactly what a project at the floor lacks;
  * - every function the core, the CLI and the MCP server call by name exists
- *   there, unless a feature names it;
+ *   there, unless a feature names it, under the name that schema gives it:
+ *   a feature that renamed objects says what they were called before
+ *   (`formerly`), and those names are the ones there;
  * - a first session over the MCP server — a contact, a draft, its lines
  *   replaced, the draft posted — works there, and every read-only tool
  *   answers without a column, a function or a table the schema lacks;
+ * - the names of this release's surface — `tax_number`, `tax_return`,
+ *   `statement_of_account` — answer there, read and written under the
+ *   former names that schema has;
  * - what a feature brings is refused by name there, never by Postgres.
+ *
+ * The first session and the names are proven again on the database of the
+ * last release before the renames, `v0.36.0`, when the clone has its tag.
  *
  * And below the floor, on the database of the last tag before it, the MCP
  * server of this checkout still opens the books, for reading: the reads a
@@ -43,31 +51,36 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  SCHEMA_FEATURES,
   SCHEMA_MIN,
   approveDocument,
   columns,
   compareSchemaVersions,
   createApiKey,
+  featureEntries,
   getCompany,
   importStatementFile,
   listBankAccounts,
+  nameOnSchema,
   setAgentPosting,
   setBankAccountStatementProfile,
   supports,
-  type SchemaFeature,
 } from '../packages/core/src/index.js';
 import { buildServer, readSchemaStatus } from '../packages/mcp/src/index.js';
+import { listMigrations, status } from '../packages/cli/src/index.js';
+import { adapt, migrationsPath } from './cli/helpers.js';
 import { freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { DEMO_OWNER, demoCompanyId } from './helpers/factory.js';
 import { backendFor } from './mcp/helpers.js';
 
 const TAG = `v${SCHEMA_MIN}`;
 
-/** Whether this clone has the tag of the floor. */
-function hasTag(): boolean {
+/** The last release before the renames of 0.37.0, which a project may still be at. */
+const BEFORE_THE_RENAMES = 'v0.36.0';
+
+/** Whether this clone has `tag`, the floor's by default. */
+function hasTag(tag = TAG): boolean {
   try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${TAG}^{commit}`], { cwd: repoRoot, stdio: 'ignore' });
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${tag}^{commit}`], { cwd: repoRoot, stdio: 'ignore' });
     return true;
   } catch {
     return false;
@@ -131,8 +144,11 @@ async function functionsCalled(): Promise<Map<string, string>> {
   return called;
 }
 
-async function columnExists(db: PGlite, qualified: string): Promise<boolean> {
-  const [table, column] = qualified.split('.');
+/** Whether `table.column`, named as this release names it, is in `db`, at `version`, under the names it has there. */
+async function columnExists(db: PGlite, qualified: string, version?: string): Promise<boolean> {
+  const [own, ownColumn] = qualified.split('.') as [string, string];
+  const table = version === undefined ? own : nameOnSchema(version, 'tables', own);
+  const column = version === undefined ? ownColumn : nameOnSchema(version, 'columns', qualified);
   const found = await one<{ found: boolean }>(
     db,
     `select exists (select 1 from information_schema.columns
@@ -149,105 +165,52 @@ async function functionExists(db: PGlite, name: string): Promise<boolean> {
 /** What Postgres says when a client asked for something this schema does not have. */
 const MISSING_OBJECT = /\b(column|function|relation|table) [^\s]+ does not exist|\b(42703|42883|42P01|PGRST20[02])\b/;
 
-const FEATURES = Object.entries(SCHEMA_FEATURES) as Array<[SchemaFeature, (typeof SCHEMA_FEATURES)[SchemaFeature]]>;
+const FEATURES = featureEntries();
 
-describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
-  let floor: PGlite;
-  let current: PGlite;
-  let client: Client;
-  let companyId: string;
-
-  beforeAll(async () => {
-    floor = await freshDatabase({ root: await checkoutOf(TAG) });
-    current = await freshDatabase();
-    companyId = await demoCompanyId(floor);
-    const server = buildServer(backendFor(floor, DEMO_OWNER));
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    client = new Client({ name: 'schema-floor', version: '0.0.0' });
-    await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
-  }, 600_000);
-
-  afterAll(async () => {
-    await client?.close();
-    await floor?.close();
-    await current?.close();
-  });
-
-  /** The answer of a tool, parsed, and whether it was a refusal. */
-  async function call(name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string; value: unknown }> {
-    const answer = (await client.callTool({ name, arguments: args })) as {
-      isError?: boolean;
-      content: Array<{ type: string; text?: string }>;
-    };
-    const text = answer.content.map((c) => c.text ?? '').join('\n');
-    let value: unknown = text;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      // Prose, not JSON: kept as it is.
-    }
-    return { isError: answer.isError === true, text, value };
+/** The answer of a tool, parsed, and whether it was a refusal. */
+async function callTool(client: Client, name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string; value: unknown }> {
+  const answer = (await client.callTool({ name, arguments: args })) as {
+    isError?: boolean;
+    content: Array<{ type: string; text?: string }>;
+  };
+  const text = answer.content.map((c) => c.text ?? '').join('\n');
+  let value: unknown = text;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    // Prose, not JSON: kept as it is.
   }
+  return { isError: answer.isError === true, text, value };
+}
 
-  it('is the version the floor names', async () => {
-    const at = await one<{ version: string }>(floor, `select ekwo_schema_version() as version`);
-    expect(at.version).toBe(SCHEMA_MIN);
-  });
-
-  describe('SCHEMA_FEATURES', () => {
-    it('names only what is newer than the floor', () => {
-      for (const [feature, { since }] of FEATURES) {
-        expect(compareSchemaVersions(since, SCHEMA_MIN), `${feature} since ${since}`).toBe(1);
-        expect(supports(SCHEMA_MIN, feature)).toBe(false);
-      }
-    });
-
-    it.each(FEATURES)('%s is missing at the floor and present in this release', async (_feature, objects) => {
-      for (const column of objects.columns) {
-        expect(await columnExists(floor, column), `${column} at the floor`).toBe(false);
-        expect(await columnExists(current, column), `${column} in this release`).toBe(true);
-      }
-      for (const fn of objects.functions) {
-        expect(await functionExists(floor, fn), `${fn}() at the floor`).toBe(false);
-        expect(await functionExists(current, fn), `${fn}() in this release`).toBe(true);
-      }
-    });
-  });
-
-  it('has every function the packages call by name, but those of a feature', async () => {
-    const ofAFeature = new Set<string>(FEATURES.flatMap(([, objects]) => [...objects.functions]));
-    const missing: string[] = [];
-    for (const [fn, file] of await functionsCalled()) {
-      if (ofAFeature.has(fn)) continue;
-      if (!(await functionExists(floor, fn))) missing.push(`${fn}() — ${file}`);
-    }
-    expect(missing, 'called by this release, absent at the floor and named by no feature').toEqual([]);
-  });
-
-  it('has every column the core reads by name, but those of a feature', async () => {
-    // The lists of `columns.ts` are what the reads of the core ask for. Each
-    // name has to be a column of some table or view at the floor; a name only
-    // a newer schema has belongs to a feature, which `onSocle()` leaves out.
-    const ofAFeature = new Set<string>(FEATURES.flatMap(([, objects]) => objects.columns.map((c) => c.split('.')[1] as string)));
-    const atTheFloor = new Set(
-      (await rows<{ name: string }>(floor, `select distinct column_name as name from information_schema.columns where table_schema in ('public', 'ekwo')`)).map(
-        (r) => r.name,
-      ),
-    );
-    const missing: string[] = [];
-    for (const [list, names] of Object.entries(columns) as Array<[string, readonly string[]]>) {
-      if (!Array.isArray(names)) continue;
-      for (const entry of names) {
-        const name = entry.split('::')[0] as string;
-        if (!ofAFeature.has(name) && !atTheFloor.has(name)) missing.push(`${list}: ${name}`);
-      }
-    }
-    expect(missing, 'read by this release, absent at the floor and named by no feature').toEqual([]);
-  });
-
-  describe('over the MCP server, as the owner of a company', () => {
+/**
+ * A project at `tag`, opened by this release over the MCP server as the owner
+ * of its demo company: a first invoice booked, every read-only tool answered,
+ * and the names of this release's surface read and written there.
+ */
+function describeFirstSession(tag: string): void {
+  describe(`over the MCP server, as the owner of a company (${tag})`, () => {
+    let db: PGlite;
+    let client: Client;
+    let companyId: string;
     let contactId: string;
     let documentId: string;
+
+    beforeAll(async () => {
+      db = await freshDatabase({ root: await checkoutOf(tag) });
+      companyId = await demoCompanyId(db);
+      const server = buildServer(backendFor(db, DEMO_OWNER));
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      client = new Client({ name: 'schema-floor', version: '0.0.0' });
+      await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+    }, 600_000);
+
+    afterAll(async () => {
+      await client?.close();
+      await db?.close();
+    });
+
+    const call = (name: string, args: Record<string, unknown>) => callTool(client, name, args);
 
     it('books a first invoice the way a first session does', async () => {
       const company = await call('get_company', { company_id: companyId });
@@ -260,7 +223,7 @@ describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
       expect(contact.isError, contact.text).toBe(false);
       contactId = String((contact.value as { contact?: { id?: string }; id?: string }).contact?.id ?? (contact.value as { id?: string }).id);
 
-      const product = await rows<{ code: string }>(floor, `select code from products where company_id = $1 and code is not null order by code limit 1`, [companyId]);
+      const product = await rows<{ code: string }>(db, `select code from products where company_id = $1 and code is not null order by code limit 1`, [companyId]);
       const line = { product_code: product[0]?.code, quantity: 1 };
 
       // Below 0.21.0 there is no `create_document()`: the header and its lines
@@ -274,27 +237,27 @@ describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
       });
       expect(draft.isError, draft.text).toBe(false);
       documentId = String((draft.value as { id?: string; document?: { id?: string } }).document?.id ?? (draft.value as { id?: string }).id);
-      expect((await rows(floor, `select 1 from document_lines where document_id = $1`, [documentId])).length).toBe(1);
+      expect((await rows(db, `select 1 from document_lines where document_id = $1`, [documentId])).length).toBe(1);
 
       // And no `replace_document_lines()` either.
       const replaced = await call('update_document_lines', { document_id: documentId, lines: [line, { ...line, quantity: 2 }] });
       expect(replaced.isError, replaced.text).toBe(false);
-      expect((await rows(floor, `select 1 from document_lines where document_id = $1`, [documentId])).length).toBe(2);
+      expect((await rows(db, `select 1 from document_lines where document_id = $1`, [documentId])).length).toBe(2);
 
       const posted = await call('post_document', { document_id: documentId });
       expect(posted.isError, posted.text).toBe(false);
-      const state = await one<{ state: string }>(floor, `select state from documents where id = $1`, [documentId]);
+      const state = await one<{ state: string }>(db, `select state from documents where id = $1`, [documentId]);
       expect(state.state).toBe('posted');
     });
 
     it('answers every read-only tool without reaching for what the schema lacks', async () => {
       const entry = await rows<{ id: string; number: string | null }>(
-        floor,
+        db,
         `select id, entry_number::text as number from entries where company_id = $1 order by created_at limit 1`,
         [companyId],
-      ).catch(() => rows<{ id: string; number: string | null }>(floor, `select id, null as number from entries where company_id = $1 limit 1`, [companyId]));
+      ).catch(() => rows<{ id: string; number: string | null }>(db, `select id, null as number from entries where company_id = $1 limit 1`, [companyId]));
       const year = await rows<{ id: string; start_date: string; end_date: string }>(
-        floor,
+        db,
         `select id, start_date::text, end_date::text from fiscal_years where company_id = $1 order by start_date limit 1`,
         [companyId],
       );
@@ -332,9 +295,203 @@ describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
       expect(answered).toEqual(expect.arrayContaining(['list_companies', 'get_company', 'list_accounts', 'search_contacts', 'get_document']));
     });
 
+    it('is read by ekwo status, its forms under the name that schema gives them', async () => {
+      // The cadence of the company's periodic return, which status names by its form.
+      const forms = nameOnSchema(tag.slice(1), 'tables', 'tax_return_forms');
+      await db.query(
+        `insert into company_filing_periods (company_id, report_code, period)
+         select c.id, t.code, t.periods[1]
+           from companies c join ${forms} t on t.country = c.fiscal_country and t.is_periodic_return
+          where c.id = $1
+          order by t.valid_from desc
+          limit 1
+         on conflict do nothing`,
+        [companyId],
+      );
+      const report = await status(adapt(db, db), await listMigrations(migrationsPath));
+      expect(report.availableVersion).toBe(tag.slice(1));
+      const [company] = report.companies;
+      expect(company?.filingPeriods.length, JSON.stringify(report.companies)).toBeGreaterThan(0);
+      expect(company?.filingPeriods.every((f) => f.reportName !== null)).toBe(true);
+      expect(company?.returnPeriod).not.toBeNull();
+    });
+
+    it('reads and writes under the names of this release, whatever the schema calls them', async () => {
+      // The name of every tool, field and answer is this release's; what the
+      // schema at `tag` calls them is the core's business (`nameOnSchema()`).
+      const company = await call('get_company', { company_id: companyId });
+      expect(company.isError, company.text).toBe(false);
+      const profile = (company.value as { company: Record<string, unknown> }).company;
+      expect(profile['tax_number']).toMatch(/^BE\d{10}$/);
+      expect(profile).not.toHaveProperty('vat_number');
+
+      const listed = await call('list_companies', {});
+      expect(listed.isError, listed.text).toBe(false);
+      expect(listed.text).toContain(String(profile['tax_number']));
+      expect(listed.text).not.toContain('vat_number');
+
+      const created = await call('create_contact', {
+        company_id: companyId,
+        name: 'Numbered Customer',
+        contact_type: 'customer',
+        tax_number: 'BE0417497106',
+      });
+      expect(created.isError, created.text).toBe(false);
+      const [row] = await rows<{ number: string }>(db, `select to_jsonb(c) ->> $2 as number from contacts c where company_id = $1 and name = 'Numbered Customer'`, [
+        companyId,
+        nameOnSchema(tag.slice(1), 'columns', 'contacts.tax_number'),
+      ]);
+      expect(row?.number).toBe('BE0417497106');
+
+      const found = await call('search_contacts', { company_id: companyId, tax_number: 'BE0417497106' });
+      expect(found.isError, found.text).toBe(false);
+      const contacts = (found.value as { contacts: Array<Record<string, unknown>> }).contacts;
+      expect(contacts.map((c) => c['name'])).toEqual(['Numbered Customer']);
+      expect(contacts[0]).toMatchObject({ tax_number: 'BE0417497106' });
+      expect(contacts[0]).not.toHaveProperty('vat_number');
+
+      const year = await one<{ start_date: string; end_date: string }>(
+        db,
+        `select start_date::text, end_date::text from fiscal_years where company_id = $1 order by start_date limit 1`,
+        [companyId],
+      );
+      // `contact_statement()` until 0.37.0, and nothing before 0.25.0: refused by name there.
+      const statement = await call('statement_of_account', { company_id: companyId, contact_id: contactId, from: year.start_date, to: year.end_date });
+      if (supports(tag.slice(1), 'contact_statement')) expect(statement.isError, statement.text).toBe(false);
+      else expect(statement.text).toMatch(/^schema_too_old_for: statement_of_account\(\) needs schema 0\.25\.0/);
+
+      // The return of the first quarter, or of its first month for a company
+      // that files monthly: refused by the schema for its period, if at all.
+      const quarterEnd = `${year.start_date.slice(0, 4)}-03-31`;
+      const monthEnd = `${year.start_date.slice(0, 4)}-01-31`;
+      let declared = await call('tax_return', { company_id: companyId, from: year.start_date, to: quarterEnd });
+      if (declared.isError) declared = await call('tax_return', { company_id: companyId, from: year.start_date, to: monthEnd });
+      expect(MISSING_OBJECT.test(declared.text), declared.text).toBe(false);
+      expect(declared.isError, declared.text).toBe(false);
+    });
+  });
+}
+
+describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
+  let floor: PGlite;
+  let current: PGlite;
+  let companyId: string;
+
+  beforeAll(async () => {
+    floor = await freshDatabase({ root: await checkoutOf(TAG) });
+    current = await freshDatabase();
+    companyId = await demoCompanyId(floor);
+  }, 600_000);
+
+  afterAll(async () => {
+    await floor?.close();
+    await current?.close();
+  });
+
+  it('is the version the floor names', async () => {
+    const at = await one<{ version: string }>(floor, `select ekwo_schema_version() as version`);
+    expect(at.version).toBe(SCHEMA_MIN);
+  });
+
+  describe('SCHEMA_FEATURES', () => {
+    it('names only what is newer than the floor', () => {
+      for (const [feature, { since }] of FEATURES) {
+        expect(compareSchemaVersions(since, SCHEMA_MIN), `${feature} since ${since}`).toBe(1);
+        expect(supports(SCHEMA_MIN, feature)).toBe(false);
+      }
+    });
+
+    it.each(FEATURES)('%s is missing at the floor and present in this release', async (_feature, objects) => {
+      for (const column of objects.columns) {
+        // Under the names the floor has, but a renamed column, whose former
+        // name the floor does have: the next test reads that one.
+        const renamed = objects.formerly?.columns?.[column] !== undefined;
+        expect(await columnExists(floor, column, renamed ? undefined : SCHEMA_MIN), `${column} at the floor`).toBe(false);
+        expect(await columnExists(current, column), `${column} in this release`).toBe(true);
+      }
+      for (const fn of objects.functions) {
+        expect(await functionExists(floor, fn), `${fn}() at the floor`).toBe(false);
+        expect(await functionExists(current, fn), `${fn}() in this release`).toBe(true);
+      }
+    });
+
+    it('names under formerly what the floor has, and what this release has under its new name only', async () => {
+      const tableExists = async (db: PGlite, name: string): Promise<boolean> =>
+        (
+          await one<{ found: boolean }>(
+            db,
+            `select exists (select 1 from information_schema.tables where table_schema in ('public', 'ekwo') and table_name = $1) as found`,
+            [name],
+          )
+        ).found;
+      let named = 0;
+      for (const [, { formerly }] of FEATURES) {
+        for (const [table, former] of Object.entries(formerly?.tables ?? {})) {
+          expect(await tableExists(floor, former), `${former} at the floor`).toBe(true);
+          expect(await tableExists(floor, table), `${table} at the floor`).toBe(false);
+          expect(await tableExists(current, table), `${table} in this release`).toBe(true);
+          expect(await tableExists(current, former), `${former} in this release`).toBe(false);
+          named += 1;
+        }
+        for (const [qualified, former] of Object.entries(formerly?.columns ?? {})) {
+          const table = qualified.split('.')[0] as string;
+          expect(await columnExists(floor, `${table}.${former}`), `${table}.${former} at the floor`).toBe(true);
+          expect(await columnExists(current, qualified), `${qualified} in this release`).toBe(true);
+          expect(await columnExists(current, `${table}.${former}`), `${table}.${former} in this release`).toBe(false);
+          named += 1;
+        }
+        for (const [fn, former] of Object.entries(formerly?.functions ?? {})) {
+          // A function newer than the floor too, under either name, is absent there.
+          const newer = FEATURES.some(([, objects]) => objects.functions.includes(fn));
+          expect(await functionExists(floor, former), `${former}() at the floor`).toBe(!newer);
+          expect(await functionExists(floor, fn), `${fn}() at the floor`).toBe(false);
+          expect(await functionExists(current, fn), `${fn}() in this release`).toBe(true);
+          expect(await functionExists(current, former), `${former}() in this release`).toBe(false);
+          named += 1;
+        }
+      }
+      expect(named).toBeGreaterThan(0);
+    });
+  });
+
+  it('has every function the packages call by name, but those of a feature, under the name the floor gives it', async () => {
+    const ofAFeature = new Set<string>(FEATURES.flatMap(([, objects]) => [...objects.functions]));
+    const missing: string[] = [];
+    for (const [fn, file] of await functionsCalled()) {
+      if (ofAFeature.has(fn)) continue;
+      const there = nameOnSchema(SCHEMA_MIN, 'functions', fn);
+      if (!(await functionExists(floor, there))) missing.push(`${there === fn ? fn : `${fn} (${there})`}() — ${file}`);
+    }
+    expect(missing, 'called by this release, absent at the floor and named by no feature').toEqual([]);
+  });
+
+  it('has every column the core reads by name, but those of a feature', async () => {
+    // The lists of `columns.ts` are what the reads of the core ask for. Each
+    // name has to be a column of some table or view at the floor; a name only
+    // a newer schema has belongs to a feature, which `onSocle()` leaves out.
+    const ofAFeature = new Set<string>(FEATURES.flatMap(([, objects]) => objects.columns.map((c) => c.split('.')[1] as string)));
+    const atTheFloor = new Set(
+      (await rows<{ name: string }>(floor, `select distinct column_name as name from information_schema.columns where table_schema in ('public', 'ekwo')`)).map(
+        (r) => r.name,
+      ),
+    );
+    const missing: string[] = [];
+    for (const [list, names] of Object.entries(columns) as Array<[string, readonly string[]]>) {
+      if (!Array.isArray(names)) continue;
+      for (const entry of names) {
+        const name = entry.split('::')[0] as string;
+        if (!ofAFeature.has(name) && !atTheFloor.has(name)) missing.push(`${list}: ${name}`);
+      }
+    }
+    expect(missing, 'read by this release, absent at the floor and named by no feature').toEqual([]);
+  });
+
+  describeFirstSession(TAG);
+
+  describe('what a newer schema brought', () => {
     it('refuses what a newer schema brought by name, saying which version it needs', async () => {
       const backend = backendFor(floor, DEMO_OWNER);
-      await expect(approveDocument(backend, { document_id: documentId })).rejects.toThrow(
+      await expect(approveDocument(backend, { document_id: randomUUID() })).rejects.toThrow(
         /^schema_too_old_for: approve_document\(\) needs schema 0\.21\.0 \(agent_posting\), and this database is at /,
       );
       await expect(setAgentPosting(backend, { company_id: companyId, agent_posting: 'review_only' })).rejects.toThrow(
@@ -386,6 +543,10 @@ describe.runIf(READY)(`a project at the schema floor (${TAG})`, () => {
       ).rejects.toMatchObject({ code: 'csv_profile_required' });
     });
   });
+});
+
+describe.runIf(READY && hasTag(BEFORE_THE_RENAMES))(`a project before the renames (${BEFORE_THE_RENAMES})`, () => {
+  describeFirstSession(BEFORE_THE_RENAMES);
 });
 
 const BELOW = READY ? tagBelowTheFloor() : undefined;
