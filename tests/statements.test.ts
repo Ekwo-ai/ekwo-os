@@ -720,7 +720,7 @@ describe('one evaluator, called by both reports', () => {
     );
     // A statement is summed in `statement_figures()`, which both
     // `financial_statement()` and `financial_statement_of_kind()` read.
-    expect(callers.map((c) => c.proname)).toEqual(['statement_figures', 'vat_return']);
+    expect(callers.map((c) => c.proname)).toEqual(['statement_figures', 'tax_return']);
   });
 
   it('leaves neither of them working a formula out on its own', async () => {

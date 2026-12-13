@@ -930,6 +930,11 @@ describe('a client writes nothing else — by the function', () => {
         params: [mine.receivableLineId, mine.openPaymentLineId],
       },
       'ekwo.unreconcile': { sql: `select unreconcile($1)`, params: [mine.reconciliationId] },
+      'ekwo.settle_from_bank_statement': {
+        sql: `select settle_from_bank_statement($1, array[$2]::uuid[])`,
+        params: [mine.bankTransactionId, mine.receivableLineId],
+      },
+      // Its former name, a wrapper over it until 0.38.0, refused the same way.
       'ekwo.settle_from_statement': {
         sql: `select settle_from_statement($1, array[$2]::uuid[])`,
         params: [mine.bankTransactionId, mine.receivableLineId],

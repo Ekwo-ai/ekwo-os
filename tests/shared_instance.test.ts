@@ -764,6 +764,16 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
     reads: [],
     calls: (id) => [{ sql: `select * from journal_book($1, '1900-01-01'::date, '2999-12-31'::date, $2::uuid[])`, params: [bobBooks, [id]] }],
   },
+  'ekwo.settle_from_bank_statement': {
+    reads: [],
+    calls: (id) => [
+      {
+        sql: `select * from settle_from_bank_statement((select t.id from bank_transactions t where t.company_id = $1 order by t.id limit 1), $2::uuid[])`,
+        params: [bobBooks, [id]],
+      },
+    ],
+  },
+  // Its former name, a wrapper over it until 0.38.0.
   'ekwo.settle_from_statement': {
     reads: [],
     calls: (id) => [

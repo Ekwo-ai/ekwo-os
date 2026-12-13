@@ -53,6 +53,13 @@ const LATER = [
   FORM_TERRITORY,
   // And again, reading a box of another form named on a base posting.
   '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
+  // Renames the function and the form tables those three write, so it comes
+  // after them, and the renames of 0.37.0 that follow it.
+  '20261213120000_tax_return_is_the_periodic_return.sql',
+  '20261213120100_statement_of_account_is_its_name.sql',
+  '20261213120200_settle_from_bank_statement_is_its_name.sql',
+  '20261213120300_tax_return_forms.sql',
+  '20261213120400_tax_number_and_tax_category.sql',
 ];
 
 /**
@@ -396,7 +403,7 @@ describe('the day a line counts, as the engine writes it', () => {
         where n.nspname = 'ekwo' and p.prosrc ~* 'declared_lines\\(|tax_point_date'`,
     );
     const readers = bodies.filter((b) => b.body.includes('declared_lines(')).map((b) => b.name).sort();
-    expect(readers).toEqual(['filing_tax_movements', 'filings_touched_since', 'vat_return']);
+    expect(readers).toEqual(['filing_tax_movements', 'filings_touched_since', 'tax_return']);
     // Nobody works the period out again from the two columns.
     const again = bodies.filter((b) => /coalesce\(\s*\w+\.tax_point_date\s*,\s*\w+\.entry_date\s*\)\s*between/i.test(b.body));
     expect(again.map((b) => b.name)).toEqual([]);
