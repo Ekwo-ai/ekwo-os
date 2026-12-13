@@ -16,6 +16,13 @@ import { newMember } from './helpers/integrity.js';
 // top. Both read the same contacts; every row of the one is a row of the
 // other, column for column.
 //
+// `20261213090000` then comes on top, as `suggest_duplicate_contacts` again,
+// the definition of `20261202160800` kept as `suggest_duplicate_contacts_grouped`:
+// it proposes fewer pairs on purpose — a name alone proposes one only when
+// every word of one name is in the other — and adds the pairs an e-mail or a
+// phone carries. This file says it still answers sooner than the definition
+// before `20261202160800`, and proposes no pair the rule refuses.
+//
 // The contacts are generated, from a fixed seed: organisations whose names
 // end on a handful of common words, people whose first and last names repeat
 // across hundreds of contacts, one in ten written a second time — another
@@ -25,6 +32,8 @@ import { newMember } from './helpers/integrity.js';
 // many contacts (the platform that pays for them).
 
 const MIGRATION = '20261202160800_duplicates_are_grouped_by_passing_labels.sql';
+/** The definition after it: an e-mail and a phone are evidence, a family name alone is not. */
+const LATEST = '20261213090000_duplicates_weigh_email_and_phone.sql';
 
 /** Contacts generated; `EKWO_DUPLICATES_CONTACTS` raises it on a workstation. */
 const CONTACTS = Number(process.env['EKWO_DUPLICATES_CONTACTS'] ?? 2_400);
@@ -61,6 +70,8 @@ interface Seeded {
   iban: string | null;
   type: string;
   active: boolean;
+  email: string | null;
+  phone: string | null;
 }
 
 function seedContacts(count: number): Seeded[] {
@@ -94,7 +105,15 @@ function seedContacts(count: number): Seeded[] {
       iban: next() < 0.2 ? number('XX', 14) : null,
       type: pick(TYPES),
       active: next() > 0.03,
+      email: next() < 0.4 ? `${name.toLowerCase().replace(/[^a-z]+/g, '.')}${out.length}@example.test` : null,
+      phone: next() < 0.3 ? `0${String(100_000_000 + out.length * 7)}` : null,
     };
+    // A household: a second person at the same address and phone, under another name.
+    if (kind >= 0.5 && kind < 0.9 && next() < 0.05 && out.length < count - 1) {
+      out.push(base);
+      out.push({ ...base, name: `${pick(firstNames)} ${pick(lastNames)}`, vat: null, registration: null, iban: null });
+      continue;
+    }
     out.push(base);
     if (next() < 0.1 && out.length < count) {
       const words = name.split(' ');
@@ -112,6 +131,9 @@ function seedContacts(count: number): Seeded[] {
       else if (evidence < 0.45 && base.registration !== null) twin.registration = `${base.registration}.`;
       // Two different numbers: a pair merge_contacts() would refuse, never proposed.
       else if (evidence < 0.5 && base.vat !== null) twin.vat = number('TV', 8);
+      // The same address in another case, the same phone written another way.
+      if (base.email !== null && next() < 0.5) twin.email = ` ${base.email.toUpperCase()}`;
+      if (base.phone !== null && next() < 0.5) twin.phone = `+99 ${base.phone.slice(1).replace(/(\d{3})/g, '$1 ').trim()}`;
       out.push(twin);
     }
   }
@@ -127,7 +149,7 @@ async function proposals(fn: string, types: string | null): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  db = await freshDatabase({ withoutMigrations: [MIGRATION] });
+  db = await freshDatabase({ withoutMigrations: [MIGRATION, LATEST] });
   await db.exec(
     `alter function suggest_duplicate_contacts(uuid, contact_type[]) rename to suggest_duplicate_contacts_before;`,
   );
@@ -137,10 +159,10 @@ beforeAll(async () => {
   accountant = await newMember(db, fx.companyId, 'accountant');
   const seeded = seedContacts(CONTACTS);
   await db.query(
-    `insert into contacts (company_id, name, vat_number, registration_number, iban, contact_type, active)
-     select $1, s.name, s.vat, s.registration, s.iban, s.type::contact_type, s.active
-       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[])
-         as s(name, vat, registration, iban, type, active)`,
+    `insert into contacts (company_id, name, vat_number, registration_number, iban, contact_type, active, email, phone)
+     select $1, s.name, s.vat, s.registration, s.iban, s.type::contact_type, s.active, s.email, s.phone
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[], $8::text[], $9::text[])
+         as s(name, vat, registration, iban, type, active, email, phone)`,
     [
       fx.companyId,
       seeded.map((s) => s.name),
@@ -149,6 +171,8 @@ beforeAll(async () => {
       seeded.map((s) => s.iban),
       seeded.map((s) => s.type),
       seeded.map((s) => s.active),
+      seeded.map((s) => s.email),
+      seeded.map((s) => s.phone),
     ],
   );
   // The counter sale: one name, written two ways, on contacts spread over the company.
@@ -200,6 +224,39 @@ describe(`suggest_duplicate_contacts() on ${CONTACTS} contacts`, () => {
   // definitions slow down together, and a factor of two was missed by a hair (1 518 ms for
   // 2 905) with nothing wrong. That the new one is the sooner of the two holds on any machine.
   it('answers sooner than the earlier definition', async () => {
+    // The definition of 20261202160800, while it is still the current one.
+    const timed = async (fn: string): Promise<number> => {
+      const started = performance.now();
+      await proposals(fn, null);
+      return performance.now() - started;
+    };
+    const before = await timed('suggest_duplicate_contacts_before');
+    const now = await timed('suggest_duplicate_contacts');
+    expect(now, `earlier ${Math.round(before)} ms, now ${Math.round(now)} ms`).toBeLessThan(before);
+  });
+});
+
+describe(`suggest_duplicate_contacts() of ${LATEST.slice(0, 14)} on ${CONTACTS} contacts`, () => {
+  interface Row { keep_id: string; absorb_id: string; evidence: string }
+  let latest: Row[];
+
+  beforeAll(async () => {
+    await db.exec(
+      `alter function suggest_duplicate_contacts(uuid, contact_type[]) rename to suggest_duplicate_contacts_grouped;`,
+    );
+    await db.exec(await readMigration(db, LATEST));
+    latest = (await proposals('suggest_duplicate_contacts', null)).map((row) => JSON.parse(row) as Row);
+  }, 120_000);
+
+  it('proposes pairs on an e-mail and a phone, and fewer on a name alone', async () => {
+    const grouped = await proposals('suggest_duplicate_contacts_grouped', null);
+    const all = latest.map((row) => row.evidence).join('\n');
+    for (const kind of ['vat_number', 'account', 'email', 'phone', 'name']) expect(all).toContain(kind);
+    const byNameAlone = (rows: { evidence: string }[]) => rows.filter((row) => row.evidence === 'name').length;
+    expect(byNameAlone(latest)).toBeLessThan(byNameAlone(grouped.map((row) => JSON.parse(row) as Row)));
+  });
+
+  it('answers sooner than the definition before 20261202160800', async () => {
     const timed = async (fn: string): Promise<number> => {
       const started = performance.now();
       await proposals(fn, null);

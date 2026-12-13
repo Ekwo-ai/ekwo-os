@@ -99,6 +99,9 @@ const SNAPSHOT = [
   // Replaces reporting_entry_lines, created above, with two columns more, read
   // from entry_lines.matched_amount and balance, which 20261123203000 retypes.
   '20261211070000_reporting_open_amounts.sql',
+  // Defines suggest_duplicate_contacts() again, over the contact's account as
+  // the scheme and the value 20261123203500 adds.
+  '20261213090000_duplicates_weigh_email_and_phone.sql',
 ];
 
 /** The treatments each condition of a legal mention covers — the vocabulary of `applies_when`, as the schema documents it. */

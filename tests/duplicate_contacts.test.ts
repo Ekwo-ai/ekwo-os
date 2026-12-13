@@ -30,14 +30,16 @@ interface ContactOptions {
   iban?: string;
   active?: boolean;
   companyId?: string;
+  email?: string;
+  phone?: string;
 }
 
 async function contact(name: string, options: ContactOptions = {}): Promise<string> {
   return (
     await one<{ id: string }>(
       db,
-      `insert into contacts (company_id, name, vat_number, registration_number, iban, active)
-       values ($1, $2, $3, $4, $5, $6) returning id`,
+      `insert into contacts (company_id, name, vat_number, registration_number, iban, active, email, phone)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
       [
         options.companyId ?? fx.companyId,
         name,
@@ -45,6 +47,8 @@ async function contact(name: string, options: ContactOptions = {}): Promise<stri
         options.registration ?? null,
         options.iban ?? null,
         options.active ?? true,
+        options.email ?? null,
+        options.phone ?? null,
       ],
     )
   ).id;
@@ -198,6 +202,110 @@ describe('suggest_duplicate_contacts() proposes a pair', () => {
     const scores = all.map((p) => Number(p.score));
     expect(scores).toEqual([...scores].sort((x, y) => y - x));
     expect(all.length).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The private persons of a utility
+// ---------------------------------------------------------------------------
+
+describe('among private persons, whose given and family names repeat', () => {
+  // The customers of a utility: given names and family names carried by
+  // several contacts each, as they are in a base of thousands of persons.
+  // Every name is invented.
+  let persons: string;
+  let reader: string;
+  const person = (name: string, options: ContactOptions = {}) => contact(name, { ...options, companyId: persons });
+  const pairIn = async (a: string, b: string) =>
+    (await suggestions(persons, reader)).find(
+      (p) => (p.keep_id === a && p.absorb_id === b) || (p.keep_id === b && p.absorb_id === a),
+    );
+
+  beforeAll(async () => {
+    persons = (await newCompany(db, { name: 'A Utility' })).companyId;
+    reader = await newMember(db, persons, 'accountant');
+    for (const name of [
+      'Tom Ashwhistle', 'Tom Belvarre', 'Tom Corlinde', 'Tom Durmaine',
+      'Chris Elmswode', 'Chris Farquell', 'Chris Gostaline', 'Chris Hendlemar',
+      'Marcus Ilverdon', 'Marcus Jorrisend', 'Marcus Kelthrope', 'Marcus Lunswade',
+      'Pieter Morvenhal', 'Pieter Nusterwick', 'Pieter Oldrabeck', 'Pieter Pellinvar',
+    ]) {
+      await person(name);
+    }
+  });
+
+  it('does not propose two given names before one family name, and nothing else', async () => {
+    // Before this rule: 0.900, every significant word of "Tom Quellbrook" being in the other.
+    const tom = await person('Tom Quellbrook');
+    const chris = await person('Chris Quellbrook');
+    expect(await pairIn(tom, chris)).toBeUndefined();
+    // Before this rule: 0.775, half the words of each.
+    const marcus = await person('Marcus Raventhorpe');
+    const pieter = await person('Pieter Raventhorpe');
+    expect(await pairIn(marcus, pieter)).toBeUndefined();
+
+    // The names still agree: something else that proposes the pair carries their sentence.
+    const sam = await person('Tom Strendleby', { vat: 'TEST-VAT-1101' });
+    const kit = await person('Chris Strendleby', { vat: 'TEST-VAT-1101' });
+    expect(await pairIn(sam, kit)).toMatchObject({ score: '1.000', evidence: 'vat_number,name' });
+  });
+
+  it('proposes the same full name', async () => {
+    const a = await person('Tom Wexborough');
+    const b = await person('tom wexborough ');
+    expect(await pairIn(a, b)).toMatchObject({ score: '0.950', evidence: 'name' });
+  });
+
+  it('proposes the same e-mail address beside the same words in another order', async () => {
+    const a = await person('Dimitri Ravensholt', { email: ' D.Ravensholt@Example.test' });
+    const b = await person('Ravensholt, Dimitri', { email: 'd.ravensholt@example.test ' });
+    const pair = await pairIn(a, b);
+    expect(pair).toMatchObject({ score: '0.900', evidence: 'email,name' });
+    expect(pair?.because).toMatch(/carry the e-mail address d\.ravensholt@example\.test, and the same words/);
+  });
+
+  it('proposes the same address or phone beside a name that is all in the other, which a name alone does not', async () => {
+    // The family name alone, and with a given name as rare as it: alone, the name is no pair.
+    const a = await person('Lasthope');
+    const b = await person('Corvinia Lasthope');
+    expect(await pairIn(a, b)).toBeUndefined();
+    await db.query(`update contacts set email = $2 where id = $1`, [a, 'lasthope@example.test']);
+    await db.query(`update contacts set email = $2 where id = $1`, [b, 'LASTHOPE@example.test']);
+    expect(await pairIn(a, b)).toMatchObject({ score: '0.900', evidence: 'email' });
+    expect((await pairIn(a, b))?.because).toMatch(/every word of Lasthope is in Corvinia Lasthope/);
+    await db.query(`update contacts set email = null where id = any ($1::uuid[])`, [[a, b]]);
+    await db.query(`update contacts set phone = $2 where id = $1`, [a, '0472 10 20 30']);
+    await db.query(`update contacts set phone = $2 where id = $1`, [b, '+99 472 10 20 30']);
+    expect(await pairIn(a, b)).toMatchObject({ score: '0.900', evidence: 'phone' });
+  });
+
+  it('does not propose two persons who share an address or a phone', async () => {
+    // A couple: one address, one phone, two names.
+    const a = await person('Nicole Brauwerts', { email: 'home@example.test', phone: '0471 11 22 33' });
+    const b = await person('Dirk Coelmanns', { email: 'home@example.test', phone: '0471 11 22 33' });
+    expect(await pairIn(a, b)).toBeUndefined();
+    // And one that shares a family name too: each name carries a word the other lacks.
+    const c = await person('Marcus Yselbrandt', { email: 'yselbrandt@example.test' });
+    const d = await person('Pieter Yselbrandt', { email: 'yselbrandt@example.test' });
+    expect(await pairIn(c, d)).toBeUndefined();
+  });
+
+  it('proposes the same phone written two ways beside the same name, whatever the country writes', async () => {
+    const a = await person('Eline Vosmaer', { phone: '+99 471 23 45 67' });
+    const b = await person('ELINE VOSMAER', { phone: '0471/23.45.67' });
+    const pair = await pairIn(a, b);
+    expect(pair).toMatchObject({ score: '0.950', evidence: 'phone,name' });
+    expect(pair?.because).toMatch(/carry one phone number, written \+99 471 23 45 67 and 0471\/23\.45\.67, and the same name/);
+
+    // An international prefix of zeros, and a zero kept after the country code.
+    const c = await person('Ottilie Brannagh', { phone: '00 99 06 1234 5678' });
+    const d = await person('Brannagh Ottilie', { phone: '06-1234-5678' });
+    expect(await pairIn(c, d)).toMatchObject({ evidence: 'phone,name' });
+
+    // Two different numbers are no evidence.
+    const e = await person('Haltmoor', { phone: '0471 99 88 77' });
+    const f = await person('Quirina Haltmoor', { phone: '0471 99 88 76' });
+    expect(await pairIn(e, f)).toBeUndefined();
   });
 });
 
