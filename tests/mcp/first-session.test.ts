@@ -107,8 +107,9 @@ describe('the instructions of the handshake', () => {
   });
 
   it('say how to read a tax return and how to correct what is posted', () => {
-    expect(INSTRUCTIONS).toContain('vat_return');
-    expect(INSTRUCTIONS).toContain('prepare_vat_return');
+    expect(INSTRUCTIONS).toContain('tax_return');
+    expect(INSTRUCTIONS).toContain('prepare_tax_return');
+    expect(INSTRUCTIONS).not.toContain('prepare_vat_return');
     expect(INSTRUCTIONS).toContain('cancel_document');
     expect(INSTRUCTIONS).toContain('reverse_entry');
     expect(INSTRUCTIONS).toContain('files nothing');

@@ -161,7 +161,7 @@ export const PERIOD_READ =
 export const INSTRUCTIONS = [
   'Ekwo OS keeps double-entry books in the user\'s own Postgres. You act as that user: everything you can see and change is what row level security lets them see and change. Amounts are decimal strings ("1210.00"), dates are ISO (2026-06-15), identifiers are uuids.',
   'A first session, in order. (1) list_companies: every other tool takes a company_id from it; an empty list means this user has not been invited to a company yet, and status says who you are acting as. (2) get_company: the financial years and whether each is closed, the lock dates, the journals and the role accounts — a date you book on falls in an open year, after the lock date. (3) list_accounts and the resource ekwo://companies/{companyId}/taxes: a document line names its account and its tax by code, never by rate, because several taxes share a rate; describe_pack says which country pack those codes come from and how far it has been reviewed. (4) search_contacts, then create_contact only if nobody matches, then create_document: a draft with the totals the database computed. Show it to the user. (5) post_document once the user has said yes to that document; record_payment when the money moves. How you may post is the database\'s to hold you to, and status says it: the company\'s agent_posting (in get_company) and the choice the person made for this session. In review, the default, a document is posted only after a person approved that draft as it stands, and post_document is refused with approval_required until then; in autopilot — the company\'s setting, or a session the person started so — you post directly, and every posting is recorded on the audit trail with this session. A company that forbids autopilot refuses it (autopilot_forbidden).',
-  'Reading a tax return: tax_return gives the boxes of a period with their names and amounts, summed from what was posted, and the boxes computed from other boxes; a draft is in no box. Name a report_code only where the country files several declarations. It prepares figures and files nothing — the prompt prepare_vat_return walks through checking them against the ledger. The reports beside it are trial_balance, general_ledger, journal_book (the book of one journal or of all of them, with the totals of each), aged_balance, owed_on_documents (what the unpaid invoices are still owed), document_counts (the documents of each type and status, and the customers invoiced, month by month), subledger (a receivable or payable account contact by contact, with its control against the trial balance), statement_of_account (one contact), financial_statement (list_financial_statements first), financial_analysis, the figures a ratio is computed from, and analytic_report, the result of each project, cost centre or site of an analytic axis. The period: a financial year that is over is read whole, from its first day to its last; a year in progress from its first day to today, unless the person asks for another period — which is what a report reads when from and to are left out. Every answer states the period it read.',
+  'Reading a tax return: tax_return gives the boxes of a period with their names and amounts, summed from what was posted, and the boxes computed from other boxes; a draft is in no box. Name a report_code only where the country files several declarations. It prepares figures and files nothing — the prompt prepare_tax_return walks through checking them against the ledger. The reports beside it are trial_balance, general_ledger, journal_book (the book of one journal or of all of them, with the totals of each), aged_balance, owed_on_documents (what the unpaid invoices are still owed), document_counts (the documents of each type and status, and the customers invoiced, month by month), subledger (a receivable or payable account contact by contact, with its control against the trial balance), statement_of_account (one contact), financial_statement (list_financial_statements first), financial_analysis, the figures a ratio is computed from, and analytic_report, the result of each project, cost centre or site of an analytic axis. The period: a financial year that is over is read whole, from its first day to its last; a year in progress from its first day to today, unless the person asks for another period — which is what a report reads when from and to are left out. Every answer states the period it read.',
   'Correcting: a posted entry is never deleted or edited. A posted invoice is undone by cancel_document — back to draft where its country allows it and nothing has left, by the credit note that names it otherwise, and it says which — and an entry keyed by hand by reverse_entry. A paid document is unmatched first with unreconcile, and only when the user says so. Ask the user before every post, cancel, reversal, payment or lock.',
   'When the database refuses, the message starts with a name — period_locked, entry_unbalanced, document_total_mismatch, reversal_date_needed — followed by a sentence saying what to do next. Report it to the user and follow that sentence rather than working around it.',
 ].join('\n\n');
@@ -1616,38 +1616,47 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     }),
   );
 
+  // The periodic tax return of any country, prepared. `prepare_vat_return` is
+  // its former name, registered beside it until 0.38.0.
+  const prepareTaxReturn = {
+    title: 'Prepare a tax return',
+    description: 'Pull the boxes of the periodic tax return for a period and check them against the ledger before anything is filed.',
+    argsSchema: {
+      company_id: z.string().describe('The company to prepare the return for.'),
+      from: z.string().describe('First day of the period, as YYYY-MM-DD.'),
+      to: z.string().describe('Last day of the period, as YYYY-MM-DD.'),
+    },
+  };
+  const prepareTaxReturnMessages = ({ company_id, from, to }: { company_id: string; from: string; to: string }) => ({
+    messages: [
+      {
+        role: 'user' as const,
+        content: {
+          type: 'text' as const,
+          text: [
+            `Prepare the tax return of company ${company_id} for ${from} to ${to}.`,
+            '',
+            '1. tax_return for the period. Report every box with its amount, and say which ones are computed from the others.',
+            '2. Check that nothing is missing: list_documents with state "draft" over the period. A draft invoice is in no box, and that is usually the error.',
+            '3. Tie the tax accounts back to the ledger: general_ledger on the tax payable and tax recoverable accounts for the period, and compare with the boxes.',
+            '4. If the company supplied anything to another Member State: ec_sales_list for the period, and check its total against the European Union boxes of the return. Name every line it flags — a customer with no VAT number is a statement that cannot be filed.',
+            '5. Say what is due or refundable, and what would have to be corrected before filing.',
+            '',
+            'This prepares figures. It files nothing, and it changes nothing in the books.',
+          ].join('\n'),
+        },
+      },
+    ],
+  });
+  server.registerPrompt('prepare_tax_return', prepareTaxReturn, prepareTaxReturnMessages);
   server.registerPrompt(
     'prepare_vat_return',
     {
-      title: 'Prepare a VAT return',
-      description: 'Pull the boxes for a period and check them against the ledger before anything is filed.',
-      argsSchema: {
-        company_id: z.string().describe('The company to prepare the return for.'),
-        from: z.string().describe('First day of the period, as YYYY-MM-DD.'),
-        to: z.string().describe('Last day of the period, as YYYY-MM-DD.'),
-      },
+      ...prepareTaxReturn,
+      title: `${prepareTaxReturn.title} (deprecated name)`,
+      description: `Deprecated: the former name of prepare_tax_return, which does the same and should be called instead. This name is removed in 0.38.0. ${prepareTaxReturn.description}`,
     },
-    ({ company_id, from, to }) => ({
-      messages: [
-        {
-          role: 'user',
-          content: {
-            type: 'text',
-            text: [
-              `Prepare the VAT return of company ${company_id} for ${from} to ${to}.`,
-              '',
-              '1. tax_return for the period. Report every box with its amount, and say which ones are computed from the others.',
-              '2. Check that nothing is missing: list_documents with state "draft" over the period. A draft invoice is in no box, and that is usually the error.',
-              '3. Tie the VAT accounts back to the ledger: general_ledger on the VAT payable and VAT recoverable accounts for the period, and compare with the boxes.',
-              '4. If the company supplied anything to another Member State: ec_sales_list for the period, and check its total against the European Union boxes of the return. Name every line it flags — a customer with no VAT number is a statement that cannot be filed.',
-              '5. Say what is due or refundable, and what would have to be corrected before filing.',
-              '',
-              'This prepares figures. It files nothing, and it changes nothing in the books.',
-            ].join('\n'),
-          },
-        },
-      ],
-    }),
+    prepareTaxReturnMessages,
   );
 
   // ------------------------------------------------------------------ modules

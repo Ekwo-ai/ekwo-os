@@ -506,10 +506,12 @@ describe('resources and prompts', () => {
     for (const posting of onBase) expect(posting.account_id).toBeNull();
   });
 
-  it('offers the two prompts, and they carry a checklist', async () => {
+  it('offers its prompts, and they carry a checklist', async () => {
     const { prompts } = await client.listPrompts();
     expect(prompts.map((prompt) => prompt.name).sort()).toEqual([
       'close_month',
+      'prepare_tax_return',
+      // The former name of prepare_tax_return, until 0.38.0.
       'prepare_vat_return',
     ]);
 
@@ -522,10 +524,12 @@ describe('resources and prompts', () => {
     expect(text).toContain('list_bank_transactions');
     expect(text).toContain('tax_return');
 
-    const vat = await client.getPrompt({
-      name: 'prepare_vat_return',
-      arguments: { company_id: fx.companyId, from: '2026-04-01', to: '2026-06-30' },
-    });
-    expect((vat.messages[0]?.content as { text: string }).text).toContain('files nothing');
+    const period = { company_id: fx.companyId, from: '2026-04-01', to: '2026-06-30' };
+    const prepared = await client.getPrompt({ name: 'prepare_tax_return', arguments: period });
+    expect((prepared.messages[0]?.content as { text: string }).text).toContain('files nothing');
+    // Under its former name, the same messages, and a description that names the new one.
+    expect((await client.getPrompt({ name: 'prepare_vat_return', arguments: period })).messages).toEqual(prepared.messages);
+    const former = prompts.find((prompt) => prompt.name === 'prepare_vat_return');
+    expect(former?.description).toMatch(/^Deprecated: the former name of prepare_tax_return, .* removed in 0\.38\.0\./);
   });
 });
