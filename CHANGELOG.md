@@ -59,8 +59,8 @@ somewhere has already run it.
 
 - **`ekwo status` reads the cadence of the periodic return from
   `company_filing_periods`**, through `filing_period(company,
-  periodic_return_code(company))`; `vatPeriod` in its answer is that cadence,
-  as before.
+  periodic_return_code(company))`; `returnPeriod` in its answer is that
+  cadence, as `vatPeriod` was.
 
 - **The pack compiler writes the names of today**: `tax_return_forms`,
   `tax_return_form_boxes`, `tax_templates.tax_category` and
@@ -92,6 +92,12 @@ somewhere has already run it.
   | `--vat` of `ekwo contact add` and `ekwo contact list` | `--tax-number` |
   | `ekwo statement` | `ekwo financial-statement` |
   | `vatBalance` of `ekwo pack describe --json`, type `DescribedVatBalance` | `taxBalance`, `DescribedTaxBalance` |
+  | `settleFromStatement()`, type `SettleFromStatementArgs` (`@ekwo-ai/core`) | `settleFromBankStatement()`, `SettleFromBankStatementArgs` |
+  | MCP prompt `prepare_vat_return` | `prepare_tax_return` |
+  | `ekwo vat`, key `vat` of `output.1.json` | `ekwo tax-return`, key `tax-return` |
+  | `vatPeriod`, `vatScheme` of `ekwo status --json` | `returnPeriod`, `taxScheme` |
+  | `BootstrapOptions.vatPeriod`, `BootstrapResult.vatPeriod` (the command line's library) | `returnPeriod` |
+  | `EKWO_E2E_VAT_PERIOD` of `scripts/e2e-supabase.mjs` | `EKWO_E2E_RETURN_PERIOD` |
 
   The views keep the names of their own columns
   (`document_header.seller_vat_number`, `document_line_items.vat_category`,
