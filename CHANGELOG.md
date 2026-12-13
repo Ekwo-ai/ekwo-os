@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-13
+
 ### Added
 
 - **`@ekwo-ai/suenlace`**, a new brick: the SUENLACE.DAT input link file an
@@ -18,6 +20,97 @@ somewhere has already run it.
   receiving application would refuse named in `violations[]`. A firm keeps its
   own production software while the books are kept in Ekwo. Invoices with
   their VAT books (records `1`, `2`, `9`) come later, from the packs.
+
+- **A pre-release is published under the npm dist-tag `next`**
+  (`scripts/publish.mjs`). A version with a pre-release part —
+  `1.0.0-rc.1`, any `x.y.z-…` of semantic versioning — goes to `next`, so
+  `npm install ekwo-os` and `npx ekwo-os@latest` keep answering the last
+  stable release; a plain version goes to `latest`, as every version did.
+  `distTag()` makes the choice and `tests/release_publish.test.ts` holds it.
+
+- **`nameOnSchema()`, `featureEntries()` and the type `SchemaFeatureObjects`**
+  (`@ekwo-ai/core`): the name a table, a column or a function of this
+  release has on a schema at a given version, and every feature of
+  `SCHEMA_FEATURES` with its objects, `formerly` included. A surface that
+  writes its own SQL against a project names it through them, as `ekwo
+  status` does.
+
+### Changed
+
+- **The schema is 0.38.0** (`20261213150000_schema_version_0_38_0`); the
+  floor of the packages stays at 0.19.0. The migration
+  `20261213140000_the_former_names_are_removed` is breaking for whoever reads
+  the database directly: it drops the former names 0.37.0 kept beside the
+  renamed ones, and the legacy fields of the periodic return (see
+  *Removed*), so a query, a REST call or a report that names one is refused
+  by Postgres.
+
+- **The packages read a project under its own names.** `ekwo-os`,
+  `@ekwo-ai/core` and `@ekwo-ai/mcp` take the new names only, whatever the
+  project, and send a project the names its schema has: the new ones from
+  0.37.0, the former ones below it. `SCHEMA_FEATURES.tax_names` lists, under
+  `formerly`, what each renamed table, column and function was called
+  before, `nameOnSchema()` answers the name at a version, and `onSocle()`
+  sends every read, write and call through it; a row read from an older
+  schema comes back under the new names. A project between 0.19.0 and
+  0.36.x keeps working with the packages of 0.38.0 without migrating, and
+  `tests/schema_floor.test.ts` proves it on databases of `v0.19.0` and
+  `v0.36.0`.
+
+- **`ekwo status` reads the cadence of the periodic return from
+  `company_filing_periods`**, through `filing_period(company,
+  periodic_return_code(company))`; `vatPeriod` in its answer is that cadence,
+  as before.
+
+- **The pack compiler writes the names of today**: `tax_return_forms`,
+  `tax_return_form_boxes`, `tax_templates.tax_category` and
+  `country_defaults.tax_number_scheme`, and no longer
+  `country_defaults.vat_period_default`. Every seed under `supabase/seed/` is
+  compiled again; the demo company writes `tax_number`, `tax_category` and
+  `tax_rate`.
+
+### Removed
+
+- **The former names of the renames of 0.37.0**, announced there. Call
+  instead:
+
+  | Removed | Call instead |
+  |---|---|
+  | SQL function `vat_return()`, REST `/rpc/vat_return` | `tax_return()`, `/rpc/tax_return` |
+  | SQL function `contact_statement()`, REST `/rpc/contact_statement` | `statement_of_account()`, `/rpc/statement_of_account` |
+  | SQL function `settle_from_statement()`, REST `/rpc/settle_from_statement` | `settle_from_bank_statement()`, `/rpc/settle_from_bank_statement` |
+  | views `tax_report_templates`, `tax_report_box_templates` | tables `tax_return_forms`, `tax_return_form_boxes` |
+  | columns `companies.vat_number`, `contacts.vat_number` | `tax_number` |
+  | column `country_defaults.vat_scheme` | `tax_number_scheme` |
+  | columns `taxes.vat_category`, `tax_templates.vat_category`, `document_lines.vat_category` | `tax_category` |
+  | column `document_lines.vat_rate` | `tax_rate` |
+  | `keep_former_names_in_step()` and its triggers `*_zz_former_names_in_step` | — |
+  | MCP tools `vat_return`, `contact_statement`, `list_statements`, `settle_from_statement` | `tax_return`, `statement_of_account`, `list_financial_statements`, `settle_from_bank_statement` |
+  | field `vat_number` of `create_contact`, `search_contacts`, `update_company_profile`, `get_company`, `list_companies` | `tax_number` |
+  | `EkwoClient.vatReturn()`, `contactStatement()`; `vatReturn()`, `contactStatement()`; types `VatReturnRow`, `ContactStatementRow`, `VatReturn`, `ContactStatement`; `vat_number` of `CreateContactArgs` and `SearchContactsArgs` (`@ekwo-ai/core`) | `taxReturn()`, `statementOfAccount()`, `TaxReturnRow`, `StatementOfAccountRow`, `TaxReturn`, `StatementOfAccount`, `tax_number` |
+  | `ekwo init --vat-period`, refusal `unknown_vat_period` | `--return-period`, `unknown_filing_period` (also the refusal of `bootstrap()` in the library) |
+  | `--vat` of `ekwo contact add` and `ekwo contact list` | `--tax-number` |
+  | `ekwo statement` | `ekwo financial-statement` |
+  | `vatBalance` of `ekwo pack describe --json`, type `DescribedVatBalance` | `taxBalance`, `DescribedTaxBalance` |
+
+  The views keep the names of their own columns
+  (`document_header.seller_vat_number`, `document_line_items.vat_category`,
+  `reporting_document_lines.vat_rate` and the others), and so do the answers
+  of the functions (`ec_sales_list().vat_number`, the evidence `vat_number`
+  of a probable duplicate).
+
+- **The legacy fields of the periodic return**, superseded since 0.4.0:
+
+  | Removed | Read instead |
+  |---|---|
+  | `companies.vat_period`, with the triggers `companies_vat_period_is_a_filing_period` and `company_filing_periods_mirror` | `company_filing_periods`, one cadence per declaration; the periodic return's is `filing_period(company, periodic_return_code(company))` |
+  | `country_defaults.vat_period_default` | `tax_return_forms.period_default`, the cadence each form proposes |
+  | `defaults.vat_period` in a pack's `manifest.json` | `period_default` in the pack's `tax_report.json`; the pack format refuses the former field |
+
+  An archive written before this release still carries them:
+  `archive_columns_under_current_names()` reads every renamed column under
+  its name of today and leaves out `companies.vat_period`, which
+  `company_filing_periods` of the same archive holds.
 
 ## [0.37.0] — 2026-12-13
 
