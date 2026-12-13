@@ -9,7 +9,61 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.37.0] — 2026-12-13
+
 ### Added
+
+- **Names that hold in every country, announced before 1.0**
+  (`20261213120000_tax_return_is_the_periodic_return`,
+  `20261213120100_statement_of_account_is_its_name`,
+  `20261213120200_settle_from_bank_statement_is_its_name`,
+  `20261213120300_tax_return_forms`,
+  `20261213120400_tax_number_and_tax_category`; modules `consolidation`,
+  `contracts` and `crm`, `20261213120500` to `20261213120520`). Ekwo keeps
+  books under value added tax, goods and services tax, sales tax or none, and
+  the names below said one of them, or "statement" for three different
+  things. `docs/releasing.md` announced them; they arrive here, and every
+  former name keeps answering what it did until 0.38.0 (see *Deprecated*):
+
+  | New name | Former name | Where |
+  |---|---|---|
+  | `tax_return(company, from, to, report_code)` | `vat_return()` | SQL function, REST `/rpc/tax_return` |
+  | `statement_of_account(company, contact, from, to)` | `contact_statement()` | SQL function, REST `/rpc/statement_of_account` |
+  | `settle_from_bank_statement(transaction, line_ids, amounts, extra_lines)` | `settle_from_statement()` | SQL function, REST `/rpc/settle_from_bank_statement` |
+  | `tax_return_forms`, `tax_return_form_boxes` | `tax_report_templates`, `tax_report_box_templates` | tables |
+  | `companies.tax_number`, `contacts.tax_number` | `vat_number` | columns |
+  | `country_defaults.tax_number_scheme` | `vat_scheme` | column |
+  | `taxes.tax_category`, `tax_templates.tax_category`, `document_lines.tax_category` | `vat_category` | columns |
+  | `document_lines.tax_rate` | `vat_rate` | column |
+  | `tax_return`, `statement_of_account`, `list_financial_statements`, `settle_from_bank_statement` | `vat_return`, `contact_statement`, `list_statements`, `settle_from_statement` | MCP tools |
+  | field `tax_number` of `create_contact`, `search_contacts`, `update_company_profile`, `get_company`, `list_companies` | `vat_number` | MCP tools |
+  | `EkwoClient.taxReturn()`, `statementOfAccount()`; `taxReturn()`, `statementOfAccount()`; types `TaxReturnRow`, `StatementOfAccountRow`, `TaxReturn`, `StatementOfAccount` | `vatReturn()`, `contactStatement()`, `VatReturnRow`, `ContactStatementRow`, `VatReturn`, `ContactStatement` | `@ekwo-ai/core` |
+  | `ekwo init --return-period <cadence>`, refusal `unknown_filing_period` | `--vat-period`, `unknown_vat_period` | command line |
+  | `ekwo contact add` and `ekwo contact list --tax-number <number>` | `--vat` | command line |
+  | `ekwo financial-statement` | `ekwo statement` | command line |
+  | `taxBalance`, type `DescribedTaxBalance` | `vatBalance`, `DescribedVatBalance` | `ekwo pack describe --json`, the command line's library |
+
+  The arguments, the results and what each computes are unchanged. A
+  function under its new name is the former one read from the catalogue; a
+  table is renamed in place, with its rows, keys, policies and grants; a
+  column is renamed in place, with its values, checks and indexes, and the
+  views that read it keep the names of their own columns
+  (`document_header.seller_vat_number`, `document_line_items.vat_category`
+  and the others). The checks, indexes and policies named after a renamed
+  table or column take the new name. The functions of the socle and of the
+  modules call and read the new names.
+
+  An archive written before this release is taken in as it is:
+  `import_company()` switches the triggers of a table off while it loads it,
+  so `archive_columns_under_current_names()` fills each renamed column from
+  whichever name the archive carries (`archive_former_columns()` lists them),
+  after the checksums are read, and leaves out a former column once the
+  installation no longer has it.
+
+  The packages read the new columns beside the former ones where the schema
+  has them (`SCHEMA_FEATURES.tax_names`, 0.37.0) and call the functions under
+  their former names, which every schema at the floor has. A tool, a method
+  or a flag under its former name does the same as under the new one.
 
 - **The movements of the recurring revenue, month by month, and its net
   retention** (module `contracts`,
@@ -47,6 +101,54 @@ somewhere has already run it.
   is not churn. The tool reads the financial year to today when no period
   is given, and answers `available: false`, never an error, where the module
   of the database does not have it yet.
+
+
+### Changed
+
+- **The schema is 0.37.0** (`20261213130000_schema_version_0_37_0`); the
+  floor of the packages stays at 0.19.0. Every migration of this release adds
+  a name and keeps the former one answering, so a package of an earlier
+  release reads and writes it as it did.
+
+### Deprecated
+
+- **The former names of the renames above, removed in 0.38.0.** Each still
+  does what it did, and says it is deprecated where a reader looks:
+
+  - the SQL functions `vat_return()`, `contact_statement()` and
+    `settle_from_statement()` — wrappers over `tax_return()`,
+    `statement_of_account()` and `settle_from_bank_statement()`, with the
+    same arguments and answer, and a comment that names the function to call;
+  - the tables `tax_report_templates` and `tax_report_box_templates` — views
+    of `tax_return_forms` and `tax_return_form_boxes`, read under the policies
+    of the reader and written through;
+  - the columns `companies.vat_number`, `contacts.vat_number`,
+    `country_defaults.vat_scheme`, `taxes.vat_category`,
+    `tax_templates.vat_category`, `document_lines.vat_category` and
+    `document_lines.vat_rate` — kept equal to their successor by
+    `keep_former_names_in_step()`, a trigger that fires last before a write:
+    a writer that sets either name sets both, and on an update the one that
+    changed wins;
+  - the MCP tools `vat_return`, `contact_statement`, `list_statements` and
+    `settle_from_statement` — registered beside the new ones, with the same
+    input and answer, and a description that starts "Deprecated: the former
+    name of …"; the field `vat_number` of `create_contact`, `search_contacts`
+    and `update_company_profile`, accepted beside `tax_number`, and returned
+    beside it by `get_company`, `list_companies` and the contacts;
+  - in `@ekwo-ai/core`, `EkwoClient.vatReturn()` and `contactStatement()`,
+    the functions `vatReturn()` and `contactStatement()`, the field
+    `vat_number` of `CreateContactArgs` and `SearchContactsArgs`, and the
+    types `VatReturnRow`, `ContactStatementRow`, `VatReturn` and
+    `ContactStatement`, marked `@deprecated`;
+  - on the command line, `ekwo init --vat-period`, refused under its own
+    name `unknown_vat_period` when the cadence is not one the form is filed
+    on; `--vat` of `ekwo contact add` and `ekwo contact list`; `ekwo
+    statement`; and `vatBalance` and `DescribedVatBalance` of `ekwo pack
+    describe --json` and the command line's library.
+
+  The three legacy fields of the periodic return — `companies.vat_period`,
+  `country_defaults.vat_period_default` and `defaults.vat_period` in a pack's
+  `manifest.json`, superseded since 0.4.0 — are removed in 0.38.0 too.
 
 ### Fixed
 
