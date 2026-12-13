@@ -43,10 +43,13 @@
  *   EKWO_E2E_FISCAL_YEAR_START  optional, and required for a pack that names
  *                               no month to open the year on (GB): the first
  *                               day of the 2026 year, as YYYY-MM-DD
- *   EKWO_E2E_VAT_PERIOD         optional, and required for a pack whose
+ *   EKWO_E2E_RETURN_PERIOD      optional, and required for a pack whose
  *                               periodic return is filed monthly or quarterly
  *                               depending on the company (LU): `month` or
- *                               `quarter`, passed as `--vat-period`
+ *                               `quarter`, passed as `--vat-period`, the
+ *                               spelling EKWO_E2E_PREVIOUS reads too.
+ *                               EKWO_E2E_VAT_PERIOD is its former name, read
+ *                               when it is not set, until 0.38.0
  *   EKWO_E2E_ADMIN_EMAIL        the administrator this run creates and signs
  *   EKWO_E2E_ADMIN_PASSWORD     in as, to exercise PostgREST as a person
  *   EKWO_E2E_PREVIOUS           optional: the release to install first, so
@@ -330,13 +333,13 @@ async function main() {
   const language = process.env['EKWO_E2E_LANGUAGE'];
   const languageFlag = language === undefined ? [] : ['--language', language];
   const yearStart = process.env['EKWO_E2E_FISCAL_YEAR_START'];
-  const vatPeriod = process.env['EKWO_E2E_VAT_PERIOD'];
+  const returnPeriod = process.env['EKWO_E2E_RETURN_PERIOD'] ?? process.env['EKWO_E2E_VAT_PERIOD'];
   // What `ekwo init` refuses to guess, passed only when the run names it.
   const packFlags = [
     ...chartFlag,
     ...languageFlag,
     ...(yearStart === undefined ? [] : ['--fiscal-year-start', yearStart]),
-    ...(vatPeriod === undefined ? [] : ['--vat-period', vatPeriod]),
+    ...(returnPeriod === undefined ? [] : ['--vat-period', returnPeriod]),
   ];
 
   if (!existsSync(cliBin)) {
@@ -437,7 +440,7 @@ async function main() {
       adminEmail,
       adminPassword,
       companies: [
-        // `company new` records no filing cadence, so EKWO_E2E_VAT_PERIOD is not passed.
+        // `company new` records no filing cadence, so EKWO_E2E_RETURN_PERIOD is not passed.
         {
           country,
           flags: [...chartFlag, ...languageFlag, ...(yearStart === undefined ? [] : ['--fiscal-year-start', yearStart])],
