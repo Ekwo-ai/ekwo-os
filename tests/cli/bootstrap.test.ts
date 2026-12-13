@@ -406,7 +406,7 @@ describe('bootstrap', () => {
     });
     expect(silent.returnPeriod).toBe(choice.report!.period_default ?? undefined);
     const unrecorded = await db.query<{ vat_period: string | null }>(
-      'select vat_period from companies where id = $1',
+      'select filing_period(id, periodic_return_code(id))::text as vat_period from companies where id = $1',
       [silent.companyId],
     );
     expect(unrecorded[0]?.vat_period).toBe(choice.report!.period_default);
@@ -439,7 +439,7 @@ describe('bootstrap', () => {
     // vatPeriod is the former name of returnPeriod, until 0.38.0: the same value.
     expect(chosen.vatPeriod).toBe(files);
     const recorded = await db.query<{ vat_period: string | null }>(
-      'select vat_period from companies where id = $1',
+      'select filing_period(id, periodic_return_code(id))::text as vat_period from companies where id = $1',
       [chosen.companyId],
     );
     expect(recorded[0]?.vat_period).toBe(files);
@@ -467,7 +467,7 @@ describe('bootstrap', () => {
         vatPeriod: notFiled,
       }),
     ).rejects.toThrow(
-      new RegExp(`unknown_vat_period: .* is filed ${choice.report!.periods.join(' or ')}`),
+      new RegExp(`unknown_filing_period: .* is filed ${choice.report!.periods.join(' or ')}`),
     );
   });
 

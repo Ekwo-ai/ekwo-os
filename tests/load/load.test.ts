@@ -422,16 +422,16 @@ describe(`${DOCUMENTS} documents in each of ${COMPANIES} companies — packs/${p
     expect(lines.period, 'the period asked for holds no declaration line').toBeGreaterThan(0);
     expect(lines.history).toBeGreaterThan(lines.period * 4);
 
-    for (const m of measured.filter((x) => x.path.key === 'vat_return')) {
+    for (const m of measured.filter((x) => x.path.key === 'tax_return')) {
       const access = accessOf(m.plans);
       expect(
         access.some((a) => a.startsWith('entry_lines:') && a.includes('entry_lines_declared_on_idx')),
-        `vat_return as ${m.as} reached entry_lines by ${access.join('; ')}`,
+        `tax_return as ${m.as} reached entry_lines by ${access.join('; ')}`,
       ).toBe(true);
       // Each line of the period, and the entry it belongs to: of the order of
       // the period, whatever the years kept.
       const read = rowsReadOf(m.plans);
-      expect(read, `vat_return as ${m.as} read ${read} rows for ${lines.period} lines`).toBeLessThanOrEqual(
+      expect(read, `tax_return as ${m.as} read ${read} rows for ${lines.period} lines`).toBeLessThanOrEqual(
         lines.period * 3,
       );
       expect(read).toBeLessThan(lines.history);

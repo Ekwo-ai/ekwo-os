@@ -19,8 +19,6 @@ export interface CreateContactArgs {
   contact_type?: ContactType | undefined;
   /** The party's tax number, whatever tax its country levies. */
   tax_number?: string | undefined;
-  /** @deprecated The former name of `tax_number`, removed in 0.38.0. */
-  vat_number?: string | undefined;
   /** The number of the commercial register of its country. */
   registration_number?: string | undefined;
   /** Every identifier with no column of its own, by the code of its scheme: `{ "<scheme>": "<identifier>" }`. */
@@ -62,8 +60,6 @@ export interface SearchContactsArgs {
   contact_type?: ContactType | undefined;
   /** Exact match on the tax number. */
   tax_number?: string | undefined;
-  /** @deprecated The former name of `tax_number`, removed in 0.38.0. */
-  vat_number?: string | undefined;
   /**
    * False leaves out the contacts merged into another one, as the contact
    * list of the application does. Left out, they are returned, as they always
@@ -94,16 +90,8 @@ export async function createContact(
   const before = await createdBefore(backend, 'contacts', args.company_id, args.client_ref, columns.CONTACT);
   if (before !== undefined) return { contact: before, replayed: true };
 
-  // Written under the former column, which every schema this package reads
-  // has: from 0.37.0 the database keeps `tax_number` equal to it.
-  const { company_id, territory_code, tax_number, vat_number, ...rest } = args;
-  const taxNumber = tax_number ?? vat_number;
-  const row: Row = {
-    company_id,
-    ...rest,
-    ...(taxNumber === undefined ? {} : { vat_number: taxNumber }),
-    ...(territory_code === undefined ? {} : { territory_code: territory_code.toUpperCase() }),
-  };
+  const { company_id, territory_code, ...rest } = args;
+  const row: Row = { company_id, ...rest, ...(territory_code === undefined ? {} : { territory_code: territory_code.toUpperCase() }) };
   const created = only(
     await backend.insert<Row>('contacts', [row], columns.CONTACT),
     'the contact could not be created',
@@ -118,8 +106,7 @@ export async function searchContacts(
   const where: Filter[] = [{ column: 'company_id', op: 'eq', value: args.company_id }];
   if (args.query !== undefined) where.push({ column: 'name', op: 'ilike', value: `%${args.query}%` });
   if (args.contact_type !== undefined) where.push({ column: 'contact_type', op: 'eq', value: args.contact_type });
-  const taxNumber = args.tax_number ?? args.vat_number;
-  if (taxNumber !== undefined) where.push({ column: 'vat_number', op: 'eq', value: taxNumber });
+  if (args.tax_number !== undefined) where.push({ column: 'tax_number', op: 'eq', value: args.tax_number });
   // `merged_into` is older than the oldest schema this package reads
   // (`20261019090000`), so it is asked for on every installation.
   if (args.include_merged === false) where.push({ column: 'merged_into', op: 'is', value: null });
@@ -152,7 +139,7 @@ export async function searchContacts(
  *
  * `subledger()` adds up, per control account and contact, the posted lines
  * of the receivable and payable accounts dated up to `to`, the lines
- * `contact_statement()` reads: read for the single day `at`, its
+ * `statement_of_account()` reads: read for the single day `at`, its
  * `closing_balance` summed over a contact's accounts is the closing balance
  * of the contact's statement on a period ending at `at`, and `open_items`
  * counts the lines still open, as `aged_balance()` does. A contact without a
@@ -174,7 +161,7 @@ async function withBalances(
     return {
       contacts,
       balance_at: at,
-      balance_note: `No balance: it is read from subledger(), which this database has from schema ${SCHEMA_FEATURES.subledger.since} on. contact_statement gives one contact's.`,
+      balance_note: `No balance: it is read from subledger(), which this database has from schema ${SCHEMA_FEATURES.subledger.since} on. statement_of_account gives one contact's.`,
     };
   }
   const [ledger, decimals] = await Promise.all([
@@ -392,7 +379,7 @@ export interface ContactStatementArgs {
 }
 
 /**
- * The statement of account of a contact, from `contact_statement()`: the
+ * The statement of account of a contact, from `statement_of_account()`: the
  * balance carried forward to `from`, every posted line of the contact's
  * receivable and payable accounts over the period with its running balance and
  * how far a matching settles it, and the balance the period ends on. Amounts
@@ -406,18 +393,15 @@ export async function statementOfAccount(
   return contactStatementAnswer(args, await contactStatementRows(backend, args));
 }
 
-/** @deprecated The former name of `statementOfAccount()`, removed in 0.38.0. */
-export const contactStatement = statementOfAccount;
-
-/** The amounts of a row of `contact_statement()`. */
+/** The amounts of a row of `statement_of_account()`. */
 const STATEMENT_AMOUNTS = ['debit', 'credit', 'running_balance', 'matched_amount', 'open_amount'];
 
 /**
- * The rows of `contact_statement()` as the function returns them — the
+ * The rows of `statement_of_account()` as the function returns them — the
  * opening row first, `row_kind` on each — with the amounts as decimal strings.
  */
 export async function contactStatementRows(backend: Backend, args: ContactStatementArgs): Promise<Row[]> {
-  const rows = await backend.rpc<Row>('contact_statement', {
+  const rows = await backend.rpc<Row>('statement_of_account', {
     p_company_id: args.company_id,
     p_contact_id: args.contact_id,
     p_from: args.from,

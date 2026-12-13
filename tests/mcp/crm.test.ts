@@ -15,9 +15,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BooksError, SCHEMA_FEATURES, crmDealOfDocument } from '../../packages/core/src/index.js';
+import { BooksError, crmDealOfDocument } from '../../packages/core/src/index.js';
 import { buildServer, installedModules, type Backend } from '../../packages/mcp/src/index.js';
-import { asUser, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
+import { asUser, EVERY_FEATURE_SINCE, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
 import { newCompany } from '../helpers/factory.js';
 import { backendFor, record } from './helpers.js';
 
@@ -280,7 +280,7 @@ describe('a quote a deal carries', () => {
       await one<{ definition: string }>(db, `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`)
     ).definition;
     await db.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.quote_answer.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
   });
   afterAll(async () => {

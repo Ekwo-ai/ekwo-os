@@ -62,12 +62,12 @@ export function hotPaths(scope) {
       rpc: { fn: 'aged_balance', args: { p_company_id: scope.companyId, p_at: scope.yearTo, p_group: 'receivable' } },
     },
     {
-      key: 'vat_return',
+      key: 'tax_return',
       name: 'Tax return of one declaration period',
       budgetMs: 1000,
-      sql: `select count(*)::int as rows from vat_return($1, $2::date, $3::date)`,
+      sql: `select count(*)::int as rows from tax_return($1, $2::date, $3::date)`,
       params: [scope.companyId, scope.periodFrom, scope.periodTo],
-      rpc: { fn: 'vat_return', args: { p_company_id: scope.companyId, p_from: scope.periodFrom, p_to: scope.periodTo } },
+      rpc: { fn: 'tax_return', args: { p_company_id: scope.companyId, p_from: scope.periodFrom, p_to: scope.periodTo } },
     },
     {
       key: 'fec_lines',
@@ -102,7 +102,7 @@ export function hotPaths(scope) {
 /**
  * Turns on the recording of every plan, nested statements included.
  *
- * `EXPLAIN select * from vat_return(…)` answers "Function Scan" and nothing
+ * `EXPLAIN select * from tax_return(…)` answers "Function Scan" and nothing
  * else: the queries that matter are inside a plpgsql body. `auto_explain` with
  * `log_nested_statements` reports each of them as it runs, with the plan the
  * executor really used for the parameters it really got, and

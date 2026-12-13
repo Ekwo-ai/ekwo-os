@@ -9,9 +9,8 @@
 
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SCHEMA_FEATURES } from '../../packages/core/src/index.js';
 import { readTools, writeTools, type Backend } from '../../packages/mcp/src/index.js';
-import { freshDatabase } from '../helpers/db.js';
+import { EVERY_FEATURE_SINCE, freshDatabase } from '../helpers/db.js';
 import { newCompany, newContact, type Fixture } from '../helpers/factory.js';
 import { somePack } from '../helpers/packs.js';
 import { backendFor, record } from './helpers.js';
@@ -48,7 +47,7 @@ describe('record_tax_certificate and list_tax_certificates', () => {
     );
     definition = version.rows[0]!.definition;
     await db.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.buyer_certificates.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
     backend = backendFor(db, fx.ownerId);
   });

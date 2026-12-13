@@ -137,17 +137,12 @@ describe('a name of the packages under its former name', () => {
   });
 
   it('is a command of the line, answered with the document of the new one', async () => {
-    expect(COMMANDS).toEqual(expect.arrayContaining(['tax-return', 'vat', 'financial-statement', 'statement']));
+    expect(COMMANDS).toEqual(expect.arrayContaining(['tax-return', 'vat']));
     const schema = JSON.parse(await readFile(join(repoRoot, 'packages', 'cli', 'schema', 'output.1.json'), 'utf8')) as {
       $defs: { data: Record<string, { $ref?: string; $comment?: string }> };
     };
-    for (const [former, current] of [
-      ['vat', 'tax-return'],
-      ['statement', 'financial-statement'],
-    ] as const) {
-      expect(schema.$defs.data[current]).toBeDefined();
-      expect(schema.$defs.data[former]?.$ref).toBe(`#/$defs/data/${current}`);
-      expect(schema.$defs.data[former]?.$comment).toMatch(/^Deprecated: the former name of /);
-    }
+    expect(schema.$defs.data['tax-return']).toBeDefined();
+    expect(schema.$defs.data['vat']?.$ref).toBe('#/$defs/data/tax-return');
+    expect(schema.$defs.data['vat']?.$comment).toMatch(/^Deprecated: the former name of /);
   });
 });

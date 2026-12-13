@@ -95,7 +95,6 @@ export const COMMANDS = [
   'vat',
   'ecsl',
   'financial-statement',
-  'statement',
   'close',
   'reopen',
   'import',
@@ -280,7 +279,6 @@ ${bold('Connecting')} ${dim('(every command)')}
               balance sheets and income statements the company can be presented
               on; with one, that statement line by line in the order the scheme
               prints it, and every account no line catches. It files nothing.
-              ekwo statement is the old spelling, accepted until 0.38.0.
   ${cyan('close')}       month <YYYY-MM> | year <name|id> [--final] — a month closed by
               moving the lock date to its last day; a financial year closed by
               close_fiscal_year(), the way the country pack says, and with
@@ -487,8 +485,7 @@ ${bold('ekwo init')}
   --return-period <cadence> How often the company files its periodic tax return:
                             month, bimonth, quarter, four_month, half_year or
                             year. Asked when the country's form offers several
-                            and the law proposes none. --vat-period is the old
-                            spelling, accepted until 0.38.0.
+                            and the law proposes none.
   --filing-period <c>=<p>   The same, for any declaration the country files, by
                             the code of its form. Repeatable, one per
                             declaration: a company files its return and its
@@ -750,8 +747,6 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
       case 'ecsl':
         return await ecslCommand(args, deps);
       case 'financial-statement':
-      // The former name of the command, accepted until 0.38.0.
-      case 'statement':
         return await statementCommand(args, deps);
       case 'close':
         return await closeCommand(args, deps);

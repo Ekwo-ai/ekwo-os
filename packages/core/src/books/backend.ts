@@ -20,7 +20,7 @@
  * `fetch`. Nothing in this folder imports anything from outside the core.
  */
 
-import { SCHEMA_FEATURES, supports, type SchemaFeature } from '../schema.js';
+import { SCHEMA_FEATURES, featureEntries, nameOnSchema, supports, type SchemaFeature, type SchemaFeatureObjects } from '../schema.js';
 
 export type Value = string | number | boolean | null;
 
@@ -186,22 +186,78 @@ export interface SocleBackend extends Backend {
   socleSchema(): Promise<string>;
   /**
    * What `ekwo_schema_version()` answers, asked the first time a call touches
-   * something of `SCHEMA_FEATURES` and kept; `undefined` while it does not
+   * something of `SCHEMA_FEATURES` — an object a feature brought or renamed —
+   * and kept; `undefined` while it does not
    * answer.
    */
   schemaVersion(): Promise<string | undefined>;
 }
 
-/** Each column of `SCHEMA_FEATURES`, by table: what a read leaves out below its version. */
+/**
+ * Each column of `SCHEMA_FEATURES`, by table: what a read leaves out below its
+ * version. A column a feature renamed is not left out there: it is read under
+ * its former name.
+ */
 const FEATURE_COLUMNS = new Map<string, Array<{ column: string; feature: SchemaFeature }>>();
 /** Each function of `SCHEMA_FEATURES`, and the feature it belongs to. */
 const FEATURE_FUNCTIONS = new Map<string, SchemaFeature>();
-for (const [feature, objects] of Object.entries(SCHEMA_FEATURES) as Array<[SchemaFeature, (typeof SCHEMA_FEATURES)[SchemaFeature]]>) {
+/**
+ * The tables, the columns (`table.column`) and the functions a feature
+ * renamed, under their new names: a call that names one asks the version, to
+ * name it as that schema does (`nameOnSchema()`).
+ */
+const RENAMED = { tables: new Set<string>(), columns: new Set<string>(), functions: new Set<string>() };
+for (const [feature, objects] of featureEntries()) {
+  const formerColumns = objects.formerly?.columns ?? {};
   for (const qualified of objects.columns) {
+    if (formerColumns[qualified] !== undefined) continue;
     const [table, column] = qualified.split('.') as [string, string];
     FEATURE_COLUMNS.set(table, [...(FEATURE_COLUMNS.get(table) ?? []), { column, feature }]);
   }
   for (const fn of objects.functions) FEATURE_FUNCTIONS.set(fn, feature);
+  for (const table of Object.keys(objects.formerly?.tables ?? {})) RENAMED.tables.add(table);
+  for (const qualified of Object.keys(formerColumns)) RENAMED.columns.add(qualified);
+  for (const fn of Object.keys(objects.formerly?.functions ?? {})) RENAMED.functions.add(fn);
+}
+
+/**
+ * A table of this release under the names of a schema at `installed`: its
+ * own name and its columns there, and a row read there given back under the
+ * names of this release. `installed` undefined is this release's names.
+ */
+function namesOn(table: string, installed: string | undefined) {
+  const formerColumns = new Map<string, string>();
+  if (installed !== undefined) {
+    for (const [, objects] of featureEntries()) {
+      for (const qualified of Object.keys(objects.formerly?.columns ?? {})) {
+        const [owner, column] = qualified.split('.') as [string, string];
+        const there = nameOnSchema(installed, 'columns', qualified);
+        if (owner === table && there !== column) formerColumns.set(column, there);
+      }
+    }
+  }
+  const column = (name: string): string => formerColumns.get(name) ?? name;
+  /** `tax_rate::text` as `vat_rate::text`, and `total:amount` with its alias kept. */
+  const entry = (selected: string): string => {
+    const bare = selectedColumn(selected);
+    const there = column(bare);
+    if (there === bare) return selected;
+    const start = selected.lastIndexOf(bare, selected.indexOf('::') === -1 ? undefined : selected.indexOf('::'));
+    return `${selected.slice(0, start)}${there}${selected.slice(start + bare.length)}`;
+  };
+  const back = new Map([...formerColumns].map(([own, former]) => [former, own]));
+  return {
+    renamed: installed !== undefined && (formerColumns.size > 0 || nameOnSchema(installed, 'tables', table) !== table),
+    table: installed === undefined ? table : nameOnSchema(installed, 'tables', table),
+    entries: (list: string[]): string[] => list.map(entry),
+    filters: (where: Filter[]): Filter[] => where.map((f) => ({ ...f, column: column(f.column) }) as Filter),
+    order: (order: Order[]): Order[] => order.map((o) => ({ ...o, column: column(o.column) })),
+    row: (row: Row): Row => Object.fromEntries(Object.entries(row).map(([key, value]) => [column(key), value])),
+    read: <T>(rows: T[]): T[] =>
+      back.size === 0
+        ? rows
+        : rows.map((row) => Object.fromEntries(Object.entries(row as Row).map(([key, value]) => [back.get(key) ?? key, value])) as T),
+  };
 }
 
 /** `amount` for `amount`, `amount::text` and `total:amount`, the forms a select list takes. */
@@ -282,7 +338,7 @@ export async function readWhole<T = Row>(
 
 /** The refusal of a call that needs a newer schema than the one it reached. */
 export function schemaTooOldFor(feature: SchemaFeature, installed: string, what: string): BooksError {
-  const since = SCHEMA_FEATURES[feature].since;
+  const since = (SCHEMA_FEATURES[feature] as SchemaFeatureObjects).since;
   return new BooksError(
     `schema_too_old_for: ${what} needs schema ${since} (${feature}), and this database is at ${installed}. Its operator runs \`ekwo migrate\`.`,
     {
@@ -298,6 +354,12 @@ export function schemaTooOldFor(feature: SchemaFeature, installed: string, what:
  * unsaid; this is where the unsaid one becomes explicit, for both routes —
  * `Accept-Profile` / `Content-Profile` over PostgREST, `ekwo.x` or `public.x`
  * over SQL — so neither depends on a default of the server.
+ *
+ * It is also where a call is fitted to the version of the schema it reaches:
+ * a column newer than that schema is left out, a function newer than it is
+ * refused by name, and a table, a column or a function a feature renamed is
+ * named as that schema names it, its rows given back under the names of this
+ * release (`SCHEMA_FEATURES`, `nameOnSchema()`).
  */
 export function onSocle(inner: Backend, socleSchema: () => Promise<string>): SocleBackend {
   const schemaOf = async (schema: string | undefined): Promise<string> => schema ?? (await socleSchema());
@@ -351,6 +413,25 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
     if (installed !== undefined && !supports(installed, feature)) throw schemaTooOldFor(feature, installed, `${fn}()`);
   };
 
+  // The version a call is named at, when it names a table, a column or a
+  // function a feature renamed in the socle's schema; undefined otherwise, and
+  // the call goes under the names of this release without asking for it.
+  const renamedAt = async (named: boolean, schema: string | undefined): Promise<string | undefined> => {
+    if (!named) return undefined;
+    if (schema !== undefined && schema !== (await socleSchema())) return undefined;
+    return schemaVersion();
+  };
+  const fnOn = async (fn: string, schema: string | undefined): Promise<string> => {
+    const installed = await renamedAt(RENAMED.functions.has(fn), schema);
+    return installed === undefined ? fn : nameOnSchema(installed, 'functions', fn);
+  };
+  /** `columns` are every column the call names: read, filtered, ordered, written or returned. */
+  const tableOn = async (table: string, schema: string | undefined, columns: readonly string[]) =>
+    namesOn(
+      table,
+      await renamedAt(RENAMED.tables.has(table) || columns.some((c) => RENAMED.columns.has(`${table}.${selectedColumn(c)}`)), schema),
+    );
+
   const refuseWrite = async (table: string, rows: Row[], schema: string | undefined): Promise<void> => {
     const missing = await lacking(table, schema, [...new Set(rows.flatMap((row) => Object.keys(row)))]);
     if (missing === undefined) return;
@@ -370,11 +451,11 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
     schemaVersion,
     async rpc<T>(fn: string, args?: Record<string, unknown>, schema?: string): Promise<T[]> {
       await refuseCall(fn, schema);
-      return inner.rpc<T>(fn, args, await schemaOf(schema));
+      return inner.rpc<T>(await fnOn(fn, schema), args, await schemaOf(schema));
     },
     async rpcVoid(fn: string, args?: Record<string, unknown>, schema?: string): Promise<void> {
       await refuseCall(fn, schema);
-      return inner.rpcVoid(fn, args, await schemaOf(schema));
+      return inner.rpcVoid(await fnOn(fn, schema), args, await schemaOf(schema));
     },
     ...(inner.rpcPage === undefined
       ? {}
@@ -387,10 +468,11 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
           ): Promise<{ rows: T[]; total: number | null }> {
             await refuseCall(fn, schema);
             const named = await schemaOf(schema);
+            const called = await fnOn(fn, schema);
             // Not reached — the method is only offered when the inner one is
             // there — and safe if it were: the whole answer, once.
-            if (inner.rpcPage === undefined) return { rows: page.offset === 0 ? await inner.rpc<T>(fn, args, named) : [], total: null };
-            return inner.rpcPage<T>(fn, args, named, page);
+            if (inner.rpcPage === undefined) return { rows: page.offset === 0 ? await inner.rpc<T>(called, args, named) : [], total: null };
+            return inner.rpcPage<T>(called, args, named, page);
           },
         }),
     async select<T>(query: SelectQuery): Promise<T[]> {
@@ -399,22 +481,54 @@ export function onSocle(inner: Backend, socleSchema: () => Promise<string>): Soc
       const missing = await lacking(query.table, query.schema, query.columns.map(selectedColumn));
       const columns =
         missing === undefined ? query.columns : query.columns.filter((c) => !missing.columns.has(selectedColumn(c)));
-      return inner.select<T>({ ...query, columns, schema: await schemaOf(query.schema) });
+      // A name a newer schema gave is asked of an older one under the name it
+      // has there, and the rows come back under the name of this release.
+      const names = await tableOn(query.table, query.schema, [
+        ...query.columns,
+        ...(query.where ?? []).map((f) => f.column),
+        ...(query.order ?? []).map((o) => o.column),
+      ]);
+      if (!names.renamed) return inner.select<T>({ ...query, columns, schema: await schemaOf(query.schema) });
+      return names.read(
+        await inner.select<T>({
+          ...query,
+          table: names.table,
+          columns: names.entries(columns),
+          ...(query.where === undefined ? {} : { where: names.filters(query.where) }),
+          ...(query.order === undefined ? {} : { order: names.order(query.order) }),
+          schema: await schemaOf(query.schema),
+        }),
+      );
     },
     async insert<T>(table: string, rows: Row[], returning?: string[], schema?: string): Promise<T[]> {
       await refuseWrite(table, rows, schema);
       const missing = returning === undefined ? undefined : await lacking(table, schema, returning.map(selectedColumn));
       const kept = missing === undefined ? returning : returning?.filter((c) => !missing.columns.has(selectedColumn(c)));
-      return inner.insert<T>(table, rows, kept, await schemaOf(schema));
+      const names = await tableOn(table, schema, [...rows.flatMap((row) => Object.keys(row)), ...(kept ?? [])]);
+      if (!names.renamed) return inner.insert<T>(table, rows, kept, await schemaOf(schema));
+      return names.read(
+        await inner.insert<T>(names.table, rows.map(names.row), kept === undefined ? undefined : names.entries(kept), await schemaOf(schema)),
+      );
     },
     async update<T>(table: string, patch: Row, where: Filter[], returning?: string[], schema?: string): Promise<T[]> {
       await refuseWrite(table, [patch], schema);
       const missing = returning === undefined ? undefined : await lacking(table, schema, returning.map(selectedColumn));
       const kept = missing === undefined ? returning : returning?.filter((c) => !missing.columns.has(selectedColumn(c)));
-      return inner.update<T>(table, patch, where, kept, await schemaOf(schema));
+      const names = await tableOn(table, schema, [...Object.keys(patch), ...where.map((f) => f.column), ...(kept ?? [])]);
+      if (!names.renamed) return inner.update<T>(table, patch, where, kept, await schemaOf(schema));
+      return names.read(
+        await inner.update<T>(
+          names.table,
+          names.row(patch),
+          names.filters(where),
+          kept === undefined ? undefined : names.entries(kept),
+          await schemaOf(schema),
+        ),
+      );
     },
     async remove(table: string, where: Filter[], schema?: string): Promise<void> {
-      return inner.remove(table, where, await schemaOf(schema));
+      const names = await tableOn(table, schema, where.map((f) => f.column));
+      return inner.remove(names.table, names.filters(where), await schemaOf(schema));
     },
     close: () => inner.close(),
   };

@@ -13,9 +13,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SCHEMA_FEATURES } from '../../packages/core/src/index.js';
 import { readTools, writeTools, type Backend } from '../../packages/mcp/src/index.js';
-import { freshDatabase, repoRoot, rows } from '../helpers/db.js';
+import { EVERY_FEATURE_SINCE, freshDatabase, repoRoot, rows } from '../helpers/db.js';
 import { newCompany, type Fixture } from '../helpers/factory.js';
 import { backendFor, ledgerOfEntry, list, record } from './helpers.js';
 
@@ -36,7 +35,7 @@ beforeAll(async () => {
   // release that brings it redefines `ekwo_schema_version()`, this database
   // says the version it will be; `schema_floor.test.ts` proves the older one.
   await db.query(
-    `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.statement_profile.since}'::text $$`,
+    `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
   );
   one = await newCompany(db, { country: 'BE', name: 'Banque Une SRL' });
   two = await newCompany(db, { country: 'BE', name: 'Banque Deux SRL' });

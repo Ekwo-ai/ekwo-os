@@ -39,7 +39,7 @@ import { runStdio } from '../../packages/mcp/src/index.js';
 import { ask, askSecret, confirm } from '../../packages/cli/src/prompt.js';
 import { table } from '../../packages/cli/src/ui.js';
 import { ECB_DAILY, ecb } from '../../packages/cli/src/fx-sources/ecb.js';
-import { asUser, expectError, freshDatabase, repoRoot } from '../helpers/db.js';
+import { asUser, EVERY_FEATURE_SINCE, expectError, freshDatabase, repoRoot } from '../helpers/db.js';
 import { amountValue, newCompany, newContact, newDocument, newUser } from '../helpers/factory.js';
 import { roleOf, somePack } from '../helpers/packs.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase } from './fake-supabase.js';
@@ -141,9 +141,8 @@ describe('every command answers --json with one document of the published shape'
 
   it('init', async () => {
     // A cadence the periodic return is not filed on is refused before the
-    // company is created: `unknown_filing_period` under `--return-period`,
-    // and under `--vat-period`, its former spelling until 0.38.0, the former
-    // name of the refusal.
+    // company is created, as `unknown_filing_period`; `--vat-period`, its
+    // former spelling, is gone with 0.38.0.
     if ((somePack.report?.periods.length ?? 0) > 0) {
       const base = [
         'init', '--yes', '--country', HOME, '--org', 'Example Group', '--company', 'Example One',
@@ -154,8 +153,7 @@ describe('every command answers --json with one document of the published shape'
       const refused = await json([...base, '--return-period', 'never']);
       expect(refused.exitCode).toBe(EXIT_USAGE);
       expect(refused.error?.name).toBe('unknown_filing_period');
-      const before = await json([...base, '--vat-period', 'never']);
-      expect(before.error?.name).toBe('unknown_vat_period');
+      expect((await json([...base, '--vat-period', 'month'])).exitCode).toBe(EXIT_USAGE);
     }
 
     const document = await json([
@@ -387,7 +385,7 @@ describe('every command answers --json with one document of the published shape'
     expect(paid.exitCode).toBe(0);
     // The profile of the account's CSV statements, kept on the account: given
     // to a first import, read by the next, read and forgotten by `ekwo bank`.
-    // This database says the version that keeps it, and holds a buyer's
+    // This database says a version that keeps it, and holds a buyer's
     // certificates, for these commands only.
     const [versioned] = (
       await root.query<{ definition: string }>(
@@ -396,7 +394,7 @@ describe('every command answers --json with one document of the published shape'
     ).rows;
     const schemaOfVersion = versioned?.definition.match(/FUNCTION ([a-z_]+)\.ekwo_schema_version/)?.[1] ?? 'public';
     await root.query(
-      `create or replace function ${schemaOfVersion}.ekwo_schema_version() returns text language sql immutable as $$ select '0.28.0'::text $$`,
+      `create or replace function ${schemaOfVersion}.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
     try {
       const csvProfile = { delimiter: ',', dateFormat: 'YYYY-MM-DD', decimalSeparator: '.', columns: { date: 'Date', amount: 'Amount', balance: 'Balance', reference: 'Id' } };
@@ -564,7 +562,7 @@ describe('every command answers --json with one document of the published shape'
       `select to_char(s, 'YYYY-MM-DD') as from,
               to_char(s + make_interval(months => declaration_period_months(p)) - interval '1 day', 'YYYY-MM-DD') as to
          from companies c,
-              lateral (select coalesce(c.vat_period, 'month'::declaration_period) as p) v,
+              lateral (select coalesce(filing_period(c.id, periodic_return_code(c.id)), 'month'::declaration_period) as p) v,
               lateral (select declaration_period_start(v.p, date '2026-06-01') as s) d
         where c.id = $1`,
       [keyed.rows[0]?.company_id],
@@ -585,8 +583,6 @@ describe('every command answers --json with one document of the published shape'
     // on, then one of them for the year, every line in the order it prints.
     const schemes = await asPerson(['financial-statement']);
     expect(schemes.exitCode).toBe(0);
-    // `ekwo statement` is the former name of the command, until 0.38.0.
-    expect((await asPerson(['statement'])).data).toEqual(schemes.data);
     const statements = (schemes.data as { statements: { code: string; is_default: boolean }[] }).statements;
     expect(statements.length).toBeGreaterThan(0);
     const scheme = (statements.find((s) => s.is_default) ?? statements[0])?.code as string;

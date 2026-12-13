@@ -8,6 +8,7 @@
  * `ekwo migrate` closes.
  */
 
+import { nameOnSchema } from '@ekwo-ai/core';
 import type { Migration } from './migrations.js';
 import { migrationGap } from './migrations.js';
 import { readInstance, type InstanceRow } from './registry.js';
@@ -134,6 +135,9 @@ export async function status(db: SqlClient, migrations: Migration[]): Promise<St
   const instance = await readInstance(db);
   const availableVersion = (await scalar<string>(db, 'select ekwo_schema_version()')) ?? null;
   const admins = Number((await scalar<string>(db, 'select count(*)::text from instance_admins')) ?? '0');
+  // The forms are read under the name the installation's schema gives them:
+  // `tax_report_templates` below 0.37.0.
+  const forms = nameOnSchema(availableVersion, 'tables', 'tax_return_forms');
 
   const companies = await db.query<{
     id: string;
@@ -152,14 +156,14 @@ export async function status(db: SqlClient, migrations: Migration[]): Promise<St
     `select c.id::text as id,
             c.name,
             c.country,
-            c.vat_period,
+            filing_period(c.id, periodic_return_code(c.id))::text as vat_period,
             (select coalesce(jsonb_agg(jsonb_build_object(
                       'report_code', f.report_code,
                       'report_name', t.name,
                       'period', f.period)
                     order by t.is_periodic_return desc nulls last, f.report_code), '[]'::jsonb)
                from company_filing_periods f
-               left join tax_report_templates t
+               left join ${forms} t
                  on t.country = c.fiscal_country and t.code = f.report_code
               where f.company_id = c.id) as filing_periods,
             (select count(*) from accounts a where a.company_id = c.id)::text as accounts,

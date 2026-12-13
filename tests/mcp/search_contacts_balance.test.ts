@@ -205,6 +205,9 @@ describe('search_contacts with_balance', () => {
     await db.query(
       `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '0.25.0'::text $$`,
     );
+    // A contact of that schema keeps its tax number under the former name,
+    // which the core reads there (`nameOnSchema()`).
+    await db.query(`alter table ekwo.contacts add column vat_number text`);
     try {
       const older = watched(backendFor(db, fx.ownerId));
       const found = await search(older, { with_balance: true, balance_at: AT });
@@ -213,6 +216,7 @@ describe('search_contacts with_balance', () => {
       expect(String(found['balance_note'])).toContain(SCHEMA_FEATURES.subledger.since);
       expect(older.calls).not.toContain('subledger');
     } finally {
+      await db.query(`alter table ekwo.contacts drop column vat_number`);
       await db.exec(version.rows[0]!.definition);
     }
   });

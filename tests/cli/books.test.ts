@@ -15,8 +15,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXIT_REFUSED, EXIT_USAGE, run, validate, type OutputDocument } from '../../packages/cli/src/index.js';
-import { SCHEMA_FEATURES } from '../../packages/core/src/index.js';
-import { expectError, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
+import { EVERY_FEATURE_SINCE, expectError, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
 import { amountValue, newCompany, newUser } from '../helpers/factory.js';
 import { roleOf, somePack } from '../helpers/packs.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase, type FakeSupabase } from './fake-supabase.js';
@@ -400,7 +399,7 @@ describe('the verbs', () => {
     expect(unnamed.data).toMatchObject({ period: { from: '2026-01-01', to: '2026-12-31' }, closing_balance: statement.closing_balance });
   });
 
-  it('match settles a statement line against a document, through settle_from_statement()', async () => {
+  it('match settles a statement line against a document, through settle_from_bank_statement()', async () => {
     await ekwo(['doc', 'new', '--contact', contactId, '--date', '2026-07-01', '--ref', 'job-9', '--line', `name=Retainer,price=300.00,account=${SALES}`]);
     const posted = await ekwo(['post', 'job-9']);
     expect(posted.exitCode).toBe(0);
@@ -563,17 +562,14 @@ describe('the verbs', () => {
     expect(refused.error?.name).toBe('entry_of_a_document');
   });
 
-  it('contact add and list take the tax number as --tax-number, and as --vat until 0.38.0', async () => {
+  it('contact add and list take the tax number as --tax-number, and no longer as --vat', async () => {
     const now = await ekwo(['contact', 'add', 'Taxed Under New Name', '--country', HOME, '--tax-number', 'TN-0001']);
     expect(now.exitCode).toBe(0);
-    expect((now.data as { contact: Row }).contact).toMatchObject({ tax_number: 'TN-0001', vat_number: 'TN-0001' });
-    const before = await ekwo(['contact', 'add', 'Taxed Under Old Name', '--country', HOME, '--vat', 'TN-0002']);
-    expect((before.data as { contact: Row }).contact).toMatchObject({ tax_number: 'TN-0002', vat_number: 'TN-0002' });
-
+    expect((now.data as { contact: Row }).contact).toMatchObject({ tax_number: 'TN-0001' });
+    expect((now.data as { contact: Row }).contact).not.toHaveProperty('vat_number');
     const found = await ekwo(['contact', 'list', '--tax-number', 'TN-0001']);
     expect((found.data as { contacts: Row[] }).contacts.map((c) => c['name'])).toEqual(['Taxed Under New Name']);
-    const foundBefore = await ekwo(['contact', 'list', '--vat', 'TN-0002']);
-    expect((foundBefore.data as { contacts: Row[] }).contacts.map((c) => c['name'])).toEqual(['Taxed Under Old Name']);
+    expect((await ekwo(['contact', 'list', '--vat', 'TN-0001'])).exitCode).toBe(EXIT_USAGE);
   });
 
   it('never reaches a company its answer does not name', async () => {
@@ -591,7 +587,7 @@ describe('the answer to a quote', () => {
     // command line asks for them only from a database that says it is there:
     // this one carries the migration, so it says the version that ships it.
     await pg.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.quote_answer.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
     quoteContactId = ((await ekwo(['contact', 'add', 'Quote Example', '--country', HOME, '--ref', 'quote-contact'])).data as { contact: Row })
       .contact['id'] as string;

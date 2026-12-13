@@ -96,15 +96,11 @@ export type RowsWith<R, A> = R[] & A;
 
 export type TrialBalance = RowsWith<TrialBalanceRow, { period: Period; accounts: TrialBalanceRow[]; totals: { debit: Decimal; credit: Decimal } }>;
 export type TaxReturn = RowsWith<TaxReturnRow, { period: Period; report_code: string | null; boxes: TaxReturnRow[]; filing?: unknown; note: string }>;
-/** @deprecated The former name of `TaxReturn`, removed in 0.38.0. */
-export type VatReturn = TaxReturn;
 export type AgedBalance = RowsWith<AgedBalanceRow, { at: IsoDate; group: 'receivable' | 'payable'; rows: AgedBalanceRow[] }>;
 export type StatementOfAccount = RowsWith<
   StatementOfAccountRow,
   { contact_id: Uuid; period: Period; opening_balance: Decimal | null; closing_balance: Decimal | null; lines: Omit<StatementOfAccountRow, 'row_kind'>[]; count: number }
 >;
-/** @deprecated The former name of `StatementOfAccount`, removed in 0.38.0. */
-export type ContactStatement = StatementOfAccount;
 export type FinancialAnalysis = RowsWith<
   FinancialAnalysisRow,
   { period: Period; source: FinancialAnalysisSource | null; aggregates: FinancialAnalysisRow[]; note: string }
@@ -224,10 +220,6 @@ export class EkwoClient {
     });
   }
 
-  /** @deprecated The former name of `taxReturn()`, which it calls; removed in 0.38.0. */
-  async vatReturn(range: PeriodRange & { reportCode?: string | undefined }): Promise<TaxReturn> {
-    return this.taxReturn(range);
-  }
 
   /** What is still open on the receivable (or payable) accounts at `at`, by contact and by how overdue. */
   async agedBalance(companyId: Uuid, at: IsoDate, group: 'receivable' | 'payable' = 'receivable'): Promise<AgedBalance> {
@@ -252,10 +244,6 @@ export class EkwoClient {
     });
   }
 
-  /** @deprecated The former name of `statementOfAccount()`, which it calls; removed in 0.38.0. */
-  async contactStatement(range: PeriodRange & { contactId: Uuid }): Promise<StatementOfAccount> {
-    return this.statementOfAccount(range);
-  }
 
   /**
    * The subsidiary ledger: per control account and contact, the balance

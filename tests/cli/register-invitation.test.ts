@@ -87,7 +87,7 @@ beforeAll(async () => {
     somePack.languages[0] as string,
     '--chart',
     (somePack.charts.find((chart) => chart.is_default) ?? somePack.charts[0]!).code,
-    ...(somePack.report?.periods[0] === undefined ? [] : ['--vat-period', somePack.report.periods[0]]),
+    ...(somePack.report?.periods[0] === undefined ? [] : ['--return-period', somePack.report.periods[0]]),
   ]);
   expect(installed.exitCode).toBe(0);
   initDocument = JSON.parse(installed.stdout) as OutputDocument;

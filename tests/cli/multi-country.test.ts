@@ -98,7 +98,7 @@ function companyFlags(pack: Pack): string[] {
 /** The same, for `init`: the periodic return's cadence where the form offers several. */
 function initFlags(pack: Pack): string[] {
   const period = pack.report?.periods[0];
-  return [...companyFlags(pack), ...(period === undefined ? [] : ['--vat-period', period])];
+  return [...companyFlags(pack), ...(period === undefined ? [] : ['--return-period', period])];
 }
 
 /** Two packs of two different countries, both loaded as seeds by every installation. */

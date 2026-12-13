@@ -905,10 +905,6 @@
           "note": { "type": "string" }
         }
       },
-      "statement": {
-        "$comment": "Deprecated: the former name of financial-statement, which answers the same document. Removed in 0.38.0.",
-        "$ref": "#/$defs/data/financial-statement"
-      },
       "close month": {
         "$comment": "lockPeriod() of @ekwo-ai/core — the MCP server's lock_period — with the lock date moved to the last day of the month. previous_lock_date is what it was, null when the company was not locked.",
         "type": "object",

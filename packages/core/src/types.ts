@@ -225,10 +225,8 @@ export interface Company {
   legal_form: string | null;
   country: string;
   fiscal_country: string;
-  /** @deprecated The former name of `tax_number`, kept equal to it until 0.38.0. */
-  vat_number: string | null;
-  /** The company's tax number, whatever tax its country levies. From schema 0.37.0. */
-  tax_number?: string | null;
+  /** The company's tax number, whatever tax its country levies. */
+  tax_number: string | null;
   registration_number: string | null;
   address_line1: string | null;
   postal_code: string | null;
@@ -299,10 +297,8 @@ export interface Contact {
   name: string;
   contact_type: ContactType;
   parent_id: Uuid | null;
-  /** @deprecated The former name of `tax_number`, kept equal to it until 0.38.0. */
-  vat_number: string | null;
-  /** The party's tax number, whatever tax its country levies. From schema 0.37.0. */
-  tax_number?: string | null;
+  /** The party's tax number, whatever tax its country levies. */
+  tax_number: string | null;
   auxiliary_code: string | null;
   email: string | null;
   country: string | null;
@@ -327,10 +323,8 @@ export interface Tax {
   valid_from: IsoDate;
   valid_to: IsoDate | null;
   legal_reference: string | null;
-  /** @deprecated The former name of `tax_category`, kept equal to it until 0.38.0. */
-  vat_category: string | null;
-  /** The category code of the e-invoicing standards (UNCL5305). From schema 0.37.0. */
-  tax_category?: string | null;
+  /** The category code of the e-invoicing standards (UNCL5305). */
+  tax_category: string | null;
   active: boolean;
 }
 
@@ -525,14 +519,10 @@ export interface DocumentLine {
   product_id: Uuid | null;
   /** EN 16931 BT-154; `name` is BT-153. */
   description: string | null;
-  /** @deprecated The former name of `tax_category`, kept equal to it until 0.38.0. */
-  vat_category: string | null;
-  /** @deprecated The former name of `tax_rate`, kept equal to it until 0.38.0. */
-  vat_rate: Decimal | null;
-  /** The category code of the e-invoicing standards (UNCL5305), frozen on the line. From schema 0.37.0. */
-  tax_category?: string | null;
-  /** The percentage frozen on the line when it is posted. From schema 0.37.0. */
-  tax_rate?: Decimal | null;
+  /** The category code of the e-invoicing standards (UNCL5305), frozen on the line. */
+  tax_category: string | null;
+  /** The percentage frozen on the line when it is posted. */
+  tax_rate: Decimal | null;
   amount_untaxed: Decimal;
   /**
    * The unit price was quoted with the tax in it. Snapshotted from the tax
@@ -636,9 +626,6 @@ export interface StatementOfAccountRow {
   matching_state: MatchingState | null;
 }
 
-/** @deprecated The former name of `StatementOfAccountRow`, removed in 0.38.0. */
-export type ContactStatementRow = StatementOfAccountRow;
-
 /** The aggregates `financial_analysis()` may return, in the order it returns them. */
 export type AnalysisAggregate =
   | 'revenue'
@@ -741,6 +728,3 @@ export interface TaxReturnRow {
   /** True for boxes derived from the others, such as Belgian 71 and 72. */
   computed: boolean;
 }
-
-/** @deprecated The former name of `TaxReturnRow`, removed in 0.38.0. */
-export type VatReturnRow = TaxReturnRow;

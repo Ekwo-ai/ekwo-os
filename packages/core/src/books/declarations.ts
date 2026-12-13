@@ -2,7 +2,7 @@
  * The declarations read back: the VAT return of a period and the
  * recapitulative statement of European Union supplies.
  *
- * Each is one function of the schema — `vat_return()` and `ec_sales_list()`
+ * Each is one function of the schema — `tax_return()` and `ec_sales_list()`
  * — and both answer from what was posted. The form, its boxes and the cadence
  * a company files it on are country pack data the database reads; nothing of
  * a country is here. They lived in the MCP server until the command line
@@ -30,7 +30,7 @@ export interface DeclarationArgs extends PeriodArgs {
  * calculation and of printing, and the form they belong to.
  */
 export async function taxReturn(backend: Backend, args: DeclarationArgs): Promise<unknown> {
-  const rows = await backend.rpc<Row>('vat_return', {
+  const rows = await backend.rpc<Row>('tax_return', {
     p_company_id: args.company_id,
     p_from: args.from,
     p_to: args.to,
@@ -48,9 +48,6 @@ export async function taxReturn(backend: Backend, args: DeclarationArgs): Promis
       'A box flagged computed is a total the form derives from the others, following the plus and minus lists of the country pack, or the rate of one other box where the form states a line as a multiplication; hidden means the form does not print it. Everything else is summed from what the tax postings wrote on the ledger lines. Order by print_sequence to print the form the way its administration does, which is not always the order the boxes are worked out in.',
   };
 }
-
-/** @deprecated The former name of `taxReturn()`, removed in 0.38.0. */
-export const vatReturn = taxReturn;
 
 export interface FilingArgs {
   company_id: string;
@@ -92,7 +89,7 @@ function zeroLike(amount: string | null): string | null {
  * The declaration of a company for a form and a period — the one that is not
  * superseded — with its state, its dates, its reference and its boxes.
  *
- * `vat_return()` recomputes from the ledger at every call; a declaration
+ * `tax_return()` recomputes from the ledger at every call; a declaration
  * prepared or filed keeps its figures in `tax_filing_boxes`, and those are the
  * ones the administration holds. Each box says what was filed, what the
  * ledger says now and the difference. The comparison is `filing_drift()`'s,

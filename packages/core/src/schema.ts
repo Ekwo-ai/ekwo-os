@@ -80,6 +80,12 @@ export function schemaIsAtLeast(installed: string, minimum: string): boolean {
  * ask for the column, and a call of `approve_document()` there is refused by
  * name — so a feature listed here is never half there.
  *
+ * Every object is named as this release names it. A feature that renamed
+ * objects says, under `formerly`, the names they had below its version, and
+ * a database there is read and written under those (`nameOnSchema()`): a
+ * rename the packages can read under either name leaves the floor where it
+ * is.
+ *
  * A feature older than the floor has nothing left to say and is removed when
  * the floor passes it. Nothing is listed here on faith either:
  * `tests/schema_floor.test.ts` checks that every object below is missing at
@@ -143,14 +149,15 @@ export const SCHEMA_FEATURES = {
   },
   /**
    * The statement of account of a contact, read from the ledger by the
-   * schema (`20261029010300_a_contact_has_a_statement`). Below it,
+   * schema (`20261029010300_a_contact_has_a_statement`), under its former
+   * name `contact_statement()` until 0.37.0 (`tax_names`). Below it,
    * `statementOfAccount()` — the MCP server's `statement_of_account` and
    * `ekwo contact statement` — is refused by name.
    */
   contact_statement: {
     since: '0.25.0',
     columns: [],
-    functions: ['contact_statement'],
+    functions: ['statement_of_account'],
   },
   /**
    * A bank account created by the schema, its identifier read in the scheme
@@ -209,7 +216,7 @@ export const SCHEMA_FEATURES = {
    */
   filing_short_name: {
     since: '0.26.0',
-    columns: ['tax_report_templates.short_name'],
+    columns: ['tax_return_forms.short_name'],
     functions: [],
   },
   /**
@@ -339,7 +346,7 @@ export const SCHEMA_FEATURES = {
    */
   payment_deadline: {
     since: '0.28.0',
-    columns: ['tax_report_templates.payment_rule'],
+    columns: ['tax_return_forms.payment_rule'],
     functions: ['payment_deadline'],
   },
   /**
@@ -414,10 +421,10 @@ export const SCHEMA_FEATURES = {
   /**
    * The names that hold in every country, which replace names of value added
    * tax (`20261213120400_tax_number_and_tax_category`; `docs/releasing.md`,
-   * "Names that change before 1.0"). A read asks for the new column beside
-   * the former one, which this schema keeps in step until 0.38.0; below it,
-   * the former one is read alone. The functions renamed in the same release
-   * are called under their former names, which every schema at the floor has.
+   * "Names that change before 1.0"). From it, the packages read, write and
+   * call the new names; below it, the names under `formerly`, which every
+   * schema from the floor to 0.36.x has and 0.38.0 removed. A row read there
+   * comes back under the new names all the same.
    */
   tax_names: {
     since: '0.37.0',
@@ -430,10 +437,72 @@ export const SCHEMA_FEATURES = {
       'document_lines.tax_rate',
     ],
     functions: [],
+    formerly: {
+      tables: {
+        tax_return_forms: 'tax_report_templates',
+        tax_return_form_boxes: 'tax_report_box_templates',
+      },
+      columns: {
+        'companies.tax_number': 'vat_number',
+        'contacts.tax_number': 'vat_number',
+        'country_defaults.tax_number_scheme': 'vat_scheme',
+        'taxes.tax_category': 'vat_category',
+        'document_lines.tax_category': 'vat_category',
+        'document_lines.tax_rate': 'vat_rate',
+      },
+      functions: {
+        tax_return: 'vat_return',
+        statement_of_account: 'contact_statement',
+        settle_from_bank_statement: 'settle_from_statement',
+      },
+    },
   },
-} as const satisfies Record<string, { since: string; columns: readonly string[]; functions: readonly string[] }>;
+} as const satisfies Record<string, SchemaFeatureObjects>;
+
+/**
+ * What a feature is made of: the version that brought it, the columns
+ * (`table.column`) and the functions it added, and the former names of what
+ * it renamed — tables and functions by their new name, columns by
+ * `table.column` under the new names, each to the name it had before.
+ */
+export interface SchemaFeatureObjects {
+  since: string;
+  columns: readonly string[];
+  functions: readonly string[];
+  formerly?: {
+    tables?: Readonly<Record<string, string>>;
+    columns?: Readonly<Record<string, string>>;
+    functions?: Readonly<Record<string, string>>;
+  };
+}
 
 export type SchemaFeature = keyof typeof SCHEMA_FEATURES;
+
+/** Every feature with its objects, read through the one type every entry has. */
+export function featureEntries(): Array<[SchemaFeature, SchemaFeatureObjects]> {
+  return Object.entries(SCHEMA_FEATURES) as Array<[SchemaFeature, SchemaFeatureObjects]>;
+}
+
+/**
+ * The name a table, a column or a function of this release has on a
+ * database at `installed`: the one it had before the feature that renamed it,
+ * on a schema below that feature, and its own everywhere else. A column is
+ * asked as `table.column`, under the new names, and answered without its
+ * table. An unknown version is read under the names of this release, as
+ * `backendSupports()` reads it.
+ *
+ * The one place a name is chosen by the schema: `onSocle()` translates every
+ * call through it, and a surface that writes its own SQL asks it too.
+ */
+export function nameOnSchema(installed: string | null | undefined, kind: 'tables' | 'columns' | 'functions', name: string): string {
+  const own = kind === 'columns' ? name.slice(name.indexOf('.') + 1) : name;
+  if (installed === null || installed === undefined || installed.trim().length === 0) return own;
+  for (const [feature, objects] of featureEntries()) {
+    const former = objects.formerly?.[kind]?.[name];
+    if (former !== undefined && !supports(installed, feature)) return former;
+  }
+  return own;
+}
 
 /**
  * Whether a database at `installed` has `feature`.
@@ -445,7 +514,7 @@ export type SchemaFeature = keyof typeof SCHEMA_FEATURES;
 export function supports(installed: string | null | undefined, feature: SchemaFeature): boolean {
   if (installed === null || installed === undefined || installed.trim().length === 0) return false;
   try {
-    return schemaIsAtLeast(installed.trim(), SCHEMA_FEATURES[feature].since);
+    return schemaIsAtLeast(installed.trim(), (SCHEMA_FEATURES[feature] as SchemaFeatureObjects).since);
   } catch {
     return false;
   }

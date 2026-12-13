@@ -93,7 +93,7 @@ describe('merge_contacts', () => {
 
     const answer = record(await writeTools.mergeContacts(backend, { keep_contact_id: keep, absorb_contact_id: absorb }));
     expect(record(answer['merge'])).toMatchObject({ kept_id: keep, absorbed_id: absorb, filled: ['vat_number'] });
-    expect(record(answer['kept'])).toMatchObject({ id: keep, vat_number: 'TEST-VAT-0042', active: true, merged_into: null });
+    expect(record(answer['kept'])).toMatchObject({ id: keep, tax_number: 'TEST-VAT-0042', active: true, merged_into: null });
     expect(record(answer['absorbed'])).toMatchObject({ id: absorb, active: false, merged_into: keep });
 
     const refusal = await writeTools.mergeContacts(backend, { keep_contact_id: keep, absorb_contact_id: absorb }).then(

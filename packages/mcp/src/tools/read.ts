@@ -53,9 +53,6 @@ export {
   suggestDuplicateContacts,
   trialBalance,
   taxReturn,
-  // The former names of `statementOfAccount` and `taxReturn`, removed in 0.38.0.
-  contactStatement,
-  vatReturn,
 } from '@ekwo-ai/core';
 
 export const uuid = z.string().uuid();
@@ -131,7 +128,7 @@ export const ListCompaniesInput = z.object({});
 export async function listCompanies(backend: Backend): Promise<unknown> {
   const companies = await backend.select<Row>({
     table: 'companies',
-    columns: ['id', 'name', 'country', 'fiscal_country', 'vat_number', 'tax_number', 'currency_code'],
+    columns: ['id', 'name', 'country', 'fiscal_country', 'tax_number', 'currency_code'],
     order: [{ column: 'name' }],
   });
   // Your role, and only yours. `company_members` shows every member of a
@@ -276,7 +273,6 @@ export const SearchContactsInput = z.object({
   query: z.string().min(1).optional().describe('Case-insensitive match on the contact name.'),
   contact_type: z.enum(['customer', 'supplier', 'both', 'employee', 'other']).optional(),
   tax_number: z.string().min(1).optional().describe('Exact match on the tax number, e.g. BE0123456749.'),
-  vat_number: z.string().min(1).optional().describe('Deprecated: the former name of tax_number, which should be used instead. Removed in 0.38.0.'),
   include_merged: z
     .boolean()
     .optional()

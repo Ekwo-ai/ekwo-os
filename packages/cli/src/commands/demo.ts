@@ -36,7 +36,7 @@ export async function demoCommand(args: ParsedArgs, deps: CommandDeps = {}): Pro
 
     const already = await scalar<boolean>(
       db,
-      `select exists (select 1 from companies where vat_number = 'BE0123456749')`,
+      `select exists (select 1 from companies where tax_number = 'BE0123456749')`,
     );
     if (already === true) {
       skipped('Exemple Conseil SRL is already here; the seed does nothing twice');

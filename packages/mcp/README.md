@@ -223,15 +223,6 @@ rows match — ask again with a higher limit or a narrower filter before reading
 page: `next_offset` in the answer is the `offset` to ask for next, and null
 once the list is whole; every row comes on exactly one page.
 
-**Names that changed in 0.37.0.** `tax_return`, `statement_of_account`,
-`list_financial_statements` and `settle_from_bank_statement` were called
-`vat_return`, `contact_statement`, `list_statements` and
-`settle_from_statement` until 0.36.0, and the field `vat_number` of
-`create_contact`, `search_contacts`, `update_company_profile`, `get_company`
-and `list_companies` is `tax_number`. The former names are still registered
-and accepted, as deprecated aliases that say so in their description, and are
-removed in 0.38.0.
-
 | Tool | What it does |
 |---|---|
 | `list_companies` | The companies you are a member of, with your role on each |

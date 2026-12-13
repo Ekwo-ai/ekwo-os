@@ -109,7 +109,7 @@ describe('the EkwoClient of the READMEs, run as written', () => {
     expect(balance.totals.debit).toBe(balance.totals.credit);
     expect(typeof balance[0]!.debit).toBe('string');
 
-    const boxes = out['boxes'] as Awaited<ReturnType<EkwoClient['vatReturn']>>;
+    const boxes = out['boxes'] as Awaited<ReturnType<EkwoClient['taxReturn']>>;
     expect(boxes.length).toBeGreaterThan(0);
     expect(boxes.period).toEqual({ from: '2026-07-01', to: '2026-09-30' });
     expect(boxes.some((box) => Number(box.amount) !== 0)).toBe(true);

@@ -46,8 +46,8 @@
  *   EKWO_E2E_RETURN_PERIOD      optional, and required for a pack whose
  *                               periodic return is filed monthly or quarterly
  *                               depending on the company (LU): `month` or
- *                               `quarter`, passed as `--vat-period`, the
- *                               spelling EKWO_E2E_PREVIOUS reads too.
+ *                               `quarter`, passed as `--return-period`
+ *                               (`--vat-period` to EKWO_E2E_PREVIOUS).
  *                               EKWO_E2E_VAT_PERIOD is its former name, read
  *                               when it is not set, until 0.38.0
  *   EKWO_E2E_ADMIN_EMAIL        the administrator this run creates and signs
@@ -335,12 +335,16 @@ async function main() {
   const yearStart = process.env['EKWO_E2E_FISCAL_YEAR_START'];
   const returnPeriod = process.env['EKWO_E2E_RETURN_PERIOD'] ?? process.env['EKWO_E2E_VAT_PERIOD'];
   // What `ekwo init` refuses to guess, passed only when the run names it.
-  const packFlags = [
+  const baseFlags = [
     ...chartFlag,
     ...languageFlag,
     ...(yearStart === undefined ? [] : ['--fiscal-year-start', yearStart]),
-    ...(returnPeriod === undefined ? [] : ['--vat-period', returnPeriod]),
   ];
+  // The cadence of the periodic return is `--return-period` from 0.37.0; a
+  // release before it, which is what EKWO_E2E_PREVIOUS installs, knows it as
+  // `--vat-period` (0.37.0 took both, 0.38.0 the first only).
+  const packFlags = [...baseFlags, ...(returnPeriod === undefined ? [] : ['--return-period', returnPeriod])];
+  const previousPackFlags = [...baseFlags, ...(returnPeriod === undefined ? [] : ['--vat-period', returnPeriod])];
 
   if (!existsSync(cliBin)) {
     throw new Error(`${cliBin} is not built. Run \`npm run build\` first.`);
@@ -485,7 +489,7 @@ async function main() {
       const out = await new Promise((resolve, reject) => {
         const child = spawn(
           command,
-          [...head, 'init', '--country', country, ...packFlags,
+          [...head, 'init', '--country', country, ...previousPackFlags,
             '--org', 'End To End', '--company', 'End To End',
             '--fiscal-year', String(FISCAL_YEAR), '--admin-email', adminEmail,
             '--admin-password', adminPassword, '--yes'],
@@ -804,7 +808,7 @@ async function main() {
       if (posting.declaration_box === null) continue;
       const source = posting.posting_type === 'base' ? base : vat;
       const kind = posting.posting_type === 'base' ? 'base' : 'tax';
-      // Every box the posting prints in, which is what vat_return() sums the
+      // Every box the posting prints in, which is what tax_return() sums the
       // line into. Almost always the one box `declaration_box` names.
       for (const box of posting.declaration_boxes ?? [posting.declaration_box]) {
         const key = `${box}|${kind}`;
@@ -833,7 +837,7 @@ async function main() {
 
   await step('the VAT return is the one the pack asks for', async () => {
     // The whole year where the return accepts it; otherwise the year cut into
-    // the periods the company files — `vat_return()` refuses a year from a
+    // the periods the company files — `tax_return()` refuses a year from a
     // company that files quarterly, as the Californian return does, and the
     // sale and the purchase of this script fall in two different quarters.
     // Summed box by box, which is what the lines of the ledger add up to.
@@ -846,7 +850,7 @@ async function main() {
         }
         const summed = new Map();
         for (const [from, to] of periods) {
-          const part = await rest.rpc('vat_return', { p_company_id: company.id, p_from: from, p_to: to });
+          const part = await rest.rpc('tax_return', { p_company_id: company.id, p_from: from, p_to: to });
           for (const b of part) {
             const key = `${b.box}|${b.kind}`;
             const held = summed.get(key);
@@ -859,7 +863,7 @@ async function main() {
         if (!String(error.message).includes('wrong_declaration_period')) throw error;
       }
     }
-    if (boxes === undefined) throw new Error('vat_return() accepted neither a year, a quarter nor a month');
+    if (boxes === undefined) throw new Error('tax_return() accepted neither a year, a quarter nor a month');
     const produced = boxes
       .filter((b) => b.kind !== 'total')
       .map((b) => `${b.box}|${b.kind}=${Number(b.amount).toFixed(decimals)}`)
@@ -1186,7 +1190,7 @@ async function loadSteps({ connect, dbUrl, rest, company, year, documents }) {
       // copies keep the template's days, so every sale of the books is on the
       // fifteenth day of the third month of some year. The first run at
       // volume, on 19 September 2026, measured January of a monthly filer —
-      // a return of nothing, timed. `vat_return()` refuses a period of the
+      // a return of nothing, timed. `tax_return()` refuses a period of the
       // wrong cadence, so the first of these it accepts is kept.
       const candidates = [
         [dayOfYear(year.start_date, 0, 0), dayOfYear(year.start_date, 3, -1)],
@@ -1197,7 +1201,7 @@ async function loadSteps({ connect, dbUrl, rest, company, year, documents }) {
       let periodTo;
       for (const [from, to] of candidates) {
         try {
-          await db.query(`select count(*) from vat_return($1, $2::date, $3::date)`, [company.id, from, to]);
+          await db.query(`select count(*) from tax_return($1, $2::date, $3::date)`, [company.id, from, to]);
           [periodFrom, periodTo] = [from, to];
           break;
         } catch (error) {

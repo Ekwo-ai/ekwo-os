@@ -80,7 +80,6 @@ export const INIT_FLAGS = [
   'language',
   'territory',
   'return-period',
-  'vat-period',
   'filing-period',
   'iban',
   'bank-identifier',
@@ -113,7 +112,6 @@ const COMPANY_ONLY_FLAGS = [
   'language',
   'territory',
   'return-period',
-  'vat-period',
   'filing-period',
   'iban',
   'bank-identifier',
@@ -224,17 +222,12 @@ export async function initCommand(args: ParsedArgs, deps: InitDeps = {}): Promis
       }
       askedPeriods.set(pair.slice(0, equals), pair.slice(equals + 1).toLowerCase());
     }
-    // `--vat-period` is the former spelling of `--return-period`, accepted
-    // until 0.38.0; a cadence given under it is refused under the former name
-    // of the refusal too, so a script written against it reads what it did.
-    const returnPeriodFlag = stringFlag(args, 'return-period') !== undefined ? 'return-period' : 'vat-period';
-    const askedReturnPeriod = stringFlag(args, returnPeriodFlag)?.toLowerCase();
-    const unknownPeriod = returnPeriodFlag === 'return-period' ? 'unknown_filing_period' : 'unknown_vat_period';
+    const askedReturnPeriod = stringFlag(args, 'return-period')?.toLowerCase();
     if (askedReturnPeriod !== undefined) {
       if (periodicReturn === undefined) {
         throw new UsageError(
           `no_periodic_return: this installation carries no periodic return for ${country}, ` +
-            `so there is no declaration --${returnPeriodFlag} could be about.`,
+            'so there is no declaration --return-period could be about.',
         );
       }
       askedPeriods.set(periodicReturn.code, askedReturnPeriod);
@@ -253,7 +246,7 @@ export async function initCommand(args: ParsedArgs, deps: InitDeps = {}): Promis
       if (flagged === undefined && !form.filedWhereItIs) continue;
       if (flagged !== undefined && form.periods.length > 0 && !form.periods.includes(flagged)) {
         throw new UsageError(
-          `${unknownPeriod}: ${form.code} is filed ${form.periods.join(' or ')}, not ${flagged}.`,
+          `unknown_filing_period: ${form.code} is filed ${form.periods.join(' or ')}, not ${flagged}.`,
         );
       }
       const chosen =

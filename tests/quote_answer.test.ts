@@ -13,7 +13,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   QUOTE_STATUSES,
   QUOTE_STATUS_LABEL_KEYS,
-  SCHEMA_FEATURES,
   acceptDocument,
   getDocument,
   listDocuments,
@@ -21,7 +20,7 @@ import {
   undoDocumentAnswer,
 } from '../packages/core/src/index.js';
 import { INVOICE_LABELS } from '../packages/formats/invoice-pdf/src/index.js';
-import { asUser, expectError, freshDatabase, one, rows } from './helpers/db.js';
+import { asUser, EVERY_FEATURE_SINCE, expectError, freshDatabase, one, rows } from './helpers/db.js';
 import { backendFor, record } from './mcp/helpers.js';
 import { newCompany, newContact, newDocument, type Fixture } from './helpers/factory.js';
 import { somePack } from './helpers/packs.js';
@@ -211,7 +210,7 @@ describe('through @ekwo-ai/core, as the MCP server and the command line call it'
       await one<{ definition: string }>(db, `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`)
     ).definition;
     await db.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.quote_answer.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
   });
   afterAll(async () => {

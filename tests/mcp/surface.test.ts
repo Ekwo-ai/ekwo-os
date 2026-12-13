@@ -226,35 +226,10 @@ describe('what the server says it is', () => {
   });
 });
 
-/**
- * The tools renamed in 0.37.0, by their former name: each is still registered
- * under it until 0.38.0, as the fixed assets tools were in 0.10.0
- * (`docs/releasing.md`, "Names that change before 1.0").
- */
-const FORMER_NAMES: Record<string, string> = {
-  vat_return: 'tax_return',
-  contact_statement: 'statement_of_account',
-  list_statements: 'list_financial_statements',
-  settle_from_statement: 'settle_from_bank_statement',
-};
-
 describe('the tools a client is offered', () => {
   it('are the ones this release ships, and nothing else', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...READ_TOOLS, ...WRITE_TOOLS, ...Object.keys(FORMER_NAMES)].sort());
-  });
-
-  it('keep a renamed tool under its former name, which does the same and names the one to call', async () => {
-    const { tools } = await client.listTools();
-    const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    for (const [former, current] of Object.entries(FORMER_NAMES)) {
-      const old = byName.get(former);
-      const now = byName.get(current);
-      expect(old?.description, former).toMatch(new RegExp(`^Deprecated: the former name of ${current}, .* removed in 0\\.38\\.0\\.`));
-      expect(old?.description, former).toContain(now?.description ?? '?');
-      expect(old?.inputSchema, former).toEqual(now?.inputSchema);
-      expect(old?.annotations?.readOnlyHint, former).toBe(now?.annotations?.readOnlyHint);
-    }
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...READ_TOOLS, ...WRITE_TOOLS].sort());
   });
 
   it('say which statement and which return they mean, in the words of the glossary', async () => {

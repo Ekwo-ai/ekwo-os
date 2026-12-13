@@ -92,7 +92,6 @@ export const CreateContactInput = z.object({
   name: z.string().min(1),
   contact_type: z.enum(['customer', 'supplier', 'both', 'employee', 'other']),
   tax_number: z.string().min(1).optional().describe("The party's tax number, whatever tax its country levies."),
-  vat_number: z.string().min(1).optional().describe('Deprecated: the former name of tax_number, which should be used instead. Removed in 0.38.0.'),
   registration_number: z.string().min(1).optional().describe('The number of the commercial register of its country.'),
   identifiers: z
     .record(z.string().min(1), z.string().min(1))
@@ -971,7 +970,6 @@ export const UpdateCompanyProfileInput = z.object({
   legal_name: z.string().nullable().optional(),
   legal_form: z.string().nullable().optional(),
   tax_number: z.string().nullable().optional().describe("The company's tax number, whatever tax its country levies."),
-  vat_number: z.string().nullable().optional().describe('Deprecated: the former name of tax_number, which should be used instead. Removed in 0.38.0.'),
   registration_number: z
     .string()
     .nullable()
@@ -1064,15 +1062,11 @@ export async function updateCompanyProfile(
   backend: Backend,
   args: z.infer<typeof UpdateCompanyProfileInput>,
 ): Promise<unknown> {
-  // The tax number is written under the former column, which every schema
-  // this package reads has: from 0.37.0 the database keeps `tax_number` equal.
-  const { company_id, tax_number, vat_number, ...rest } = args;
+  const { company_id, ...rest } = args;
   const patch: Row = {};
   for (const [key, value] of Object.entries(rest)) {
     if (value !== undefined) patch[key] = value;
   }
-  const taxNumber = tax_number !== undefined ? tax_number : vat_number;
-  if (taxNumber !== undefined) patch['vat_number'] = taxNumber;
   if (Object.keys(patch).length === 0) {
     throw new EkwoMcpError('nothing_to_change: name at least one field of the profile to change.');
   }

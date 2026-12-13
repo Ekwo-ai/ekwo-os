@@ -6,6 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite, type Extensions, type PGliteOptions } from '@electric-sql/pglite';
 import { FORMER_SOCLE_SCHEMA, SOCLE_SCHEMA, socleMarkerInCatalogue, socleNamed } from '../../packages/core/src/books/socle-names.ts';
+import { compareSchemaVersions, featureEntries } from '../../packages/core/src/schema.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = join(here, '..', '..');
@@ -18,6 +19,18 @@ const modulesDir = join(repoRoot, 'modules');
  * hold nothing at all, to prove the migrations are the only thing that grants.
  */
 export const shimPath = join(here, 'supabase-shim.sql');
+
+/**
+ * A schema version at which every feature of `SCHEMA_FEATURES` is there: what
+ * a test database of this checkout says it is, where its own version would
+ * lag behind a migration it already carries. A version below a feature that
+ * renamed something would have the core call the former names, which this
+ * checkout's schema no longer has.
+ */
+export const EVERY_FEATURE_SINCE = featureEntries()
+  .map(([, objects]) => objects.since)
+  .sort(compareSchemaVersions)
+  .at(-1) as string;
 
 /** Where a checkout keeps what a database is built from. */
 function treeOf(root: string): { migrations: string; seed: string; modules: string; shim: string } {

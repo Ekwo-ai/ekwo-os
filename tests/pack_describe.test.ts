@@ -153,8 +153,8 @@ describe('describePack', () => {
     for (const { pack, description } of described) {
       const roles = pack.manifest.defaults.roles;
       for (const [role, named] of [
-        ['tax_payable', description.vatBalance.payable],
-        ['tax_receivable', description.vatBalance.receivable],
+        ['tax_payable', description.taxBalance.payable],
+        ['tax_receivable', description.taxBalance.receivable],
       ] as const) {
         const declared = roles[role];
         expect(named).toBe(typeof declared === 'string' ? declared : null);

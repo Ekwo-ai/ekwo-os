@@ -7,9 +7,13 @@ export const DEMO_VAT = 'BE0123456749';
 export const DEMO_OWNER = '00000000-0000-0000-0000-000000000001';
 
 export async function demoCompanyId(db: PGlite): Promise<string> {
-  const row = await one<{ id: string }>(db, `select id from companies where tax_number = $1`, [
-    DEMO_VAT,
-  ]);
+  // A database of a release before 0.37.0 names the column `vat_number`.
+  const row = await one<{ id: string }>(
+    db,
+    `select id from companies
+      where to_jsonb(companies) ->> (case when to_jsonb(companies) ? 'tax_number' then 'tax_number' else 'vat_number' end) = $1`,
+    [DEMO_VAT],
+  );
   return row.id;
 }
 

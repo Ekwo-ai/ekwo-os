@@ -20,10 +20,13 @@ export {
   SCHEMA_FEATURES,
   SCHEMA_MIN,
   compareSchemaVersions,
+  featureEntries,
   missingFeatures,
+  nameOnSchema,
   schemaIsAtLeast,
   supports,
   type SchemaFeature,
+  type SchemaFeatureObjects,
 } from './schema.js';
 export { isRefusalState, socleCode } from './refusal.js';
 export { IDENTITY_ENV, isServiceRoleKey, serviceRoleRefusal, type KeySlot } from './identity.js';

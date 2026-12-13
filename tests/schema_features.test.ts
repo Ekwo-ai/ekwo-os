@@ -17,6 +17,7 @@ import {
   createDocument,
   generalLedger,
   missingFeatures,
+  nameOnSchema,
   onSocle,
   setLineProduct,
   setLineProducts,
@@ -231,5 +232,131 @@ describe('onSocle() on a database that does not say its version', () => {
   it('takes a backend that is not built by onSocle() to be at this release', async () => {
     const { inner } = recorder('0.19.0');
     expect(await backendSupports(inner, 'agent_posting')).toBe(true);
+  });
+});
+
+describe('nameOnSchema()', () => {
+  it('names an object as the schema at a version names it', () => {
+    expect(nameOnSchema('0.36.0', 'functions', 'tax_return')).toBe('vat_return');
+    expect(nameOnSchema('0.37.0', 'functions', 'tax_return')).toBe('tax_return');
+    expect(nameOnSchema('0.19.0', 'functions', 'statement_of_account')).toBe('contact_statement');
+    expect(nameOnSchema('0.19.0', 'functions', 'settle_from_bank_statement')).toBe('settle_from_statement');
+    expect(nameOnSchema('0.36.0', 'tables', 'tax_return_forms')).toBe('tax_report_templates');
+    expect(nameOnSchema('0.38.0', 'tables', 'tax_return_forms')).toBe('tax_return_forms');
+    expect(nameOnSchema('0.36.0', 'columns', 'contacts.tax_number')).toBe('vat_number');
+    expect(nameOnSchema('0.37.0', 'columns', 'contacts.tax_number')).toBe('tax_number');
+    expect(nameOnSchema('0.19.0', 'columns', 'contacts.name')).toBe('name');
+    expect(nameOnSchema('0.19.0', 'functions', 'post_document')).toBe('post_document');
+  });
+
+  it('reads an unknown version under the names of this release', () => {
+    for (const unknown of [null, undefined, '', '  ']) {
+      expect(nameOnSchema(unknown, 'functions', 'tax_return')).toBe('tax_return');
+      expect(nameOnSchema(unknown, 'columns', 'companies.tax_number')).toBe('tax_number');
+    }
+  });
+});
+
+describe('onSocle() on a database older than a rename', () => {
+  /** A backend at `version` that answers `rows` to every read, and keeps every call. */
+  function older(version: string, answer: Record<string, unknown>[] = []) {
+    const { inner, selects, calls } = recorder(version);
+    const inserted: Array<{ table: string; rows: Record<string, unknown>[]; returning?: string[] }> = [];
+    const updated: Array<{ table: string; patch: Record<string, unknown>; where: unknown[] }> = [];
+    inner.select = async <T>(query: SelectQuery): Promise<T[]> => {
+      selects.push(query);
+      return answer.map((row) => ({ ...row })) as T[];
+    };
+    inner.insert = async <T>(table: string, rows: Record<string, unknown>[], returning?: string[]): Promise<T[]> => {
+      inserted.push({ table, rows, ...(returning === undefined ? {} : { returning }) });
+      return rows as T[];
+    };
+    inner.update = async <T>(table: string, patch: Record<string, unknown>, where: unknown[]): Promise<T[]> => {
+      updated.push({ table, patch, where });
+      return [patch] as T[];
+    };
+    return { backend: onSocle(inner, socle), selects, calls, inserted, updated };
+  }
+
+  it('calls a renamed function under its former name, and refuses it below the feature that brought it', async () => {
+    const at = older('0.36.0');
+    await at.backend.rpc('tax_return', {});
+    await at.backend.rpc('statement_of_account', {});
+    await at.backend.rpcVoid('settle_from_bank_statement', {});
+    expect(at.calls.filter((c) => c !== 'ekwo_schema_version')).toEqual(['vat_return', 'contact_statement', 'settle_from_statement']);
+
+    // `statement_of_account()` is 0.25.0's `contact_statement()`: below it, refused under today's name.
+    const below = older('0.24.0');
+    await expect(below.backend.rpc('statement_of_account', {})).rejects.toThrow(
+      /^schema_too_old_for: statement_of_account\(\) needs schema 0\.25\.0 \(contact_statement\)/,
+    );
+    expect(below.calls).not.toContain('contact_statement');
+  });
+
+  it('reads a renamed column under its former name, and gives the row back under the new one', async () => {
+    const at = older('0.36.0', [{ id: 'k', vat_number: 'BE0123456749', name: 'Customer' }]);
+    const found = await at.backend.select({
+      table: 'contacts',
+      columns: ['id', 'tax_number', 'name'],
+      where: [{ column: 'tax_number', op: 'eq', value: 'BE0123456749' }],
+      order: [{ column: 'tax_number' }],
+    });
+    // country-literal: `id` is the column of every table, not a country.
+    expect(at.selects[0]?.columns).toEqual(['id', 'vat_number', 'name']);
+    expect(at.selects[0]?.where).toEqual([{ column: 'vat_number', op: 'eq', value: 'BE0123456749' }]);
+    expect(at.selects[0]?.order).toEqual([{ column: 'vat_number' }]);
+    expect(found).toEqual([{ id: 'k', tax_number: 'BE0123456749', name: 'Customer' }]);
+
+    const line = older('0.19.0', [{ tax_category: undefined, vat_category: 'S', vat_rate: '21.00' }]);
+    await line.backend.select({ table: 'document_lines', columns: ['tax_category', 'tax_rate::text'] });
+    expect(line.selects[0]?.columns).toEqual(['vat_category', 'vat_rate::text']);
+  });
+
+  it('writes a renamed column under its former name', async () => {
+    const at = older('0.36.0');
+    const created = await at.backend.insert('contacts', [{ name: 'Customer', tax_number: 'BE0123456749' }], ['id', 'tax_number']);
+    // country-literal: `id` is the column of every table, not a country.
+    expect(at.inserted[0]).toEqual({ table: 'contacts', rows: [{ name: 'Customer', vat_number: 'BE0123456749' }], returning: ['id', 'vat_number'] });
+    expect(created).toEqual([{ name: 'Customer', tax_number: 'BE0123456749' }]);
+    await at.backend.update('companies', { tax_number: 'BE0123456749' }, [{ column: 'id', op: 'eq', value: 'c' }]);
+    expect(at.updated[0]?.patch).toEqual({ vat_number: 'BE0123456749' });
+  });
+
+  it('reads a renamed table under its former name', async () => {
+    const at = older('0.30.0');
+    await at.backend.select({ table: 'tax_return_forms', columns: ['code', 'short_name'] });
+    expect(at.selects[0]).toMatchObject({ table: 'tax_report_templates', columns: ['code', 'short_name'] });
+  });
+
+  it('names everything as this release does from the version of the rename, and on a database that does not say it', async () => {
+    for (const version of ['0.37.0', '0.38.0']) {
+      const at = older(version, [{ tax_number: 'BE0123456749' }]);
+      await at.backend.rpc('tax_return', {});
+      expect(await at.backend.select({ table: 'companies', columns: ['tax_number'] })).toEqual([{ tax_number: 'BE0123456749' }]);
+      await at.backend.select({ table: 'tax_return_forms', columns: ['code'] });
+      expect(at.calls).toContain('tax_return');
+      expect(at.selects.map((q) => [q.table, q.columns])).toEqual([['companies', ['tax_number']], ['tax_return_forms', ['code']]]);
+    }
+    const { inner, calls, selects } = recorder(new Error('permission denied for function ekwo_schema_version'));
+    const unknown = onSocle(inner, socle);
+    await unknown.rpc('tax_return', {});
+    await unknown.select({ table: 'contacts', columns: ['tax_number'] });
+    expect(calls).toContain('tax_return');
+    expect(selects[0]?.columns).toEqual(['tax_number']);
+  });
+
+  it('leaves a module schema alone', async () => {
+    const at = older('0.19.0');
+    await at.backend.select({ table: 'contacts', schema: 'crm', columns: ['tax_number'] });
+    await at.backend.rpc('tax_return', {}, 'crm');
+    expect(at.selects[0]?.columns).toEqual(['tax_number']);
+    expect(at.calls).toEqual(['tax_return']);
+  });
+
+  it('asks the version only for a call that names something renamed', async () => {
+    const at = older('0.19.0');
+    await at.backend.select({ table: 'accounts', columns: ['id', 'code'] });
+    await at.backend.rpc('post_document', {});
+    expect(at.calls).toEqual(['post_document']);
   });
 });

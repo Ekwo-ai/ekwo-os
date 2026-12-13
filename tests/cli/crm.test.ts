@@ -16,8 +16,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXIT_REFUSED, EXIT_USAGE, run, validate, type OutputDocument } from '../../packages/cli/src/index.js';
-import { asUser, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
-import { SCHEMA_FEATURES } from '../../packages/core/src/index.js';
+import { asUser, EVERY_FEATURE_SINCE, freshDatabase, one, repoRoot, rows } from '../helpers/db.js';
 import { amountValue, newCompany, newUser } from '../helpers/factory.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase, type FakeSupabase } from './fake-supabase.js';
 
@@ -234,7 +233,7 @@ describe('ekwo crm deal attach, and the answer to the quote', () => {
   // database says the version it will be.
   beforeAll(async () => {
     await pg.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.quote_answer.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
   });
 

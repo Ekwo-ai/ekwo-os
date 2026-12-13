@@ -9,9 +9,8 @@
 
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SCHEMA_FEATURES } from '../../packages/core/src/index.js';
 import { readTools, writeTools, type Backend } from '../../packages/mcp/src/index.js';
-import { freshDatabase } from '../helpers/db.js';
+import { EVERY_FEATURE_SINCE, freshDatabase } from '../helpers/db.js';
 import { newCompany, numberShape, type Fixture } from '../helpers/factory.js';
 import { addBankAccount, backendFor, ledgerOfEntry, list, record } from './helpers.js';
 
@@ -41,7 +40,7 @@ describe('the books, through the tools', () => {
         name: 'Cliente Dumont',
         contact_type: 'customer',
         country: 'BE',
-        vat_number: 'BE0999999999',
+        tax_number: 'BE0999999999',
         payment_terms_days: 30,
       }),
     );
@@ -337,7 +336,7 @@ describe('the books, through the tools', () => {
       `select pg_get_functiondef('ekwo.ekwo_schema_version()'::regprocedure) as definition`,
     );
     await db.query(
-      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${SCHEMA_FEATURES.subledger.since}'::text $$`,
+      `create or replace function ekwo.ekwo_schema_version() returns text language sql immutable as $$ select '${EVERY_FEATURE_SINCE}'::text $$`,
     );
     const backend = backendFor(db, fx.ownerId);
     try {

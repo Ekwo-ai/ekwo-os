@@ -50,7 +50,7 @@ describe('with an empty environment', () => {
   it('lists the socle tools, and no module tool', async () => {
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
-    for (const name of ['status', 'list_companies', 'create_document', 'post_document', 'vat_return']) {
+    for (const name of ['status', 'list_companies', 'create_document', 'post_document', 'tax_return']) {
       expect(names).toContain(name);
     }
     // Which modules an installation carries is read from its database; with

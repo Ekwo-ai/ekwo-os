@@ -176,9 +176,6 @@ export interface DescribedTaxBalance {
   receivable: string | null;
 }
 
-/** @deprecated The former name of `DescribedTaxBalance`, removed in 0.38.0. */
-export type DescribedVatBalance = DescribedTaxBalance;
-
 /** One bank format a pack names, and whether anything in this repository reads it. */
 export interface DescribedBankFormat {
   format: string;
@@ -318,8 +315,6 @@ export interface PackDescription {
   vatSchemes: DescribedVatScheme[];
   einvoicing: DescribedEinvoicing | null;
   taxBalance: DescribedTaxBalance;
-  /** @deprecated The former name of `taxBalance`, the same object, removed in 0.38.0. */
-  vatBalance: DescribedTaxBalance;
   /** How a bank of this country identifies an account. Null where the pack says nothing: a free-text account number, never an IBAN. */
   bankAccountScheme: string | null;
   bankStatementFormats: DescribedBankFormat[];
@@ -472,7 +467,6 @@ export function describePack(pack: Pack, options: DescribeOptions = {}): PackDes
     })),
     einvoicing,
     taxBalance,
-    vatBalance: taxBalance,
     bankAccountScheme: pack.documents.bank_account_scheme,
     bankStatementFormats,
     paymentFormats: pack.documents.payment_formats,

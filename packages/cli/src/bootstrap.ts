@@ -193,7 +193,7 @@ export async function countryVatPeriods(db: SqlClient, country: string): Promise
   const row = await first<{ periods: string[] }>(
     db,
     `select t.periods::text[] as periods
-       from tax_report_templates t
+       from tax_return_forms t
       where t.country = $1 and t.is_periodic_return
       order by t.valid_from desc
       limit 1`,
@@ -251,7 +251,7 @@ export async function countryFilingForms(
             t.period_default::text as period_default, t.is_periodic_return,
             (to_jsonb(t) ->> 'territory_code' is null or $2::text is null
              or territory_within($2::text, to_jsonb(t) ->> 'territory_code')) as filed_where_it_is
-       from tax_report_templates t
+       from tax_return_forms t
       where t.country = $1
       order by t.is_periodic_return desc, t.code`,
     [country.toUpperCase(), territory ?? null],
@@ -272,17 +272,16 @@ export async function countryFilingForms(
  * Nothing is the answer for three of the four packs here: Belgium, France and
  * Luxembourg each make the cadence follow turnover, so the pack has no way to
  * know and says so by staying silent. Estonia's taxable period is the calendar
- * month for everybody, so it proposes one. It is
- * `country_defaults.vat_period_default`.
+ * month for everybody, so it proposes one. It is the `period_default` of the
+ * country's periodic return.
  */
 export async function countryVatPeriod(db: SqlClient, country: string): Promise<string | undefined> {
-  // Read from the form and no longer from `country_defaults.vat_period_default`,
-  // which asked what a country proposes when the answer belongs to a
-  // declaration. `scalar` hands back the null the column holds, and a null here
-  // is a pack that has said nothing — the same thing as no row to every caller.
+  // Read from the form, which is what the proposal is about. `scalar` hands
+  // back the null the column holds, and a null here is a pack that has said
+  // nothing — the same thing as no row to every caller.
   const proposed = await scalar<string>(
     db,
-    `select t.period_default::text from tax_report_templates t
+    `select t.period_default::text from tax_return_forms t
       where t.country = $1 and t.is_periodic_return
       order by t.valid_from desc
       limit 1`,
@@ -587,7 +586,7 @@ export async function bootstrap(
     if (chosen === undefined) continue;
     if (form.periods.length > 0 && !form.periods.includes(chosen)) {
       throw new Error(
-        `unknown_vat_period: ${form.code} is filed ${form.periods.join(' or ')}, not ${chosen}.`,
+        `unknown_filing_period: ${form.code} is filed ${form.periods.join(' or ')}, not ${chosen}.`,
       );
     }
     filingPeriods[form.code] = chosen;
@@ -614,9 +613,7 @@ export async function bootstrap(
   if (existingCompany === undefined) {
     const created = await first<{ id: string }>(
       db,
-      // `vat_period` is not written here. It is a mirror of the row
-      // `company_filing_periods` carries for the periodic return, and writing
-      // both would be the one fact decided in two places.
+      // The cadences are rows of `company_filing_periods`, written below.
       `insert into companies (name, country, fiscal_country, currency_code, language, territory_code)
        values ($1, $2, $2, $3, $4, $5)
        returning id`,

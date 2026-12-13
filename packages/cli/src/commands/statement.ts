@@ -2,7 +2,6 @@
  * `ekwo financial-statement` — the financial statements read in a terminal:
  * `listStatements()` and `financialStatement()` of the core, which are the
  * MCP server's `list_financial_statements` and `financial_statement`.
- * `ekwo statement` is its former name, accepted until 0.38.0.
  *
  * Without a code it lists the schemes the company can be presented on; with
  * one, it prints that balance sheet or income statement for the period, line

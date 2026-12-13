@@ -236,29 +236,6 @@ function toolRegistrar(server: McpServer, registered: Map<string, RegisteredTool
 }
 
 /**
- * A tool renamed before 1.0, registered under its new name and, until the
- * release that retires it, under its former one too: the same input, the same
- * answer, and a description that names the tool to call instead
- * (`docs/releasing.md`, "Names that change before 1.0"). The fixed assets tools
- * set the pattern in 0.10.0.
- */
-function withFormerName(register: RegisterTool, former: string, until: string): RegisterTool {
-  return (name, config, cb) => {
-    const tool = register(name, config, cb);
-    register(
-      former,
-      {
-        ...config,
-        title: `${config.title} (deprecated name)`,
-        description: `Deprecated: the former name of ${name}, which does the same and should be called instead. This name is removed in ${until}. ${config.description}`,
-      },
-      cb,
-    );
-    return tool;
-  };
-}
-
-/**
  * A tool on a database below the floor. One that writes is refused before it
  * reaches the database; one that reads runs, and a read that asked for a
  * column, a function or a table this schema does not have is refused by name
@@ -360,7 +337,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => read.suggestDuplicateContacts(backend, args)),
   );
 
-  withFormerName(register, 'contact_statement', '0.38.0')(
+  register(
     'statement_of_account',
     {
       title: 'Statement of account of a contact',
@@ -646,7 +623,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(async () => read.subledger(backend, await read.inPeriod(backend, args))),
   );
 
-  withFormerName(register, 'vat_return', '0.38.0')(
+  register(
     'tax_return',
     {
       title: 'Tax return',
@@ -731,7 +708,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => read.portfolioLines(backend, args)),
   );
 
-  withFormerName(register, 'list_statements', '0.38.0')(
+  register(
     'list_financial_statements',
     {
       title: 'List financial statements',
@@ -1175,7 +1152,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => write.reconcileWithDifference(backend, args)),
   );
 
-  withFormerName(register, 'settle_from_statement', '0.38.0')(
+  register(
     'settle_from_bank_statement',
     {
       title: 'Settle a bank statement line',

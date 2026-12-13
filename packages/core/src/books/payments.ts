@@ -412,7 +412,7 @@ export async function settleFromBankStatement(
     }
   }
 
-  await backend.rpc<Row>('settle_from_statement', {
+  await backend.rpc<Row>('settle_from_bank_statement', {
     p_transaction_id: args.transaction_id,
     p_line_ids: lineIds,
     ...(args.amounts === undefined ? {} : { p_amounts: args.amounts.map(String) }),
