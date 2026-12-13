@@ -42,7 +42,7 @@ strongest first:
 | `keep_id` | `uuid` | The contact to keep: the one more ledger lines and documents name, then the older, then the smaller id |
 | `absorb_id` | `uuid` | The contact to absorb into it |
 | `score` | `numeric` | 0 to 1, the strongest evidence of the pair |
-| `evidence` | `text` | The kinds of evidence, strongest first, comma-separated: `vat_number`, `registration_number`, `account`, `name` |
+| `evidence` | `text` | The kinds of evidence, strongest first, comma-separated: `vat_number`, `registration_number`, `account`, `email`, `phone`, `name` |
 | `because` | `text` | The evidence in sentences, in the same order, separated by `; ` |
 | `proposed_name` | `text` | The simplest name the group carries, proposed for the kept contact |
 
@@ -98,6 +98,24 @@ person still chooses it.
   the threshold is the company's `name_threshold`. `contact_candidates()` is
   not changed by the weighing: a statement line and a ledger line are
   suggested as before.
+- The same **e-mail address** or the same **phone** (amendment of
+  2026-12-13), beside names of which one carries every word of the other, in
+  any order: 0.950 for the same name, 0.900 otherwise. Two addresses are one
+  but for case and the spaces around them; two phones when their digits are,
+  the zeros they start with set aside, or when one is the other behind one to
+  three more digits, a country code — no prefix, length or country assumed.
+  Alone neither is a pair: a couple shares an address, a switchboard answers
+  for a firm. An address or a phone shared under two names that each carry a
+  word the other lacks is not proposed.
+
+**A name alone proposes a pair only when every word of one name, at any
+length, is in the other** (amendment of 2026-12-13). On a company of three
+thousand private persons, 253 of 329 pairs shared nothing but a family name:
+"Chris Quellbrook" and "Tom Quellbrook". Two names that each carry a word the other
+lacks — two given names, two legal forms after one trade name — are a pair
+only when an identifier, an account, an e-mail address or a phone proposes
+it, and then their sentence goes with it. The rule reads the words, not
+`is_company`, which defaults to true and which no importer sets.
 
 **One scoring path.** The score of a name and its cap move out of
 `contact_candidates()` into `name_agreement()` and `name_among_several()`,
@@ -138,6 +156,7 @@ caller may read; a company of somebody else gives no row.
 - `supabase/migrations/20261019104812_the_contacts_that_are_probably_one_party.sql`
 - `supabase/migrations/20261019140000_a_pair_by_name_weighs_its_words.sql`
 - `supabase/migrations/20261027190000_the_contacts_of_one_party_are_proposed_together.sql`
+- `supabase/migrations/20261213090000_duplicates_weigh_email_and_phone.sql`
 - `tests/duplicate_contacts.test.ts`
 - [0045](0045-recognising-a-counterparty.md) — A counterparty is recognised from learned patterns
 - [0072](0072-a-line-left-unnamed-and-a-name-among-several.md) — A line may be left unnamed, and a name among several is a doubt

@@ -58,6 +58,27 @@ somewhere has already run it.
   that does not exist; the foreign key of the membership used to answer
   first, in Postgres's words. Same signature, same rows, same grants.
 
+- **Probable duplicates: an e-mail and a phone are evidence, a family name
+  alone is not** (`20261213090000_duplicates_weigh_email_and_phone`). On a
+  company of three thousand private persons, `suggest_duplicate_contacts()`
+  proposed 329 pairs, all by name, 253 of them sharing nothing but a family
+  name ("Chris Quellbrook", "Tom Quellbrook"), while the same person under one
+  address written "Ravensholt, Dimitri" was missed. Two new kinds of
+  `evidence`, `email` and `phone`: the same address (case and spaces aside)
+  or the same phone (its digits, leading zeros and a country code of one to
+  three digits aside — no prefix, length or country assumed), beside names of
+  which one carries every word of the other, in any order — 0.950 for the
+  same name, 0.900 otherwise. An address or a phone shared under two names
+  that each carry a word the other lacks — a couple, a switchboard — is not a
+  pair. And a name alone proposes a pair only when every word of one name, at
+  any length, is in the other: two given names before one family name, or
+  two legal forms after one trade name, are proposed only beside an
+  identifier, an account, an e-mail or a phone. The same name, two spellings
+  of the same words ("BV X", "X BV"), one name in the other, a number and an
+  account propose as before. Same signature, same columns; `evidence` is the
+  same comma-separated list with two more words, which a client of an earlier
+  release reads as text. No table, no index.
+
 ## [0.36.0] — 2026-12-12
 
 ### Added

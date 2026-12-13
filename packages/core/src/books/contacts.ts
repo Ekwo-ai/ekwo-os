@@ -323,7 +323,7 @@ export interface DuplicateContactPair {
   absorb_id: string;
   absorb_name: string;
   score: number;
-  /** The kinds of evidence, strongest first: `vat_number`, `registration_number`, `account`, `name`. */
+  /** The kinds of evidence, strongest first: `vat_number`, `registration_number`, `account`, `email`, `phone`, `name`. */
   evidence: string[];
   because: string;
   /** The simplest name the group carries: a proposal for the kept contact, written by nobody but a person. */

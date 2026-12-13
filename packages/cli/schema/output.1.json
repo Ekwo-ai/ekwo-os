@@ -537,7 +537,7 @@
         "properties": { "api_key": { "$ref": "#/$defs/row" }, "note": { "type": "string" } }
       },
       "contact duplicates": {
-        "$comment": "What suggestDuplicateContacts() of @ekwo-ai/core answers — the MCP server's suggest_duplicate_contacts. One pair per row of suggest_duplicate_contacts(), strongest first: keep_id and absorb_id with their names, score from 0 to 1, evidence the kinds strongest first (vat_number, registration_number, account, name), because the evidence in sentences. Nothing is written.",
+        "$comment": "What suggestDuplicateContacts() of @ekwo-ai/core answers — the MCP server's suggest_duplicate_contacts. One pair per row of suggest_duplicate_contacts(), strongest first: keep_id and absorb_id with their names, score from 0 to 1, evidence the kinds strongest first (vat_number, registration_number, account, email, phone, name), because the evidence in sentences. Nothing is written.",
         "type": "object",
         "required": ["pairs", "count", "note"],
         "properties": {
@@ -552,7 +552,7 @@
                 "absorb_id": { "type": "string" },
                 "absorb_name": { "type": "string" },
                 "score": { "type": "number" },
-                "evidence": { "type": "array", "items": { "enum": ["vat_number", "registration_number", "account", "name"] } },
+                "evidence": { "type": "array", "items": { "enum": ["vat_number", "registration_number", "account", "email", "phone", "name"] } },
                 "because": { "type": "string" }
               }
             }
