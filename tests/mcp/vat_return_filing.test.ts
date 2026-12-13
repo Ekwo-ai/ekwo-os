@@ -47,7 +47,7 @@ async function prepare(from: string, to: string): Promise<string> {
 }
 
 async function vat(from: string, to: string, on: Backend = backend): Promise<Record<string, unknown>> {
-  return record(await readTools.vatReturn(on, { company_id: fx.companyId, from, to }));
+  return record(await readTools.taxReturn(on, { company_id: fx.companyId, from, to }));
 }
 
 beforeAll(async () => {

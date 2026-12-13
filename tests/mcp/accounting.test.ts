@@ -306,7 +306,7 @@ describe('the books, through the tools', () => {
 
   it("reads the customer's statement: the invoice, both payments, nothing left open", async () => {
     const statement = record(
-      await readTools.contactStatement(backend, {
+      await readTools.statementOfAccount(backend, {
         company_id: fx.companyId,
         contact_id: customerId,
         from: '2026-01-01',
@@ -396,7 +396,7 @@ describe('the books, through the tools', () => {
 
   it('reads the VAT return, with 21 % of the sale in box 54', async () => {
     const vat = record(
-      await readTools.vatReturn(backend, {
+      await readTools.taxReturn(backend, {
         company_id: fx.companyId,
         from: '2026-04-01',
         to: '2026-06-30',
@@ -491,7 +491,7 @@ describe('the books, through the tools', () => {
 
   it('takes the form by name where a country files more than one', async () => {
     const named = record(
-      await readTools.vatReturn(backend, {
+      await readTools.taxReturn(backend, {
         company_id: fx.companyId,
         from: '2026-04-01',
         to: '2026-06-30',
@@ -499,7 +499,7 @@ describe('the books, through the tools', () => {
       }),
     );
     const implied = record(
-      await readTools.vatReturn(backend, {
+      await readTools.taxReturn(backend, {
         company_id: fx.companyId,
         from: '2026-04-01',
         to: '2026-06-30',

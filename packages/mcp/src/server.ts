@@ -130,16 +130,16 @@ export interface ServerOptions {
  */
 export const STATEMENT_IS = {
   financial:
-    'A statement here is a financial statement — a balance sheet or an income statement; the lines of one contact are contact_statement, the file a bank sends is import_bank_statement.',
+    'A statement here is a financial statement — a balance sheet or an income statement; the lines of one contact are statement_of_account, the file a bank sends is import_bank_statement.',
   account:
     'A statement here is a statement of account — the lines of one contact; a balance sheet or an income statement is financial_statement, the file a bank sends is import_bank_statement.',
   bank:
-    'A statement here is a bank statement — the file a bank sends and its lines; a balance sheet or an income statement is financial_statement, the lines of one contact are contact_statement.',
+    'A statement here is a bank statement — the file a bank sends and its lines; a balance sheet or an income statement is financial_statement, the lines of one contact are statement_of_account.',
 } as const;
 
 /** What a tax return is beside its form and its filing, said once (`docs/glossary.md`). */
 export const TAX_RETURN_IS =
-  'A tax return here is the periodic declaration of every country — VAT, GST or sales tax — computed from what was posted; its form is what the pack declares (tax_report_templates), and a filing is one return of one period once prepared or filed (tax_filings).';
+  'A tax return here is the periodic declaration of every country — VAT, GST or sales tax — computed from what was posted; its form is what the pack declares (tax_return_forms), and a filing is one return of one period once prepared or filed (tax_filings).';
 
 /**
  * The period a report of the ledger reads, said once for every tool that takes
@@ -161,7 +161,7 @@ export const PERIOD_READ =
 export const INSTRUCTIONS = [
   'Ekwo OS keeps double-entry books in the user\'s own Postgres. You act as that user: everything you can see and change is what row level security lets them see and change. Amounts are decimal strings ("1210.00"), dates are ISO (2026-06-15), identifiers are uuids.',
   'A first session, in order. (1) list_companies: every other tool takes a company_id from it; an empty list means this user has not been invited to a company yet, and status says who you are acting as. (2) get_company: the financial years and whether each is closed, the lock dates, the journals and the role accounts — a date you book on falls in an open year, after the lock date. (3) list_accounts and the resource ekwo://companies/{companyId}/taxes: a document line names its account and its tax by code, never by rate, because several taxes share a rate; describe_pack says which country pack those codes come from and how far it has been reviewed. (4) search_contacts, then create_contact only if nobody matches, then create_document: a draft with the totals the database computed. Show it to the user. (5) post_document once the user has said yes to that document; record_payment when the money moves. How you may post is the database\'s to hold you to, and status says it: the company\'s agent_posting (in get_company) and the choice the person made for this session. In review, the default, a document is posted only after a person approved that draft as it stands, and post_document is refused with approval_required until then; in autopilot — the company\'s setting, or a session the person started so — you post directly, and every posting is recorded on the audit trail with this session. A company that forbids autopilot refuses it (autopilot_forbidden).',
-  'Reading a tax return: vat_return gives the boxes of a period with their names and amounts, summed from what was posted, and the boxes computed from other boxes; a draft is in no box. Name a report_code only where the country files several declarations. It prepares figures and files nothing — the prompt prepare_vat_return walks through checking them against the ledger. The reports beside it are trial_balance, general_ledger, journal_book (the book of one journal or of all of them, with the totals of each), aged_balance, owed_on_documents (what the unpaid invoices are still owed), document_counts (the documents of each type and status, and the customers invoiced, month by month), subledger (a receivable or payable account contact by contact, with its control against the trial balance), contact_statement (one contact), financial_statement (list_statements first), financial_analysis, the figures a ratio is computed from, and analytic_report, the result of each project, cost centre or site of an analytic axis. The period: a financial year that is over is read whole, from its first day to its last; a year in progress from its first day to today, unless the person asks for another period — which is what a report reads when from and to are left out. Every answer states the period it read.',
+  'Reading a tax return: tax_return gives the boxes of a period with their names and amounts, summed from what was posted, and the boxes computed from other boxes; a draft is in no box. Name a report_code only where the country files several declarations. It prepares figures and files nothing — the prompt prepare_vat_return walks through checking them against the ledger. The reports beside it are trial_balance, general_ledger, journal_book (the book of one journal or of all of them, with the totals of each), aged_balance, owed_on_documents (what the unpaid invoices are still owed), document_counts (the documents of each type and status, and the customers invoiced, month by month), subledger (a receivable or payable account contact by contact, with its control against the trial balance), statement_of_account (one contact), financial_statement (list_financial_statements first), financial_analysis, the figures a ratio is computed from, and analytic_report, the result of each project, cost centre or site of an analytic axis. The period: a financial year that is over is read whole, from its first day to its last; a year in progress from its first day to today, unless the person asks for another period — which is what a report reads when from and to are left out. Every answer states the period it read.',
   'Correcting: a posted entry is never deleted or edited. A posted invoice is undone by cancel_document — back to draft where its country allows it and nothing has left, by the credit note that names it otherwise, and it says which — and an entry keyed by hand by reverse_entry. A paid document is unmatched first with unreconcile, and only when the user says so. Ask the user before every post, cancel, reversal, payment or lock.',
   'When the database refuses, the message starts with a name — period_locked, entry_unbalanced, document_total_mismatch, reversal_date_needed — followed by a sentence saying what to do next. Report it to the user and follow that sentence rather than working around it.',
 ].join('\n\n');
@@ -231,6 +231,29 @@ function toolRegistrar(server: McpServer, registered: Map<string, RegisteredTool
     const callback = belowFloor === undefined ? cb : readOnlyBelowTheFloor(name, config.annotations, cb, belowFloor);
     const tool = server.registerTool(name, titled(config), callback);
     registered.set(name, tool);
+    return tool;
+  };
+}
+
+/**
+ * A tool renamed before 1.0, registered under its new name and, until the
+ * release that retires it, under its former one too: the same input, the same
+ * answer, and a description that names the tool to call instead
+ * (`docs/releasing.md`, "Names that change before 1.0"). The fixed assets tools
+ * set the pattern in 0.10.0.
+ */
+function withFormerName(register: RegisterTool, former: string, until: string): RegisterTool {
+  return (name, config, cb) => {
+    const tool = register(name, config, cb);
+    register(
+      former,
+      {
+        ...config,
+        title: `${config.title} (deprecated name)`,
+        description: `Deprecated: the former name of ${name}, which does the same and should be called instead. This name is removed in ${until}. ${config.description}`,
+      },
+      cb,
+    );
     return tool;
   };
 }
@@ -318,7 +341,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Find a contact',
       description:
-        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id. A contact merged into another one is returned too, inactive, with merged_into naming the contact that holds its history — the contact to book against; include_merged: false leaves them out, as the contact list of the application does. with_balance: true also says where each contact\'s account stands (balance, open_items) in the same call; read contact_statement instead when the user wants the lines behind the figure or a period.',
+        'Customers, suppliers and other third parties of a company, by name, by type or by VAT number. Use it before creating a document: a document is booked against a contact, and creating a second contact for a customer who already exists splits their account. Nobody matches: create_contact. Found: create_document with its id. A contact merged into another one is returned too, inactive, with merged_into naming the contact that holds its history — the contact to book against; include_merged: false leaves them out, as the contact list of the application does. with_balance: true also says where each contact\'s account stands (balance, open_items) in the same call; read statement_of_account instead when the user wants the lines behind the figure or a period.',
       inputSchema: read.SearchContactsInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -337,17 +360,17 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => read.suggestDuplicateContacts(backend, args)),
   );
 
-  register(
-    'contact_statement',
+  withFormerName(register, 'contact_statement', '0.38.0')(
+    'statement_of_account',
     {
-      title: 'Statement of a contact',
+      title: 'Statement of account of a contact',
       description:
         'The statement of account of one customer or supplier over a period: the balance carried forward from before it, then every posted line of their receivable and payable accounts — date, journal, entry, the document it books, debit, credit and running balance — and the balance the period ends on. Debit minus credit, in the company currency: positive is what the contact owes the company, negative what the company owes them. Each line says how far a matching has settled it today (matching_state open, partial or matched, and open_amount). Drafts are not in it. It is the ledger read for one contact, on the accounts aged_balance reads, with the opposite sign on a payable: aged_balance gives what is still open as a positive amount on either side, one side at a time.' +
         ` ${STATEMENT_IS.account}`,
       inputSchema: read.ContactStatementInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (args) => guard(async () => read.contactStatement(backend, await read.inPeriod(backend, args))),
+    async (args) => guard(async () => read.statementOfAccount(backend, await read.inPeriod(backend, args))),
   );
 
   register(
@@ -615,7 +638,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Subsidiary ledger',
       description:
-        'A control account read contact by contact, as an accountant audits it: for each receivable and payable account (or the one account_code names) and each contact, the balance brought forward from before the period, the debit and credit of the period, the closing balance, the number of lines of the period and the number still open today; the lines that name no contact in a row of their own, contact_id null. Debit minus credit, in the company currency; drafts are not in it. control gives, per account, its figures in the trial balance, the sum of its named contacts and the difference — the lines naming nobody — with ties_out true when that row is the difference to the cent. The lines of one row: general_ledger with account_code and contact_ids; one contact across its accounts: contact_statement.' +
+        'A control account read contact by contact, as an accountant audits it: for each receivable and payable account (or the one account_code names) and each contact, the balance brought forward from before the period, the debit and credit of the period, the closing balance, the number of lines of the period and the number still open today; the lines that name no contact in a row of their own, contact_id null. Debit minus credit, in the company currency; drafts are not in it. control gives, per account, its figures in the trial balance, the sum of its named contacts and the difference — the lines naming nobody — with ties_out true when that row is the difference to the cent. The lines of one row: general_ledger with account_code and contact_ids; one contact across its accounts: statement_of_account.' +
         ` ${PERIOD_READ}`,
       inputSchema: read.SubledgerInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -623,17 +646,17 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(async () => read.subledger(backend, await read.inPeriod(backend, args))),
   );
 
-  register(
-    'vat_return',
+  withFormerName(register, 'vat_return', '0.38.0')(
+    'tax_return',
     {
-      title: 'VAT return',
+      title: 'Tax return',
       description:
-        'The boxes of the VAT return for a period, with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing. The boxes are read live from the ledger at the moment of the call. Where a declaration of the period was already prepared or filed, filing carries it — its state, dates and reference, and per box what was filed, what the ledger says now and the difference — and when drifted is true, tell the person that the filed figures are the ones the administration holds, that something was booked in the period since, and that changing a declaration that has gone takes a corrective.' +
+        'The boxes of the periodic tax return for a period — a VAT, GST or sales tax return, whichever the country files — with their names: the base and tax boxes are summed from what the postings wrote on the ledger lines, the totals are derived from them by the declaration form of the country pack. No country rule lives in this tool, nor in the function behind it. Name a report_code only where a country files several declarations. It prepares figures; it files nothing. The boxes are read live from the ledger at the moment of the call. Where a declaration of the period was already prepared or filed, filing carries it — its state, dates and reference, and per box what was filed, what the ledger says now and the difference — and when drifted is true, tell the person that the filed figures are the ones the administration holds, that something was booked in the period since, and that changing a declaration that has gone takes a corrective.' +
         ` ${TAX_RETURN_IS}`,
       inputSchema: read.VatReturnInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (args) => guard(() => read.vatReturn(backend, args)),
+    async (args) => guard(() => read.taxReturn(backend, args)),
   );
 
   register(
@@ -653,7 +676,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     {
       title: 'Recapitulative statement of European Union supplies',
       description:
-        'Who, in another Member State, was supplied without VAT over a period, and for how much: one line per customer VAT number and per nature — goods, services — read from the treatment of the tax on each sale line, with credit notes deducted. The totals tie back to the European Union boxes of vat_return for the same period. A line that carries an issue cannot be filed as it stands, most often because the customer has no VAT number recorded: say so rather than leaving it out of the answer. Name a report_code to have the period checked against the cadence this company files that statement on — it has one of its own, and it is rarely the cadence of the return. No country rule lives in this tool. It prepares a statement; it files nothing.',
+        'Who, in another Member State, was supplied without VAT over a period, and for how much: one line per customer VAT number and per nature — goods, services — read from the treatment of the tax on each sale line, with credit notes deducted. The totals tie back to the European Union boxes of tax_return for the same period. A line that carries an issue cannot be filed as it stands, most often because the customer has no VAT number recorded: say so rather than leaving it out of the answer. Name a report_code to have the period checked against the cadence this company files that statement on — it has one of its own, and it is rarely the cadence of the return. No country rule lives in this tool. It prepares a statement; it files nothing.',
       inputSchema: read.EcSalesListInput.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -708,8 +731,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => read.portfolioLines(backend, args)),
   );
 
-  register(
-    'list_statements',
+  withFormerName(register, 'list_statements', '0.38.0')(
+    'list_financial_statements',
     {
       title: 'List financial statements',
       description:
@@ -1152,8 +1175,8 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     async (args) => guard(() => write.reconcileWithDifference(backend, args)),
   );
 
-  register(
-    'settle_from_statement',
+  withFormerName(register, 'settle_from_statement', '0.38.0')(
+    'settle_from_bank_statement',
     {
       title: 'Settle a bank statement line',
       description:
@@ -1582,7 +1605,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
               `1. Documents still in draft: list_documents with state "draft" over the period. Each one is either waiting to be posted or waiting to be deleted — say which, do not decide.`,
               `2. Bank lines still pending: list_bank_transactions. For each, say what it looks like (a customer payment, a supplier payment, something else) and whether a matching invoice exists.`,
               `3. The trial balance over the period: trial_balance. Check that the debit and credit totals agree, and point out any suspense account that carries a balance.`,
-              `4. The VAT: vat_return over the period. Report the boxes and the balance due or refundable.`,
+              `4. The tax return: tax_return over the period. Report the boxes and the balance due or refundable.`,
               `5. What is still open: aged_balance at ${to}, receivable and payable.`,
               '',
               'Finish with a short list of what has to happen before this month can be locked, and ask before locking anything.',
@@ -1613,7 +1636,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
             text: [
               `Prepare the VAT return of company ${company_id} for ${from} to ${to}.`,
               '',
-              '1. vat_return for the period. Report every box with its amount, and say which ones are computed from the others.',
+              '1. tax_return for the period. Report every box with its amount, and say which ones are computed from the others.',
               '2. Check that nothing is missing: list_documents with state "draft" over the period. A draft invoice is in no box, and that is usually the error.',
               '3. Tie the VAT accounts back to the ledger: general_ledger on the VAT payable and VAT recoverable accounts for the period, and compare with the boxes.',
               '4. If the company supplied anything to another Member State: ec_sales_list for the period, and check its total against the European Union boxes of the return. Name every line it flags — a customer with no VAT number is a statement that cannot be filed.',

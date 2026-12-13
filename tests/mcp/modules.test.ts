@@ -78,8 +78,10 @@ describe('the loader', () => {
   it('offers nothing when no module is installed', async () => {
     const client = await connect([]);
     const names = (await client.listTools()).tools.map((tool) => tool.name);
+    // `tax_return` is the socle's periodic tax return, offered with or without
+    // a module; the corporate tax module's tools share its first word.
     expect(
-      names.filter((name) => /^(fixed_assets|assets|budgets|einvoicing|tax|crm|contracts)_/.test(name)),
+      names.filter((name) => /^(fixed_assets|assets|budgets|einvoicing|tax|crm|contracts)_/.test(name) && name !== 'tax_return'),
     ).toEqual([]);
     await client.close();
   });
@@ -126,7 +128,7 @@ describe('the loader', () => {
       'einvoicing_status',
       'einvoicing_validate',
     ]);
-    expect(names.filter((name) => name.startsWith('tax_')).sort()).toEqual([
+    expect(names.filter((name) => name.startsWith('tax_') && name !== 'tax_return').sort()).toEqual([
       'tax_adjustments',
       'tax_computations',
       'tax_declare_adjustment',

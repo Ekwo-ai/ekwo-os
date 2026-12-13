@@ -99,7 +99,7 @@ async function search(on: Backend, args: Record<string, unknown> = {}): Promise<
 
 async function closingOf(contact: string, to: string): Promise<string> {
   const statement = record(
-    await readTools.contactStatement(backend, { company_id: fx.companyId, contact_id: contact, from: '2000-01-01', to }),
+    await readTools.statementOfAccount(backend, { company_id: fx.companyId, contact_id: contact, from: '2000-01-01', to }),
   );
   return String(statement['closing_balance']);
 }

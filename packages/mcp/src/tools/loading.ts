@@ -49,7 +49,7 @@ export const CORE_TOOLS = [
   'record_payment',
   'trial_balance',
   'general_ledger',
-  'vat_return',
+  'tax_return',
 ] as const;
 
 /** The paragraph of the instructions an on-demand session adds. */

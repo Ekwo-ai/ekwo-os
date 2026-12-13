@@ -4,7 +4,7 @@
  * Every one of these is a query the signed-in user could have run themselves;
  * nothing here widens what they may see. The reports come from the schema's
  * own functions — `trial_balance`, `general_ledger`, `aged_balance`,
- * `subledger`, `vat_return`, `fec_lines` — rather than from sums computed here, because a
+ * `subledger`, `tax_return`, `fec_lines` — rather than from sums computed here, because a
  * second implementation of a balance is a second answer to the same question.
  */
 
@@ -37,7 +37,7 @@ export {
   generateFec,
   currencyRevaluation,
   analyticReport,
-  contactStatement,
+  statementOfAccount,
   ecSalesList,
   financialStatement,
   generalLedger,
@@ -52,6 +52,9 @@ export {
   subledger,
   suggestDuplicateContacts,
   trialBalance,
+  taxReturn,
+  // The former names of `statementOfAccount` and `taxReturn`, removed in 0.38.0.
+  contactStatement,
   vatReturn,
 } from '@ekwo-ai/core';
 
@@ -128,7 +131,7 @@ export const ListCompaniesInput = z.object({});
 export async function listCompanies(backend: Backend): Promise<unknown> {
   const companies = await backend.select<Row>({
     table: 'companies',
-    columns: ['id', 'name', 'country', 'fiscal_country', 'vat_number', 'currency_code'],
+    columns: ['id', 'name', 'country', 'fiscal_country', 'vat_number', 'tax_number', 'currency_code'],
     order: [{ column: 'name' }],
   });
   // Your role, and only yours. `company_members` shows every member of a
@@ -272,7 +275,8 @@ export const SearchContactsInput = z.object({
   company_id: companyId,
   query: z.string().min(1).optional().describe('Case-insensitive match on the contact name.'),
   contact_type: z.enum(['customer', 'supplier', 'both', 'employee', 'other']).optional(),
-  vat_number: z.string().min(1).optional().describe('Exact match, e.g. BE0123456749.'),
+  tax_number: z.string().min(1).optional().describe('Exact match on the tax number, e.g. BE0123456749.'),
+  vat_number: z.string().min(1).optional().describe('Deprecated: the former name of tax_number, which should be used instead. Removed in 0.38.0.'),
   include_merged: z
     .boolean()
     .optional()
@@ -285,7 +289,7 @@ export const SearchContactsInput = z.object({
     .boolean()
     .optional()
     .describe(
-      'true adds to each contact balance — debit minus credit of its posted receivable and payable lines up to balance_at, positive when the contact owes the company, negative when the company owes them, the closing_balance contact_statement gives for that day — and open_items, its lines a matching has not settled yet. Left out, names only, as fast as ever.',
+      'true adds to each contact balance — debit minus credit of its posted receivable and payable lines up to balance_at, positive when the contact owes the company, negative when the company owes them, the closing_balance statement_of_account gives for that day — and open_items, its lines a matching has not settled yet. Left out, names only, as fast as ever.',
     ),
   balance_at: isoDate.optional().describe('The day the balance is read at. Defaults to today; given, it asks for the balance.'),
 });
@@ -982,7 +986,7 @@ export const FinancialStatementInput = z.object({
   statement_code: z
     .string()
     .min(1)
-    .describe('Which scheme, from list_statements (BE-BNB-ABBR-BS, FR-2050, IFRS-SME-BS).'),
+    .describe('Which scheme, from list_financial_statements (BE-BNB-ABBR-BS, FR-2050, IFRS-SME-BS).'),
   from: periodFrom(),
   to: periodTo(),
 });

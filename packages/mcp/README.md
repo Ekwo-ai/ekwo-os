@@ -223,14 +223,23 @@ rows match — ask again with a higher limit or a narrower filter before reading
 page: `next_offset` in the answer is the `offset` to ask for next, and null
 once the list is whole; every row comes on exactly one page.
 
+**Names that changed in 0.37.0.** `tax_return`, `statement_of_account`,
+`list_financial_statements` and `settle_from_bank_statement` were called
+`vat_return`, `contact_statement`, `list_statements` and
+`settle_from_statement` until 0.36.0, and the field `vat_number` of
+`create_contact`, `search_contacts`, `update_company_profile`, `get_company`
+and `list_companies` is `tax_number`. The former names are still registered
+and accepted, as deprecated aliases that say so in their description, and are
+removed in 0.38.0.
+
 | Tool | What it does |
 |---|---|
 | `list_companies` | The companies you are a member of, with your role on each |
 | `get_company` | Financial years, lock dates, journals, default accounts |
 | `list_accounts` | The accounts a company works with, by code prefix, type or name. `include_all` for the whole chart |
-| `search_contacts` | Customers and suppliers, by name, type or VAT number. Merged contacts are in it, inactive, with `merged_into`; `include_merged: false` leaves them out. `with_balance: true` adds each contact's `balance` at `balance_at` (today by default; debit minus credit, positive when the contact owes, as `contact_statement`'s closing balance) and its `open_items`, read from `subledger()` in one call |
+| `search_contacts` | Customers and suppliers, by name, type or VAT number. Merged contacts are in it, inactive, with `merged_into`; `include_merged: false` leaves them out. `with_balance: true` adds each contact's `balance` at `balance_at` (today by default; debit minus credit, positive when the contact owes, as `statement_of_account`'s closing balance) and its `open_items`, read from `subledger()` in one call |
 | `suggest_duplicate_contacts` | The contacts that are probably one party, strongest first, one row per contact to absorb — the rows of one kept contact being one party: the contact to keep, a score, the evidence (the same VAT or registration number, the same bank account, the same e-mail address or phone beside names that agree, the words of the name weighed by how few contacts carry them — two names that each carry a word the other lacks, two given names before one family name, are not a pair on the name alone) and the simplest name the group carries, proposed for the kept contact. Writes nothing; `merge_contacts` joins a pair the user confirms |
-| `contact_statement` | The statement of account of one contact over a period: the balance carried forward, each posted line of their receivable and payable accounts with its running balance and how far it is matched, and the closing balance |
+| `statement_of_account` | The statement of account of one contact over a period: the balance carried forward, each posted line of their receivable and payable accounts with its running balance and how far it is matched, and the closing balance |
 | `list_tax_certificates` | The certificates the buyers handed over — resale, exemption, declarations of intent — with the territory each was given under and the days it covers |
 | `search_products` | The catalogue: code, unit, price, account and tax of what is sold and bought |
 | `list_documents` | Invoices, credit notes and quotes, filtered — by type (`doc_type`, or several with `doc_types`), state, contact, dates or number. Every type unless named: drafts include quotes and orders |
@@ -250,14 +259,14 @@ once the list is whole; every row comes on exactly one page.
 | `document_counts` | How many documents of each type and status are dated in each month of a period — a quote's or an order's quote status, `cancelled`, `overdue` for an invoice owed past its due date as `owed_on_documents` counts it, the payment state otherwise — and how many distinct customers the sale invoices posted in each month name, 0 in a month with none; drafts are in no row. The period defaults to the financial year that holds today, to today. Needs schema 0.36.0 |
 | `currency_revaluation` | What a close on a day would revalue: the receivables, payables and bank accounts still open in a foreign currency, at the closing rate recorded for that day, with the currencies that have none |
 | `subledger` | A receivable or payable account read contact by contact: per contact the balance brought forward, the debit and credit of the period, the closing balance, the lines of the period and those still open, the lines naming nobody in a row of their own; and the control of each account — its trial balance figures, the sum of its contacts and the difference, the lines naming nobody. `account_code` for one account, every receivable and payable account otherwise. Needs schema 0.26.0 |
-| `vat_return` | The boxes for a period, summed from the ledger |
+| `tax_return` | The boxes for a period, summed from the ledger |
 | `instalment_plan` | The payments on account the VAT scheme of a company asks for in a period: due, paid, outstanding |
 | `ec_sales_list` | The recapitulative statement of European Union supplies: one line per customer VAT number and per nature |
 | `portfolio_upcoming_filings` | *Portfolio* = the companies you may read: for an accounting firm, its clients ([`docs/firms.md`](../../docs/firms.md)). What falls due between two dates in every company you hold `filings.read` on. One row per company at least: a pack that names no deadline is listed without a date, and says so |
 | `portfolio_filings_touched_since` | Declarations that have gone and whose period received entries afterwards, across the same companies, with the company named |
 | `portfolio_overview` | What customers owe past their due date, and what is owed to suppliers past theirs, on one day, one row per company you hold `entries.read` on: `aged_balance` of each, summed, in the company's currency. A company with nothing open is a row of zeros |
 | `portfolio_lines` | The line a firm's cockpit draws per company, across the same companies as `portfolio_upcoming_filings`, in one call: the last entry and the last change, the drafts and the bank lines still to match, the financial year holding `on` (today by default) with its `financial_analysis`, and the returns falling due between `from` and `to`. A column is null, never zero, where you lack its capability on that company; `company_ids` narrows the answer |
-| `list_statements` / `financial_statement` | The schemes a company can be presented on, and one statement |
+| `list_financial_statements` / `financial_statement` | The schemes a company can be presented on, and one statement |
 | `financial_analysis` | Revenue, net result, equity, total and current assets, cash, receivables, payables and the other aggregates of an analysis, each with the accounts that make it, as the country pack defines them, or read by account type through the generic framework where it defines none — `source` says which ([`docs/analysis.md`](../../docs/analysis.md)) |
 | `list_analytic_axes` | The analytic axes of a company — a cost centre, a project, a site — and the values of each, which may nest, with `required_on`, the lines that must carry the axis whole at posting |
 | `analytic_report` | The income, expense, result and fixed-asset movement of each value of one axis over a period, from the posted ledger, the whole income statement included, a parent with the subtotal of the values below it, `unassigned`, the part no share of the axis reaches, and `total` ([decision 0076](../../docs/decisions/0076-an-analytic-value-is-entered-on-the-line.md)) |
@@ -294,7 +303,7 @@ once the list is whole; every row comes on exactly one page.
 | `create_bank_account` | Registers an account from its identifier, in the scheme the company's country uses (an IBAN, a routing number and an account number, a sort code and an account number…), and wires it to the bank journal, through `create_bank_account()` of the schema. Its bank is `bank_scheme` and `bank_identifier` in any scheme of `bank_identifier_schemes` (`bic`, `aba`, `sort-code`, `bsb`, `ifsc`…), checked; `bic` alone is a BIC. Running it twice with the same identifier creates nothing; a name another account carries is refused |
 | `update_bank_account` | Keeps on an account the profile of its CSV statements (`statement_profile`, the `CsvStatementProfile` of `@ekwo-ai/csv-statement`), checked as the reader checks it, or forgets it with `null`; `list_bank_accounts` returns it |
 | `create_bank_transaction` | One statement line by hand, for an installation with no feed |
-| `settle_from_statement` | Books a statement line as the payment it is and matches it against the documents or open items named, in one entry — with `amounts`, how much settles each; with `extra_lines`, the fee a payment provider kept or the charges of a bank, on the account and with the tax the user names. The line balances to the cent or is refused (`settlement_unbalanced`); extra lines alone settle a bank charge |
+| `settle_from_bank_statement` | Books a statement line as the payment it is and matches it against the documents or open items named, in one entry — with `amounts`, how much settles each; with `extra_lines`, the fee a payment provider kept or the charges of a bank, on the account and with the tax the user names. The line balances to the cent or is refused (`settlement_unbalanced`); extra lines alone settle a bank charge |
 | `import_bank_statement` | A statement file (`camt.053`, `coda`, `cfonb120`, or `csv` with `bank_account_id` and `csv_profile`, the profile of its columns) into statements and pending lines. A CSV without `csv_profile` is read with the profile kept on the account; one given is kept on the account once the import succeeds, so the lay-out of a bank is described once for every member and every way in. Books nothing; the same file twice creates nothing; an unknown account or a statement that does not add up is refused by name, a missing statement is signalled |
 | `lock_period` | Moves the accounting and VAT lock dates. Needs `company.write`. |
 | `opening_balance` | The trial balance of whatever kept the books before, as the opening entry — of the first day of the year, or of `opening_date`, the day inside it the books were taken over. `items` are the invoices and credit notes still open that day: each a posted document with its number, payment reference and due date, which statement matching finds like an invoice issued here; the items of an account must add up to its line |
@@ -319,7 +328,7 @@ at, and those somebody pinned with `pin_accounts`. `include_all` returns the
 whole chart, and every write tool still accepts any account of it.
 
 `post_document`, `accept_document`, `decline_document`, `undo_document_answer`, `cancel_document`, `reverse_entry`, `record_payment`,
-`update_document_lines`, `unreconcile`, `settle_from_statement`, `lock_period`, `opening_balance`, `import_books`,
+`update_document_lines`, `unreconcile`, `settle_from_bank_statement`, `lock_period`, `opening_balance`, `import_books`,
 `close_fiscal_year`, `reopen_fiscal_year`, `close_fiscal_year_finally`, `revoke_invitation`, `remove_member`,
 `set_member_role`, `revoke_api_key` and `revoke_share` are annotated destructive in the protocol, so a client can ask
 before calling them.
@@ -386,7 +395,7 @@ a session starts with the tools of a first session — `status`,
 `list_companies`, `get_company`, `list_accounts`, `describe_pack`,
 `search_contacts`, `create_contact`, `list_documents`, `get_document`,
 `create_document`, `post_document`, `record_payment`, `trial_balance`,
-`general_ledger`, `vat_return` — and two more:
+`general_ledger`, `tax_return` — and two more:
 
 | Tool | What it does |
 |---|---|
@@ -426,7 +435,7 @@ The instructions of the handshake are a first session in five steps:
 `list_companies`, then `get_company` for the financial years and the lock
 dates, then `list_accounts` and the taxes resource for the codes a line names,
 then `search_contacts` and `create_document`, and `post_document` once the user
-agrees. They say how to read `vat_return`, how a posted document or entry is
+agrees. They say how to read `tax_return`, how a posted document or entry is
 corrected (`cancel_document`, `reverse_entry`), and that a refusal comes with
 its next step. The descriptions of those tools each name the tool to call next.
 [`docs/agents.md`](../../docs/agents.md) is the same session for the person
@@ -492,7 +501,7 @@ try a first session:
 4. **"They paid 500 on the 10th."** `record_payment`; the invoice becomes
    partially paid.
 5. **"Show me the trial balance and the VAT for the quarter."**
-   `trial_balance` and `vat_return`.
+   `trial_balance` and `tax_return`.
 6. **"Lock June."** `lock_period`; anything dated in June is then refused with
    `period_locked:`.
 

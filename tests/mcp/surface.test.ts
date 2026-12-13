@@ -25,7 +25,7 @@ const READ_TOOLS = [
   'list_accounts',
   'search_contacts',
   'suggest_duplicate_contacts',
-  'contact_statement',
+  'statement_of_account',
   'list_tax_certificates',
   'search_products',
   'list_documents',
@@ -48,14 +48,14 @@ const READ_TOOLS = [
   'document_counts',
   'currency_revaluation',
   'subledger',
-  'vat_return',
+  'tax_return',
   'instalment_plan',
   'ec_sales_list',
   'portfolio_upcoming_filings',
   'portfolio_filings_touched_since',
   'portfolio_overview',
   'portfolio_lines',
-  'list_statements',
+  'list_financial_statements',
   'financial_statement',
   'financial_analysis',
   'list_analytic_axes',
@@ -95,7 +95,7 @@ const WRITE_TOOLS = [
   'undo_leave_line_unnamed',
   'reconcile_many',
   'reconcile_with_difference',
-  'settle_from_statement',
+  'settle_from_bank_statement',
   'create_bank_account',
   'update_bank_account',
   'create_bank_transaction',
@@ -226,22 +226,47 @@ describe('what the server says it is', () => {
   });
 });
 
+/**
+ * The tools renamed in 0.37.0, by their former name: each is still registered
+ * under it until 0.38.0, as the fixed assets tools were in 0.10.0
+ * (`docs/releasing.md`, "Names that change before 1.0").
+ */
+const FORMER_NAMES: Record<string, string> = {
+  vat_return: 'tax_return',
+  contact_statement: 'statement_of_account',
+  list_statements: 'list_financial_statements',
+  settle_from_statement: 'settle_from_bank_statement',
+};
+
 describe('the tools a client is offered', () => {
   it('are the ones this release ships, and nothing else', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...READ_TOOLS, ...WRITE_TOOLS].sort());
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...READ_TOOLS, ...WRITE_TOOLS, ...Object.keys(FORMER_NAMES)].sort());
+  });
+
+  it('keep a renamed tool under its former name, which does the same and names the one to call', async () => {
+    const { tools } = await client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    for (const [former, current] of Object.entries(FORMER_NAMES)) {
+      const old = byName.get(former);
+      const now = byName.get(current);
+      expect(old?.description, former).toMatch(new RegExp(`^Deprecated: the former name of ${current}, .* removed in 0\\.38\\.0\\.`));
+      expect(old?.description, former).toContain(now?.description ?? '?');
+      expect(old?.inputSchema, former).toEqual(now?.inputSchema);
+      expect(old?.annotations?.readOnlyHint, former).toBe(now?.annotations?.readOnlyHint);
+    }
   });
 
   it('say which statement and which return they mean, in the words of the glossary', async () => {
     const { tools } = await client.listTools();
     const said = (name: string): string => tools.find((tool) => tool.name === name)?.description ?? '';
     for (const [name, sentence] of [
-      ['list_statements', STATEMENT_IS.financial],
+      ['list_financial_statements', STATEMENT_IS.financial],
       ['financial_statement', STATEMENT_IS.financial],
-      ['contact_statement', STATEMENT_IS.account],
+      ['statement_of_account', STATEMENT_IS.account],
       ['import_bank_statement', STATEMENT_IS.bank],
-      ['settle_from_statement', STATEMENT_IS.bank],
-      ['vat_return', TAX_RETURN_IS],
+      ['settle_from_bank_statement', STATEMENT_IS.bank],
+      ['tax_return', TAX_RETURN_IS],
     ] as const) {
       expect(said(name), name).toContain(sentence);
     }
@@ -282,8 +307,8 @@ describe('the tools a client is offered', () => {
     expect(byName.get('list_documents')?.description).toContain('draft quotes and orders');
     expect(byName.get('search_contacts')?.description).toContain('include_merged: false');
     expect(byName.get('list_bank_transactions')?.description).toContain('include_inactive_accounts: false');
-    expect(byName.get('vat_return')?.description).toContain('read live from the ledger');
-    expect(byName.get('vat_return')?.description).toContain('filing carries it');
+    expect(byName.get('tax_return')?.description).toContain('read live from the ledger');
+    expect(byName.get('tax_return')?.description).toContain('filing carries it');
     expect(byName.get('general_ledger')?.description).toContain('truncated is true only when');
     expect(byName.get('journal_book')?.description).toContain('truncated is true only when');
   });
@@ -495,7 +520,7 @@ describe('resources and prompts', () => {
     const text = (close.messages[0]?.content as { text: string }).text;
     expect(text).toContain(fx.companyId);
     expect(text).toContain('list_bank_transactions');
-    expect(text).toContain('vat_return');
+    expect(text).toContain('tax_return');
 
     const vat = await client.getPrompt({
       name: 'prepare_vat_return',
