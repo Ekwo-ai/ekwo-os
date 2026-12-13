@@ -24,6 +24,10 @@ const sourceOf = (name: string): EinvoiceSource => {
   };
 };
 
+/** The case whose goods went to an address of their own. */
+const DELIVERED =
+  CASES.find((each) => (each.input.header as unknown as Record<string, unknown>)['delivery_country'] != null)?.name ?? '';
+
 const facturX = (source: EinvoiceSource): string => EINVOICE_FORMATS['factur-x-en16931']?.write(source).content ?? '';
 
 const withHeader = (source: EinvoiceSource, changes: Record<string, unknown>): EinvoiceSource => ({
@@ -51,7 +55,7 @@ describe('the parties and the delivery of a Factur-X invoice', () => {
   });
 
   it('writes the address the goods went to (BG-15) from the columns the UBL file reads', () => {
-    const source = sourceOf('invoice-intra-community');
+    const source = sourceOf(DELIVERED);
     const file = facturX(source);
     expect(EINVOICE_FORMATS['peppol-bis-3']?.write(source).content).toContain('<cac:DeliveryLocation>');
     expect(file).toMatch(
@@ -64,7 +68,7 @@ describe('the parties and the delivery of a Factur-X invoice', () => {
   });
 
   it('reports a delivery address without a country (BR-57)', () => {
-    const source = withHeader(sourceOf('invoice-intra-community'), { delivery_country: null });
+    const source = withHeader(sourceOf(DELIVERED), { delivery_country: null });
     const codes = (EINVOICE_FORMATS['factur-x-en16931']?.write(source).violations ?? []).map((each) => each.code);
     expect(codes).toContain('BR-57');
   });
