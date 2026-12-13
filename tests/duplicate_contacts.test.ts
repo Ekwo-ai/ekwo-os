@@ -459,6 +459,11 @@ describe('what is never proposed', () => {
     const a = await contact('Oakhurst Joinery');
     const b = await contact('Joinery Oakhurst');
     const c = await contact('Oakhurst Joinery Ltd', { vat: 'TEST-VAT-0401' });
+    // The group keeps its oldest contact, and three created in one
+    // millisecond fall back to the order of their ids: when that keeps `c`,
+    // `a` and `b` are two rows of it and no pair of each other. One of the
+    // pair is the oldest.
+    await older(a, 1);
     expect(await pairOf(a, b)).toBeDefined();
     const pair = await pairOf(a, b);
     await asUser(db, accountant, () => db.query(`select merge_contacts($1, $2)`, [pair?.keep_id, pair?.absorb_id]));
