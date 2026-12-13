@@ -1593,8 +1593,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     }),
   );
 
-  // The periodic tax return of any country, prepared. `prepare_vat_return` is
-  // its former name, registered beside it until 0.38.0.
+  // The periodic tax return of any country, prepared.
   const prepareTaxReturn = {
     title: 'Prepare a tax return',
     description: 'Pull the boxes of the periodic tax return for a period and check them against the ledger before anything is filed.',
@@ -1626,15 +1625,6 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
     ],
   });
   server.registerPrompt('prepare_tax_return', prepareTaxReturn, prepareTaxReturnMessages);
-  server.registerPrompt(
-    'prepare_vat_return',
-    {
-      ...prepareTaxReturn,
-      title: `${prepareTaxReturn.title} (deprecated name)`,
-      description: `Deprecated: the former name of prepare_tax_return, which does the same and should be called instead. This name is removed in 0.38.0. ${prepareTaxReturn.description}`,
-    },
-    prepareTaxReturnMessages,
-  );
 
   // ------------------------------------------------------------------ modules
   //
