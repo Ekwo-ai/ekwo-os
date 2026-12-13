@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error — a plain script of the repository, with no types of its own
-import { publishOrder, staleRanges, workspaces } from '../scripts/publish.mjs';
+import { distTag, publishOrder, staleRanges, workspaces } from '../scripts/publish.mjs';
 
 /**
  * What a release publishes is read from the workspaces. The list used to be
@@ -63,5 +63,25 @@ describe('the release workflow', () => {
 
   it('pins the npm version that supports trusted publishing', () => {
     expect(workflow).toMatch(/npm install -g npm@11\.\d+\.\d+/);
+  });
+});
+
+describe('the dist-tag a version is published under', () => {
+  it('is next for a pre-release, whatever its identifiers', () => {
+    for (const version of ['1.0.0-rc.1', '1.0.0-rc.12', '0.38.0-beta', '2.0.0-alpha.1', '1.0.0-0.3.7', '1.0.0-x.7.z.92', '1.0.0-rc.1+build.5']) {
+      expect(distTag(version), version).toBe('next');
+    }
+  });
+
+  it('is latest for a plain version, build metadata or not', () => {
+    for (const version of ['0.38.0', '1.0.0', '10.20.30', '1.0.0+build.5']) {
+      expect(distTag(version), version).toBe('latest');
+    }
+  });
+
+  it('is what every package of this checkout is published under', () => {
+    for (const entry of publishOrder() as Entry[]) {
+      expect(distTag(entry.version), entry.name).toBe(entry.version.includes('-') ? 'next' : 'latest');
+    }
   });
 });

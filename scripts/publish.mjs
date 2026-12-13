@@ -25,6 +25,11 @@
  * skipped, so a run that stopped half way is run again.
  *
  * It never publishes from a pull request: `--for-real` is refused there.
+ *
+ * A pre-release — `1.0.0-rc.1`, any version with a pre-release part — goes to
+ * the npm dist-tag `next`, never `latest`, so `npm install` and `npx …@latest`
+ * keep answering the last stable release; every other version goes to
+ * `latest` (`distTag()`).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -129,6 +134,17 @@ export function staleRanges(from = root) {
   return problems;
 }
 
+/**
+ * The npm dist-tag a version is published under: `next` for a pre-release of
+ * semantic versioning — a hyphen and dot-separated identifiers after the
+ * patch number, `1.0.0-rc.1`, `0.38.0-beta` — and `latest` for a plain
+ * version. Build metadata (`+…`) alone does not make a pre-release.
+ */
+export function distTag(version) {
+  const [withoutBuild] = String(version).split('+');
+  return /^\d+\.\d+\.\d+-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$/.test(withoutBuild ?? '') ? 'next' : 'latest';
+}
+
 function run(command, args, options = {}) {
   return execFileSync(command, args, { cwd: root, encoding: 'utf8', ...options }).trim();
 }
@@ -188,10 +204,10 @@ function main() {
       console.log(`= ${label} is already on the registry`);
       continue;
     }
-    const args = ['publish', '--workspace', entry.directory, '--access', 'public'];
+    const args = ['publish', '--workspace', entry.directory, '--access', 'public', '--tag', distTag(entry.version)];
     if (!forReal) args.push('--dry-run');
     else if (inActions) args.push('--provenance');
-    console.log(`${forReal ? '+' : '?'} ${label}${entry.needs.length > 0 ? `  (after ${entry.needs.join(', ')})` : ''}`);
+    console.log(`${forReal ? '+' : '?'} ${label} as ${distTag(entry.version)}${entry.needs.length > 0 ? `  (after ${entry.needs.join(', ')})` : ''}`);
     execFileSync('npm', args, { cwd: root, stdio: forReal ? 'inherit' : ['ignore', 'ignore', 'inherit'] });
   }
   console.log(

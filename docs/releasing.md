@@ -250,7 +250,10 @@ the tag) before its trusted publisher can be set.
 ### Releasing
 
 Pushing the tag runs `npm ci`, `npm run release:check`, the typecheck, the build and
-`npm run release:publish -- --for-real`. A version the registry already holds
+`npm run release:publish -- --for-real`. A pre-release — `1.0.0-rc.1`, any
+`x.y.z-…` — is published under the dist-tag `next`, so `npm install` and
+`npx ekwo-os@latest` keep the last stable release; a plain version is
+published under `latest`. A version the registry already holds
 is skipped, so a run that stopped half way is simply re-run. A package's npm
 page then shows *Built and signed on GitHub Actions*, and
 `npm audit signatures` verifies it.
