@@ -132,8 +132,9 @@ describe('an archive written while a former column existed', () => {
 });
 
 describe('a name of the packages under its former name', () => {
-  it('is the same function of @ekwo-ai/core, settling from a bank statement', () => {
-    expect(core.settleFromStatement).toBe(core.settleFromBankStatement);
+  it('is gone from @ekwo-ai/core, settling from a bank statement', () => {
+    expect(core.settleFromBankStatement).toBeTypeOf('function');
+    expect(core).not.toHaveProperty('settleFromStatement');
   });
 
   it('is a command of the line, answered with the document of the new one', async () => {

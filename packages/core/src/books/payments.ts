@@ -69,9 +69,6 @@ export interface SettleFromBankStatementArgs {
   extra_lines?: SettlementExtraLine[] | undefined;
 }
 
-/** @deprecated The former name of `SettleFromBankStatementArgs`, removed in 0.38.0. */
-export type SettleFromStatementArgs = SettleFromBankStatementArgs;
-
 interface OpenItem {
   line_id: string;
   contact_id: string | null;
@@ -425,6 +422,3 @@ export async function settleFromBankStatement(
   });
   return { transaction: settled[0] ?? null, settled_lines: lineIds };
 }
-
-/** @deprecated The former name of `settleFromBankStatement()`, removed in 0.38.0. */
-export const settleFromStatement = settleFromBankStatement;
