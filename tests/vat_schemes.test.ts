@@ -264,8 +264,8 @@ describe('a company on a scheme with instalments', () => {
   it('is printed by ekwo status, with the scheme recorded for today', async () => {
     const report = await status(adapt(db, db), await listMigrations(migrationsPath));
     const printed = report.companies.find((c) => c.name === 'Annual filer')!;
-    expect(printed.vatScheme?.code).toBe(withInstalments.code);
-    expect(report.companies.find((c) => c.name === 'No scheme')!.vatScheme).toBeNull();
+    expect(printed.taxScheme?.code).toBe(withInstalments.code);
+    expect(report.companies.find((c) => c.name === 'No scheme')!.taxScheme).toBeNull();
   });
 
   it('lists the instalments beside the annual return, and no periodic return', async () => {

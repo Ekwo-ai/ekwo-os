@@ -6,7 +6,7 @@
  * — and both answer from what was posted. The form, its boxes and the cadence
  * a company files it on are country pack data the database reads; nothing of
  * a country is here. They lived in the MCP server until the command line
- * printed the same declarations, as `ekwo vat` and `ekwo ecsl`. Both prepare
+ * printed the same declarations, as `ekwo tax-return` and `ekwo ecsl`. Both prepare
  * figures; neither files anything.
  */
 
