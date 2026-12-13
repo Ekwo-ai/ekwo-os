@@ -189,7 +189,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -218,7 +218,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -299,7 +299,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -320,7 +320,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -518,10 +518,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('EG', 'مصر', '{"en":"Egypt"}'::jsonb, array['ar', 'en']::text[], 'EGP', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', default, default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, 'month'::declaration_period)
+  ('EG', 'مصر', '{"en":"Egypt"}'::jsonb, array['ar', 'en']::text[], 'EGP', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', default, default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -555,8 +554,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -578,7 +576,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Electronic invoicing is obligatory in Egypt and this pack still leaves all four fields above empty, for the reason packs/sa/, packs/vn/ and packs/kr/ leave them empty: the ETA electronic invoice (B2B) and electronic receipt (B2C) systems are a clearance regime, not an exchange between two parties'' own access points — a document is submitted to ETA, which validates it against its own schema and returns a UUID and, for a business invoice, a digital signature reference before the document is valid — and none of it is an EN 16931 profile a brick of packages/formats writes, so `mandatory_from` would name a day with no `profile` to say what became obligatory on it. This pack''s research verified one fact at a directly-fetchable ETA page: ''As of April 1, 2023, no entity will be allowed to import, export or deal with the customs system except for entities that issue and deal with electronic tax invoices'' (eta.gov.eg, home page). The rollout itself was phased over several years by taxpayer size, starting with large taxpayers registered at the Large Taxpayers Centre from November 2020 under Ministerial Decision No. 188 of 2020, and reaching the last waves of ordinary VAT-registered businesses by 2023; this pack''s research could not open Ministerial Decision No. 188 of 2020 itself, nor the later wave-by-wave decisions, at a directly-fetchable official text, and does not invent the dates of intermediate waves from a secondary source. A second, separate obligation reaches business-to-consumer receipts (e-receipt), phased from 2022 and tightened by ETA Decision No. 281 of 2025 for taxpayers on a published list from 15 September 2025; this pack''s research could not open Decision No. 281 of 2025 either. `party_scheme` and `vat_scheme` stay null because Egypt is not on the Peppol participant identifier scheme list and issues no ISO 6523 identifier: what an Egyptian electronic invoice carries instead is the seller''s and buyer''s Tax Registration Numbers and the ETA-issued UUID, neither of which this pack''s fields hold. docs/international.md carries the rest of what the core cannot say about a clearance system.',
   einvoice_source_key           = 'eta-home',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

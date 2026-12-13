@@ -258,9 +258,9 @@ describe('an opening on the day the books were taken over', () => {
     );
     expect(line.number).toBe('F2026-0101');
 
-    // settle_from_statement() books the receipt and matches it by reconcile().
+    // settle_from_bank_statement() books the receipt and matches it by reconcile().
     await asUser(db, fx.ownerId, () =>
-      db.query(`select settle_from_statement($1, $2::uuid[])`, [tx.id, byReference[0]!.line_ids]),
+      db.query(`select settle_from_bank_statement($1, $2::uuid[])`, [tx.id, byReference[0]!.line_ids]),
     );
     const invoice = await one<{ payment_state: string; amount_residual: string }>(
       db,

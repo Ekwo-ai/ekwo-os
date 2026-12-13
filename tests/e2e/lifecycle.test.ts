@@ -165,7 +165,7 @@ describe.each(countries)('%s — installed at 1.0.0, then a whole year', (countr
     for (const period of expected.periods) {
       const boxes = await rows<{ box: string; kind: string; amount: string }>(
         pg,
-        `select box, kind, amount::text from vat_return($1, $2::date, $3::date)
+        `select box, kind, amount::text from tax_return($1, $2::date, $3::date)
           order by sequence, kind`,
         [companyId, period.from, period.to],
       );

@@ -214,7 +214,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -242,7 +242,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -327,7 +327,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -348,7 +348,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -525,10 +525,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('LV', 'Latvija', '{}'::jsonb, array['lv']::text[], 'EUR', '2110', '5035', '5095', '7390', '3080', '6010', '7010', '2320', '2310', 'PIL', 'IEP', 'CIT', 'lv', 'result_accounts', '3090', '3090', null, 'SAK', 'half_up', default, '8070', '8140', null, null, null, null, '5090', '2160', null, null)
+  ('LV', 'Latvija', '{}'::jsonb, array['lv']::text[], 'EUR', '2110', '5035', '5095', '7390', '3080', '6010', '7010', '2320', '2310', 'PIL', 'IEP', 'CIT', 'lv', 'result_accounts', '3090', '3090', null, 'SAK', 'half_up', default, '8070', '8140', null, null, null, null, '5090', '2160', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -562,8 +561,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -586,7 +584,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Grāmatvedības likuma 11. panta četrpadsmitā daļa — attaisnojuma dokumentu, kuru uzņēmums izsniedz citam Latvijas Republikā reģistrētam uzņēmumam samaksāšanai, noformē kā strukturētu elektronisko rēķinu atbilstoši standartam LVS EN 16931-1:2017. Pārejas noteikumu 8. punkts (05.06.2025. likuma redakcijā) atliek šo pienākumu darījumiem starp uzņēmumiem, kas nav budžeta iestādes, līdz 2028. gada 1. janvārim (sākotnēji plānotā 2026. gada 1. janvāra vietā). Attiecībā uz rēķiniem budžeta iestādēm pienākums jau piemērojams kopš 2025. gada 1. janvāra, ar pārejas periodu līdz 2026. gada 1. janvārim līgumiem, kas noslēgti līdz 2024. gada 31. decembrim (pārejas noteikumu 9. punkts); strukturēto rēķinu datu nodošana Valsts ieņēmumu dienestam sākas 2026. gada 1. janvārī budžeta iestāžu darījumiem un 2028. gada 1. janvārī pārējiem uzņēmumiem (pārejas noteikumu 10. punkts). Likums neparedz vienotu tīklu; rēķinu var nosūtīt caur e-adresi vai jebkuru Peppol pieejas punktu. Šis pakas modelis izmanto peppol-bis-3 profilu, jo tas ir standarts LVS EN 16931-1:2017 atbilstošs sintakses profils, ko faktiski izmanto e-adreses un komerciālo Peppol operatoru starpā (sk. docs/international.md par to, ka likums pats neuzspiež konkrētu sintaksi).',
   einvoice_source_key           = 'gramatvedibas-likums',
   party_scheme                  = '0218',
-  vat_scheme                    = '0219',
+  tax_number_scheme             = '0219',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'camt.052']::text[],
   payment_formats               = array['pain.001']::text[],

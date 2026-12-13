@@ -544,7 +544,7 @@ describe('the brick the declaring pack names', () => {
     expect(format, `no brick for ${regime.format}`).toBeDefined();
 
     // The producer is identified as the regime requires: here, by the seller's own tax number.
-    const own = (await one<{ v: string }>(db, `select vat_number as v from companies where id = $1`, [declaring.companyId])).v;
+    const own = (await one<{ v: string }>(db, `select tax_number as v from companies where id = $1`, [declaring.companyId])).v;
     const system: FiscalSystem = { ...SYSTEM, producerTaxId: own };
     const first = await fiscaliseDocument(declaring.backend, await sale(db, declaring), { system, generatedAt: AT });
     expect(first['violations']).toEqual([]);
@@ -568,7 +568,7 @@ describe('the brick the declaring pack names', () => {
 
   it('puts the QR code of the record of its issue on the PDF, with the words and the mention the pack prescribes', async () => {
     const regime = declaring.pack.documents.einvoice_fiscalisation!;
-    const own = (await one<{ v: string }>(db, `select vat_number as v from companies where id = $1`, [declaring.companyId])).v;
+    const own = (await one<{ v: string }>(db, `select tax_number as v from companies where id = $1`, [declaring.companyId])).v;
     const system: FiscalSystem = { ...SYSTEM, producerTaxId: own };
     const documentId = await sale(db, declaring);
     expect(await readVerification(declaring.backend, documentId, declaring.companyId)).toBeNull();

@@ -141,7 +141,7 @@ describe.each(filers.map((pack) => [pack.slug, pack] as const))(
         // figure, and a form filed in whole units freezes it rounded.
         `select box, kind,
                 trim_scale(round_amount(amount, filing_rounding($1, report_code)))::text as amount
-           from vat_return($1, $2::date, $3::date)
+           from tax_return($1, $2::date, $3::date)
           where not hidden order by box, kind`,
         [companyId, period.from, period.to],
       );

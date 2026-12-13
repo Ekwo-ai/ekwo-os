@@ -16,10 +16,10 @@ import { allPacks, declarationPeriods, packWhere } from './helpers/packs.js';
 // for goods and services in a third, and with the return in the fourth. So the
 // statement had no cadence of its own to read, and refused no period at all.
 //
-// What is proved here: the table records one row per declaration, the
-// deprecated column is a mirror of one of those rows and never a second place
-// the fact is decided, each guard reads the cadence of the form it is about,
-// and both guards still refuse only what is certain.
+// What is proved here: the table records one row per declaration, and is the
+// one place the cadence is decided (the column was removed in 0.38.0), each
+// guard reads the cadence of the form it is about, and both guards still
+// refuse only what is certain.
 
 let db: PGlite;
 
@@ -104,9 +104,14 @@ describe('a company records a cadence per declaration', () => {
   });
 });
 
-describe('the deprecated column is a mirror and never a second answer', () => {
-  it('follows the row recorded for the periodic return', async () => {
+describe('the cadence of the periodic return is its row, and nothing else', () => {
+  // `companies.vat_period` mirrored this row until 0.38.0, which removed it
+  // (`20261213140000_the_former_names_are_removed`): the row is the one place
+  // the cadence is read.
+  it('is read from the row recorded for the periodic return', async () => {
     const company = await newCompany(db, { country: choice.manifest.country, name: 'Miroir' });
+    const periodic = () =>
+      one<{ period: string | null }>(db, 'select filing_period($1, periodic_return_code($1))::text as period', [company.companyId]);
     await asUser(db, company.ownerId, async () => {
       await db.query(
         `insert into company_filing_periods (company_id, report_code, period)
@@ -114,11 +119,7 @@ describe('the deprecated column is a mirror and never a second answer', () => {
         [company.companyId, form, files],
       );
     });
-    expect(await one<{ vat_period: string | null }>(
-      db,
-      'select vat_period::text as vat_period from companies where id = $1',
-      [company.companyId],
-    )).toEqual({ vat_period: files });
+    expect(await periodic()).toEqual({ period: files });
 
     await asUser(db, company.ownerId, async () => {
       await db.query(
@@ -127,48 +128,12 @@ describe('the deprecated column is a mirror and never a second answer', () => {
         [company.companyId, form, asked],
       );
     });
-    expect(await one<{ vat_period: string | null }>(
-      db,
-      'select vat_period::text as vat_period from companies where id = $1',
-      [company.companyId],
-    )).toEqual({ vat_period: asked });
+    expect(await periodic()).toEqual({ period: asked });
 
     await asUser(db, company.ownerId, async () => {
       await db.query('delete from company_filing_periods where company_id = $1', [company.companyId]);
     });
-    expect(await one<{ vat_period: string | null }>(
-      db,
-      'select vat_period::text as vat_period from companies where id = $1',
-      [company.companyId],
-    )).toEqual({ vat_period: null });
-  });
-
-  it('records a write to the column as what it is: a cadence for the periodic return', async () => {
-    // Everything written before the table existed names the column and nothing
-    // else. Such a writer stays correct without learning a table, and what it
-    // wrote is readable where every other cadence is.
-    const company = await newCompany(db, { country: choice.manifest.country, name: 'Ancien écrivain' });
-    await asUser(db, company.ownerId, async () => {
-      await db.query('update companies set vat_period = $2::declaration_period where id = $1', [
-        company.companyId,
-        files,
-      ]);
-    });
-    expect(await rows<{ report_code: string; period: string }>(
-      db,
-      `select report_code, period::text as period from company_filing_periods
-        where company_id = $1`,
-      [company.companyId],
-    )).toEqual([{ report_code: form, period: files }]);
-
-    await asUser(db, company.ownerId, async () => {
-      await db.query('update companies set vat_period = null where id = $1', [company.companyId]);
-    });
-    expect(await rows(
-      db,
-      'select report_code from company_filing_periods where company_id = $1',
-      [company.companyId],
-    )).toEqual([]);
+    expect(await periodic()).toEqual({ period: null });
   });
 
   it('names the periodic return by asking the pack, not by knowing a country', async () => {
@@ -198,7 +163,7 @@ describe('each guard reads the cadence of the declaration it is about', () => {
   beforeAll(async () => {
     filer = await newCompany(db, { country: choice.manifest.country, name: 'Deux cadences' });
     await db.query(
-      `insert into tax_report_templates (country, code, name, periods, is_periodic_return)
+      `insert into tax_return_forms (country, code, name, periods, is_periodic_return)
        values ($1, $2, 'A statement of its own', array[$3, $4]::declaration_period[], false)`,
       [choice.manifest.country, statement, asked, files],
     );
@@ -215,7 +180,7 @@ describe('each guard reads the cadence of the declaration it is about', () => {
   }, 60_000);
 
   it('refuses the return on a cadence the company does not file it on', async () => {
-    const message = await expectError(db, 'select * from vat_return($1, $2::date, $3::date)', [
+    const message = await expectError(db, 'select * from tax_return($1, $2::date, $3::date)', [
       filer.companyId,
       ...RANGE[asked]!,
     ]);
@@ -225,7 +190,7 @@ describe('each guard reads the cadence of the declaration it is about', () => {
 
   it('answers the return on the cadence the company does file it on', async () => {
     const [from, to] = RANGE[files]!;
-    const boxes = await rows(db, 'select * from vat_return($1, $2::date, $3::date)', [
+    const boxes = await rows(db, 'select * from tax_return($1, $2::date, $3::date)', [
       filer.companyId,
       from,
       to,
@@ -281,7 +246,7 @@ describe('each guard reads the cadence of the declaration it is about', () => {
   it('imposes nothing on a company that has recorded no cadence for a form', async () => {
     const silent = await newCompany(db, { country: choice.manifest.country, name: 'Sans cadence' });
     const [from, to] = RANGE[asked]!;
-    const boxes = await rows(db, 'select * from vat_return($1, $2::date, $3::date)', [
+    const boxes = await rows(db, 'select * from tax_return($1, $2::date, $3::date)', [
       silent.companyId,
       from,
       to,
@@ -290,7 +255,7 @@ describe('each guard reads the cadence of the declaration it is about', () => {
   });
 
   it('refuses nothing for a range that is no filing period at all', async () => {
-    const boxes = await rows(db, 'select * from vat_return($1, $2::date, $3::date)', [
+    const boxes = await rows(db, 'select * from tax_return($1, $2::date, $3::date)', [
       filer.companyId,
       '2026-07-01',
       '2026-07-15',

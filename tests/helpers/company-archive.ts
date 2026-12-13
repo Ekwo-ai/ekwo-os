@@ -665,7 +665,7 @@ export async function figures(db: PGlite, reader: string, f: Furnished, golden: 
     ),
     taxReturn: await rows(
       db,
-      `select box, kind, amount::text from vat_return($1, $2::date, $3::date) order by box, kind`,
+      `select box, kind, amount::text from tax_return($1, $2::date, $3::date) order by box, kind`,
       [f.companyId, f.period.from, f.period.to],
     ),
     drift: await rows(db, `select to_jsonb(d)::text as row from filing_drift($1) d`, [f.filingId]),

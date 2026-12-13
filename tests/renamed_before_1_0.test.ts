@@ -1,15 +1,12 @@
 /**
- * The names renamed before 1.0, and the former names kept for one minor
- * release (`docs/releasing.md`, "Names that change before 1.0").
+ * The names renamed before 1.0 (`docs/releasing.md`, "Names that change
+ * before 1.0"): they arrived in 0.37.0 beside the former ones, and 0.38.0
+ * removed the former ones (`20261213140000_the_former_names_are_removed`),
+ * with the legacy fields of the periodic return.
  *
- * What a client of an earlier release relies on is that every former name
- * still answers what it did: a function under its former name is a wrapper
- * over the new one and answers the same rows; a table under its former name
- * is a view of the same rows, written through; a column under its former name
- * holds the value of its successor whichever of the two was written. And an
- * archive written before the rename is read under the names of today. A
- * function, a command or a field of the packages under its former name is the
- * same thing as under the new one.
+ * What holds from here: every new name answers, no former name is left in
+ * the schema to be called or read by mistake, and an archive written while a
+ * former column existed is still taken in, under the names of today.
  */
 
 import { readFile } from 'node:fs/promises';
@@ -26,13 +23,12 @@ import { somePack } from './helpers/packs.js';
 let db: PGlite;
 let fx: Fixture;
 let customer: string;
-let sale: { taxCode: string; taxId: string; accountCode: string };
 
 beforeAll(async () => {
   db = await freshDatabase();
   fx = await newCompany(db, { country: somePack.manifest.country });
   customer = await newContact(db, fx.companyId, { country: somePack.manifest.country, vat: 'RENAMED-1' });
-  sale = await plainSale(db, fx.companyId);
+  const sale = await plainSale(db, fx.companyId);
   const document = await newDocument(db, fx.companyId, {
     docType: 'sale_invoice',
     contactId: customer,
@@ -45,195 +41,93 @@ afterAll(async () => {
   await db.close();
 });
 
-describe('a function under its former name', () => {
-  it('answers the rows of the new one, the periodic tax return', async () => {
-    const now = await rows(db, `select to_jsonb(r)::text as r from tax_return($1, '2026-01-01', '2026-12-31') r`, [fx.companyId]);
-    const before = await rows(db, `select to_jsonb(r)::text as r from vat_return($1, '2026-01-01', '2026-12-31') r`, [fx.companyId]);
-    expect(now.length).toBeGreaterThan(0);
-    expect(before).toEqual(now);
-  });
-
-  it('answers the rows of the new one, the statement of account', async () => {
-    const now = await rows(
+describe('the names of today', () => {
+  it('answer: the tax return, the statement of account, the forms and the renamed columns', async () => {
+    expect((await rows(db, `select * from tax_return($1, '2026-01-01', '2026-12-31')`, [fx.companyId])).length).toBeGreaterThan(0);
+    expect(
+      (await rows(db, `select * from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, customer])).length,
+    ).toBeGreaterThan(1);
+    expect((await one<{ n: number }>(db, `select count(*)::int as n from tax_return_forms`)).n).toBeGreaterThan(0);
+    expect((await one<{ n: number }>(db, `select count(*)::int as n from tax_return_form_boxes`)).n).toBeGreaterThan(0);
+    expect(await one(db, `select tax_number from contacts where id = $1`, [customer])).toEqual({ tax_number: 'RENAMED-1' });
+    const frozen = await one<{ n: number }>(
       db,
-      `select to_jsonb(r)::text as r from statement_of_account($1, $2, '2026-01-01', '2026-12-31') r`,
-      [fx.companyId, customer],
+      `select count(*)::int as n from document_lines where company_id = $1 and tax_category is not null and tax_rate is not null`,
+      [fx.companyId],
     );
-    const before = await rows(
+    expect(frozen.n).toBeGreaterThan(0);
+  });
+});
+
+describe('the former names', () => {
+  it('are gone from the schema: functions, views, columns and what kept them in step', async () => {
+    const functions = await rows<{ name: string }>(
       db,
-      `select to_jsonb(r)::text as r from contact_statement($1, $2, '2026-01-01', '2026-12-31') r`,
-      [fx.companyId, customer],
+      `select p.proname as name from pg_proc p
+        where p.pronamespace = 'ekwo'::regnamespace
+          and p.proname in ('vat_return', 'contact_statement', 'settle_from_statement', 'keep_former_names_in_step',
+                            'companies_vat_period_is_a_filing_period', 'company_filing_periods_mirror')`,
     );
-    expect(now.length).toBeGreaterThan(1);
-    expect(before).toEqual(now);
+    expect(functions).toEqual([]);
+    const relations = await rows<{ name: string }>(
+      db,
+      `select c.relname as name from pg_class c
+        where c.relnamespace = 'ekwo'::regnamespace and c.relname in ('tax_report_templates', 'tax_report_box_templates')`,
+    );
+    expect(relations).toEqual([]);
+    const columns = await rows<{ name: string }>(
+      db,
+      `select c.table_name || '.' || c.column_name as name
+         from information_schema.columns c
+         join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+        where c.table_schema = 'ekwo' and t.table_type = 'BASE TABLE'
+          and (c.column_name in ('vat_number', 'vat_scheme', 'vat_period', 'vat_period_default')
+               or (c.column_name in ('vat_category', 'vat_rate') and c.table_name in ('taxes', 'tax_templates', 'document_lines')))`,
+    );
+    expect(columns).toEqual([]);
+    const triggers = await rows<{ name: string }>(
+      db,
+      `select tgname as name from pg_trigger where not tgisinternal and tgname ~ '(former_names_in_step|vat_period)'`,
+    );
+    expect(triggers).toEqual([]);
   });
 
-  it('is a wrapper over the new one, with the same arguments, and says it is deprecated', async () => {
-    const pairs = [
-      ['vat_return', 'tax_return'],
-      ['contact_statement', 'statement_of_account'],
-      ['settle_from_statement', 'settle_from_bank_statement'],
-    ];
-    for (const [former, current] of pairs) {
-      const found = await one<{ former_args: string; current_args: string; body: string; said: string }>(
-        db,
-        `select pg_get_function_arguments(f.oid) as former_args,
-                pg_get_function_arguments(c.oid) as current_args,
-                f.prosrc as body, obj_description(f.oid, 'pg_proc') as said
-           from pg_proc f, pg_proc c
-          where f.proname = $1 and c.proname = $2
-            and f.pronamespace = 'ekwo'::regnamespace and c.pronamespace = 'ekwo'::regnamespace`,
-        [former, current],
-      );
-      expect(found.former_args).toBe(found.current_args);
-      expect(found.body).toContain(`${current}(`);
-      expect(found.said).toMatch(/^Deprecated: the former name of /);
-    }
-  });
-
-  it('is no longer called by the socle under its former name', async () => {
+  it('are no longer named by a function of the socle', async () => {
     const callers = await rows<{ fn: string }>(
       db,
       `select p.proname as fn from pg_proc p
         where p.pronamespace = 'ekwo'::regnamespace
-          and p.proname not in ('vat_return', 'contact_statement', 'settle_from_statement')
-          and regexp_replace(p.prosrc, '--[^\\n]*', '', 'g') ~ '\\m(vat_return|contact_statement|settle_from_statement)\\('`,
+          and regexp_replace(p.prosrc, '--[^\\n]*', '', 'g')
+              ~ '\\m(vat_return|contact_statement|settle_from_statement)\\(|\\mtax_report_(box_)?templates\\M|\\.vat_period\\M'`,
     );
     expect(callers).toEqual([]);
   });
 });
 
-describe('a table under its former name', () => {
-  it('is a view of the same rows, read under the policies of the reader', async () => {
-    for (const [former, current] of [
-      ['tax_report_templates', 'tax_return_forms'],
-      ['tax_report_box_templates', 'tax_return_form_boxes'],
-    ]) {
-      const kinds = await one<{ former: string; current: string; invoker: boolean }>(
-        db,
-        `select f.relkind::text as former, c.relkind::text as current,
-                coalesce('security_invoker=true' = any (f.reloptions), false) as invoker
-           from pg_class f, pg_class c
-          where f.oid = ('ekwo.' || $1)::regclass and c.oid = ('ekwo.' || $2)::regclass`,
-        [former, current],
-      );
-      expect(kinds).toEqual({ former: 'v', current: 'r', invoker: true });
-      const counts = await one<{ former: number; current: number }>(
-        db,
-        `select (select count(*)::int from ekwo.${former}) as former, (select count(*)::int from ekwo.${current}) as current`,
-      );
-      expect(counts.former).toBe(counts.current);
-      expect(counts.current).toBeGreaterThan(0);
-    }
-  });
-
-  it('is written through, as a seed of an earlier release writes it', async () => {
-    const form = await one<{ country: string; code: string }>(db, `select country, code from tax_return_forms limit 1`);
-    await db.query(`update tax_report_templates set name = name || ' (renamed)' where country = $1 and code = $2`, [
-      form.country,
-      form.code,
-    ]);
-    const after = await one<{ name: string }>(db, `select name from tax_return_forms where country = $1 and code = $2`, [
-      form.country,
-      form.code,
-    ]);
-    expect(after.name).toMatch(/ \(renamed\)$/);
-  });
-});
-
-describe('a column under its former name', () => {
-  it('holds the value written under either name, on insert and on update', async () => {
-    const written = await one<{ tax_number: string; vat_number: string }>(
-      db,
-      `select tax_number, vat_number from contacts where id = $1`,
-      [customer],
-    );
-    expect(written).toEqual({ tax_number: 'RENAMED-1', vat_number: 'RENAMED-1' });
-
-    await db.query(`update contacts set tax_number = 'RENAMED-2' where id = $1`, [customer]);
-    expect(await one(db, `select tax_number, vat_number from contacts where id = $1`, [customer])).toEqual({
-      tax_number: 'RENAMED-2',
-      vat_number: 'RENAMED-2',
-    });
-
-    await db.query(`update contacts set vat_number = 'RENAMED-3' where id = $1`, [customer]);
-    expect(await one(db, `select tax_number, vat_number from contacts where id = $1`, [customer])).toEqual({
-      tax_number: 'RENAMED-3',
-      vat_number: 'RENAMED-3',
-    });
-
-    await db.query(`update contacts set vat_number = null where id = $1`, [customer]);
-    expect(await one(db, `select tax_number, vat_number from contacts where id = $1`, [customer])).toEqual({
-      tax_number: null,
-      vat_number: null,
-    });
-  });
-
-  it('is equal to its successor on every row of every renamed column', async () => {
-    const drift = await one<{ n: number }>(
-      db,
-      `select ((select count(*) from companies where tax_number is distinct from vat_number)
-             + (select count(*) from contacts where tax_number is distinct from vat_number)
-             + (select count(*) from country_defaults where tax_number_scheme is distinct from vat_scheme)
-             + (select count(*) from taxes where tax_category is distinct from vat_category)
-             + (select count(*) from tax_templates where tax_category is distinct from vat_category)
-             + (select count(*) from document_lines
-                 where tax_category is distinct from vat_category or tax_rate is distinct from vat_rate))::int as n`,
-    );
-    expect(drift.n).toBe(0);
-    const frozen = await one<{ n: number }>(
-      db,
-      `select count(*)::int as n from document_lines where company_id = $1 and tax_rate is not null`,
-      [fx.companyId],
-    );
-    expect(frozen.n).toBeGreaterThan(0);
-  });
-
-  it('carries a category written under the former name of a tax to its draft lines', async () => {
-    const draft = await newDocument(db, fx.companyId, {
-      docType: 'sale_invoice',
-      contactId: customer,
-      lines: [{ unitPrice: 10, taxCode: sale.taxCode, accountCode: sale.accountCode }],
-    });
-    const was = await one<{ tax_category: string | null }>(db, `select tax_category from taxes where id = $1`, [sale.taxId]);
-    const other = was.tax_category === 'Z' ? 'S' : 'Z';
-    await db.query(`update taxes set vat_category = $2 where id = $1`, [sale.taxId, other]);
-    expect(await one(db, `select tax_category, vat_category from document_lines where document_id = $1`, [draft])).toEqual({
-      tax_category: other,
-      vat_category: other,
-    });
-    await db.query(`update taxes set tax_category = $2 where id = $1`, [sale.taxId, was.tax_category]);
-  });
-});
-
-describe('an archive written before the rename', () => {
-  it('is read under the column names of today, the former one kept beside it while the installation has it', async () => {
+describe('an archive written while a former column existed', () => {
+  it('is read under the column names of today, the former ones left out', async () => {
     const read = await one<{ tables: Record<string, Array<Record<string, unknown>>> }>(
       db,
       `select archive_columns_under_current_names($1::jsonb) as tables`,
       [
         JSON.stringify({
+          // Before 0.37.0: the former names alone.
           'ekwo.contacts': [{ id: 'a', vat_number: 'OLD-1' }, { id: 'b', vat_number: null }],
+          // 0.37.0: both names, in step.
           'ekwo.document_lines': [{ id: 'c', tax_category: 'S', tax_rate: 21, vat_category: 'S', vat_rate: 21 }],
-          'ekwo.accounts': [{ id: 'd', code: '1' }],
+          // The legacy cadence, which company_filing_periods of the same archive holds.
+          'ekwo.companies': [{ id: 'd', tax_number: 'N-1', vat_number: 'N-1', vat_period: 'month' }],
+          'ekwo.accounts': [{ id: 'e', code: '1' }],
         }),
       ],
     );
     expect(read.tables['ekwo.contacts']).toEqual([
-      { id: 'a', vat_number: 'OLD-1', tax_number: 'OLD-1' },
-      { id: 'b', vat_number: null, tax_number: null },
+      { id: 'a', tax_number: 'OLD-1' },
+      { id: 'b', tax_number: null },
     ]);
-    expect(read.tables['ekwo.document_lines']).toEqual([
-      { id: 'c', tax_category: 'S', tax_rate: 21, vat_category: 'S', vat_rate: 21 },
-    ]);
-    expect(read.tables['ekwo.accounts']).toEqual([{ id: 'd', code: '1' }]);
-  });
-
-  it('is renamed by import_company() after the checksums and before the first row is written', async () => {
-    const body = await one<{ src: string }>(db, `select prosrc as src from pg_proc where oid = 'ekwo.import_company(jsonb, uuid)'::regprocedure`);
-    const renamed = body.src.indexOf('archive_columns_under_current_names(v_tables)');
-    expect(renamed).toBeGreaterThan(body.src.indexOf('values_sha256'));
-    expect(renamed).toBeLessThan(body.src.indexOf('First pass: the rows'));
+    expect(read.tables['ekwo.document_lines']).toEqual([{ id: 'c', tax_category: 'S', tax_rate: 21 }]);
+    expect(read.tables['ekwo.companies']).toEqual([{ id: 'd', tax_number: 'N-1' }]);
+    expect(read.tables['ekwo.accounts']).toEqual([{ id: 'e', code: '1' }]);
   });
 });
 

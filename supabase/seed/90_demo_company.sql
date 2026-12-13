@@ -36,7 +36,7 @@ declare
   v_line_debit uuid;
   v_line_credit uuid;
 begin
-  if exists (select 1 from companies where vat_number = 'BE0123456749') then
+  if exists (select 1 from companies where tax_number = 'BE0123456749') then
     return;
   end if;
 
@@ -61,7 +61,7 @@ begin
   -- way, and reading them off `country_defaults` keeps the demo honest about
   -- where the answer lives.
   insert into companies (name, legal_name, legal_form, country, fiscal_country,
-                         vat_number, registration_number, address_line1,
+                         tax_number, registration_number, address_line1,
                          postal_code, city, email, website, currency_code, language)
   select 'Exemple Conseil', 'Exemple Conseil SRL', 'SRL', 'BE', 'BE',
          'BE0123456749', '0123.456.749', 'Rue de l''Exemple 1',
@@ -93,7 +93,7 @@ begin
   update companies set lock_date = date '2025-12-31' where id = v_company;
 
   -- ---------------------------------------------------------------- contacts
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country,
                         payment_terms_days, peppol_scheme, peppol_identifier)
   values (v_company, 'Atelier Dumont SRL', 'customer', 'BE0400000086', 'C0001',
@@ -101,31 +101,31 @@ begin
           30, '0208', '0400000086')
   returning id into c_dumont;
 
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country, payment_terms_days)
   values (v_company, 'Studio Verhoeven BV', 'customer', 'NL001234567B01', 'C0002',
           'admin@studio-verhoeven.example', 'Keizersgracht 12', '1015 CJ', 'Amsterdam', 'NL', 30)
   returning id into c_verhoeven;
 
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country, payment_terms_days)
   values (v_company, 'Northwind Systems Inc', 'customer', null, 'C0003',
           'ap@northwind-systems.example', '500 Market Street', 'WA 98101', 'Seattle', 'US', 45)
   returning id into c_northwind;
 
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country, payment_terms_days)
   values (v_company, 'Bureau Lelievre SA', 'supplier', 'BE0400000185', 'F0001',
           'compta@bureau-lelievre.example', 'Rue Haute 45', '1000', 'Bruxelles', 'BE', 30)
   returning id into s_lelievre;
 
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country, payment_terms_days)
   values (v_company, 'Hollandia Software BV', 'supplier', 'NL009876543B01', 'F0002',
           'billing@hollandia-software.example', 'Stationsplein 8', '3511 ED', 'Utrecht', 'NL', 15)
   returning id into s_hollandia;
 
-  insert into contacts (company_id, name, contact_type, vat_number, auxiliary_code,
+  insert into contacts (company_id, name, contact_type, tax_number, auxiliary_code,
                         email, address_line1, postal_code, city, country, payment_terms_days)
   values (v_company, 'Immo Central SA', 'supplier', 'BE0400000284', 'F0003',
           'loyers@immo-central.example', 'Avenue Louise 100', '1050', 'Ixelles', 'BE', 10)
@@ -186,7 +186,7 @@ begin
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, product_id, name, description,
                               quantity, unit_code, unit_price, tax_id, account_id,
-                              vat_category, vat_rate) values
+                              tax_category, tax_rate) values
     (d, v_company, 10, p_conseil, 'Journees de conseil',
      'Accompagnement sur site ou a distance, par journee de sept heures.', 5, 'DAY', 500,
      (select id from taxes where company_id = v_company and code = 'BE-S-21'),
@@ -201,7 +201,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, product_id, name, quantity,
-                              unit_code, unit_price, tax_id, account_id, vat_category, vat_rate)
+                              unit_code, unit_price, tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, p_support, 'Support mensuel', 1, 'MON', 800,
           (select id from taxes where company_id = v_company and code = 'BE-S-21'),
           account_id_by_code(v_company, '704000'), 'S', 21);
@@ -212,7 +212,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, product_id, name, quantity,
-                              unit_price, tax_id, account_id, vat_category, vat_rate)
+                              unit_price, tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, p_brochure, 'Brochure imprimee', 400, 1,
           (select id from taxes where company_id = v_company and code = 'BE-S-06'),
           account_id_by_code(v_company, '700100'), 'S', 6);
@@ -224,7 +224,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_code,
-                              unit_price, tax_id, account_id, vat_category, vat_rate)
+                              unit_price, tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Audit technique', 8, 'DAY', 400,
           (select id from taxes where company_id = v_company and code = 'BE-S-ICS'),
           account_id_by_code(v_company, '700200'), 'AE', 0);
@@ -237,7 +237,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Licence annuelle', 1, 5400,
           (select id from taxes where company_id = v_company and code = 'BE-S-EXP'),
           account_id_by_code(v_company, '700300'), 'G', 0);
@@ -250,7 +250,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Remise sur support mensuel', 1, 300,
           (select id from taxes where company_id = v_company and code = 'BE-S-21'),
           account_id_by_code(v_company, '704000'), 'S', 21);
@@ -263,7 +263,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Honoraires comptables T2', 1, 1450,
           (select id from taxes where company_id = v_company and code = 'BE-P-21-S'),
           account_id_by_code(v_company, '613000'), 'S', 21);
@@ -276,7 +276,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Abonnement plateforme, un an', 1, 990,
           (select id from taxes where company_id = v_company and code = 'BE-P-ICS-21'),
           account_id_by_code(v_company, '612400'), 'AE', 0);
@@ -289,7 +289,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Loyer du bureau, aout', 1, 1200,
           (select id from taxes where company_id = v_company and code = 'BE-P-21-S'),
           account_id_by_code(v_company, '610000'), 'S', 21);
@@ -302,7 +302,7 @@ begin
   returning id into d;
   v_doc_ids := v_doc_ids || d;
   insert into document_lines (document_id, company_id, sequence, name, quantity, unit_price,
-                              tax_id, account_id, vat_category, vat_rate)
+                              tax_id, account_id, tax_category, tax_rate)
   values (d, v_company, 10, 'Poste de travail', 2, 1200,
           (select id from taxes where company_id = v_company and code = 'BE-P-21-I'),
           account_id_by_code(v_company, '241000'), 'S', 21);

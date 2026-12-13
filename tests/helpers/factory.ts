@@ -7,7 +7,7 @@ export const DEMO_VAT = 'BE0123456749';
 export const DEMO_OWNER = '00000000-0000-0000-0000-000000000001';
 
 export async function demoCompanyId(db: PGlite): Promise<string> {
-  const row = await one<{ id: string }>(db, `select id from companies where vat_number = $1`, [
+  const row = await one<{ id: string }>(db, `select id from companies where tax_number = $1`, [
     DEMO_VAT,
   ]);
   return row.id;
@@ -125,9 +125,16 @@ export async function newContact(
   } = {},
 ): Promise<string> {
   const isCustomer = (options.type ?? 'customer') === 'customer';
+  // An upgrade test books on a database from before 0.37.0, where the column
+  // was still `vat_number`.
+  const renamed = await one<{ yes: boolean }>(
+    db,
+    `select exists (select 1 from pg_attribute where attrelid = 'contacts'::regclass
+                     and attname = 'tax_number' and not attisdropped) as yes`,
+  );
   const row = await one<{ id: string }>(
     db,
-    `insert into contacts (company_id, name, contact_type, country, territory_code, vat_number,
+    `insert into contacts (company_id, name, contact_type, country, territory_code, ${renamed.yes ? 'tax_number' : 'vat_number'},
                            auxiliary_code, payment_terms_days)
      values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
     [

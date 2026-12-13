@@ -26,7 +26,7 @@ beforeAll(async () => {
   // identifier of the buyer: the books of the fixture carry neither.
   const country = s.pack.manifest.country;
   await db.query(`update companies set region = 'Demo Province' where id = $1`, [s.companyId]);
-  await db.query(`update contacts set region = 'Demo Province', vat_number = $2 where id = $1`, [s.customerId, `${country}888888888`]);
+  await db.query(`update contacts set region = 'Demo Province', tax_number = $2 where id = $1`, [s.customerId, `${country}888888888`]);
 }, 300_000);
 
 afterAll(async () => {

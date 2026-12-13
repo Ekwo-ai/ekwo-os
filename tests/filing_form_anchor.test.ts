@@ -126,13 +126,13 @@ describe('the seed', () => {
   it('writes the month of the form that names one', async () => {
     const got = await one<{ m: number }>(
       db,
-      `select period_anchor_month as m from tax_report_templates where country = $1 and code = $2`,
+      `select period_anchor_month as m from tax_return_forms where country = $1 and code = $2`,
       [country, form.code],
     );
     expect(Number(got.m)).toBe(anchor);
     const others = await one<{ n: number }>(
       db,
-      `select count(*)::int as n from tax_report_templates
+      `select count(*)::int as n from tax_return_forms
         where period_anchor_month <> 1 and role is distinct from 'obligation' and code <> $1`,
       [form.code],
     );
@@ -168,7 +168,7 @@ describe('a company that files the form and said no month of its own', () => {
     await db.query(`select post_document($1)`, [documentId]);
     const box = await one<{ amount: string }>(
       db,
-      `select amount::text from vat_return($1, $2::date, $3::date, $4) where box = $5`,
+      `select amount::text from tax_return($1, $2::date, $3::date, $4) where box = $5`,
       [companyId, start, end, form.code, taxBox],
     );
     expect(Number(box.amount)).toBeCloseTo((1000 * tax.rate) / 100, 2);

@@ -177,7 +177,7 @@ describe('instance administrators', () => {
   it('lets an administrator invite a member into a company', async () => {
     const company = await one<{ id: string }>(
       db,
-      `select id from companies where vat_number = 'BE0123456749'`,
+      `select id from companies where tax_number = 'BE0123456749'`,
     );
     const invited = await newUser(db);
     await asUser(db, DEMO_OWNER, async () => {
@@ -208,7 +208,7 @@ describe('who may read the instance row', () => {
   it('lets a viewer of any company read it', async () => {
     const company = await one<{ id: string }>(
       db,
-      `select id from companies where vat_number = 'BE0123456749'`,
+      `select id from companies where tax_number = 'BE0123456749'`,
     );
     const viewer = await newUser(db);
     await db.query(
@@ -225,7 +225,7 @@ describe('who may read the instance row', () => {
   it('does not let a viewer write it', async () => {
     const company = await one<{ id: string }>(
       db,
-      `select id from companies where vat_number = 'BE0123456749'`,
+      `select id from companies where tax_number = 'BE0123456749'`,
     );
     const viewer = await newUser(db);
     await db.query(

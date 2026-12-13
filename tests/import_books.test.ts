@@ -392,10 +392,10 @@ describe('the exports of other ledgers, through the same function', () => {
 
     const done = await importBooks(backendFor(db, owner), { company_id: companyId, source: 'journal-items', files: inCurrency(currency), mapping, open_years: true });
     expect((done['result'] as Record<string, unknown>)['entries']).toBe(3);
-    const partner = await one<{ contact_type: string; email: string; vat_number: string }>(
-      db, `select contact_type::text, email, vat_number from contacts where company_id = $1 and name = 'Atelier Sirocco'`, [companyId],
+    const partner = await one<{ contact_type: string; email: string; tax_number: string }>(
+      db, `select contact_type::text, email, tax_number from contacts where company_id = $1 and name = 'Atelier Sirocco'`, [companyId],
     );
-    expect(partner).toEqual({ contact_type: 'customer', email: 'accounts@sirocco.example', vat_number: 'XX0000000001' });
+    expect(partner).toEqual({ contact_type: 'customer', email: 'accounts@sirocco.example', tax_number: 'XX0000000001' });
   });
 
   it('takes over a journal report, its dates read in the order the caller names', async () => {

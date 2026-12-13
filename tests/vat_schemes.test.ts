@@ -109,7 +109,7 @@ async function post(document: string): Promise<void> {
 async function boxes(companyId: string, from: string, to: string, report: string | null): Promise<Map<string, number>> {
   const result = await rows<{ box: string; kind: string; amount: string }>(
     db,
-    `select box, kind, amount::text from vat_return($1, $2, $3, $4)`,
+    `select box, kind, amount::text from tax_return($1, $2, $3, $4)`,
     [companyId, from, to, report],
   );
   return new Map(result.map((r) => [`${r.box}|${r.kind}`, Number(r.amount)]));
@@ -186,17 +186,21 @@ describe('a company on a scheme with instalments', () => {
     expect(periods).toEqual(
       withInstalments.forms.map((f) => ({ report_code: f.report, period: f.period_default ?? f.periods[0] })),
     );
-    const mirror = await one<{ vat_period: string | null }>(db, `select vat_period::text from companies where id = $1`, [id]);
-    expect(mirror.vat_period).toBeNull();
+    const periodicCadence = await one<{ period: string | null }>(db, `select filing_period($1, periodic_return_code($1))::text as period`, [id]);
+    expect(periodicCadence.period).toBeNull();
   });
 
   it('is refused the periodic return, by name', async () => {
     await refused(
-      db.query(`select * from vat_return($1, '2026-02-01', '2026-02-28', $2)`, [id, periodic.code]),
+      db.query(`select * from tax_return($1, '2026-02-01', '2026-02-28', $2)`, [id, periodic.code]),
       'form_not_in_vat_scheme',
     );
     await refused(
-      db.query(`update companies set vat_period = $2::declaration_period where id = $1`, [id, periodic.periods[0]]),
+      db.query(`insert into company_filing_periods (company_id, report_code, period) values ($1, $2, $3::declaration_period)`, [
+        id,
+        periodic.code,
+        periodic.periods[0],
+      ]),
       'form_not_in_vat_scheme',
     );
   });
@@ -323,9 +327,9 @@ describe('a company on a scheme that charges no VAT', () => {
   });
 
   it('files no return', async () => {
-    await refused(db.query(`select * from vat_return($1, '2026-01-01', '2026-01-31')`, [id]), 'vat_scheme_files_no_return');
+    await refused(db.query(`select * from tax_return($1, '2026-01-01', '2026-01-31')`, [id]), 'vat_scheme_files_no_return');
     await refused(
-      db.query(`select * from vat_return($1, '2026-01-01', '2026-01-31', $2)`, [id, periodic.code]),
+      db.query(`select * from tax_return($1, '2026-01-01', '2026-01-31', $2)`, [id, periodic.code]),
       'form_not_in_vat_scheme',
     );
     expect(await rows(db, `select * from company_filing_periods where company_id = $1`, [id])).toEqual([]);

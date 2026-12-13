@@ -195,7 +195,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -214,7 +214,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -410,10 +410,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('QA', 'Qatar', '{"en":"Qatar"}'::jsonb, array['ar', 'en']::text[], 'QAR', '1100', '2000', '2090', '6490', '3200', '4000', '5010', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6450', '4750', '6460', null, null, null, null, null, null)
+  ('QA', 'Qatar', '{"en":"Qatar"}'::jsonb, array['ar', 'en']::text[], 'QAR', '1100', '2000', '2090', '6490', '3200', '4000', '5010', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6450', '4750', '6460', null, null, null, null, null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -447,8 +446,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -471,7 +469,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No Qatari law in force obliges a business to issue or accept an electronic invoice (consulted 10 October 2026). On 6 May 2026 the Council of Ministers approved a DRAFT law on electronic invoicing and its implementing regulations, prepared by the Ministry of Finance with the General Tax Authority; the draft was still to pass the Shura Council and receive the Amir''s assent, and this pack''s research found no sign that it has been promulgated or published in the Official Gazette (the almeezan.qa legal portal could not be opened). It names no technical model, platform, scope, threshold or go-live date, and industry commentary pointing to a phased start from 1 January 2027, large taxpayers first, is expectation and not an official date. `obligation` is therefore `none` and `profile`, `party_scheme` and `vat_scheme` are null: the draft is the next change to watch, and no profile is invented for it. No Peppol Authority for Qatar was found, and no VAT identifier exists for a scheme to carry.',
   einvoice_source_key           = 'einvoicing-draft',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

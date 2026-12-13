@@ -576,7 +576,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -615,7 +615,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -730,7 +730,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -751,7 +751,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -1032,10 +1032,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('NL', 'Nederland', '{"en":"Netherlands"}'::jsonb, array['nl', 'en']::text[], 'EUR', 'BVorDebHad', 'BSchCreHac', 'BVorTusTov', 'WBedAdlBov', 'BEivOvrAlr', 'WOmzNohOlh', 'WKprInhInh', 'BLimBanRba', 'BLimKasKas', 'VRK', 'INK', 'MEM', 'nl', 'result_accounts', 'BEivOreRvh', 'BEivOreRvh', null, 'OPN', 'half_up', default, 'WFbeWisWis', 'WFbeWisWis', 'WAfsRvmBei', null, null, null, 'BSchBepBtw', 'BVorVbkTvo', 'Beginbalans', 'quarter'::declaration_period)
+  ('NL', 'Nederland', '{"en":"Netherlands"}'::jsonb, array['nl', 'en']::text[], 'EUR', 'BVorDebHad', 'BSchCreHac', 'BVorTusTov', 'WBedAdlBov', 'BEivOvrAlr', 'WOmzNohOlh', 'WKprInhInh', 'BLimBanRba', 'BLimKasKas', 'VRK', 'INK', 'MEM', 'nl', 'result_accounts', 'BEivOreRvh', 'BEivOreRvh', null, 'OPN', 'half_up', default, 'WFbeWisWis', 'WFbeWisWis', 'WAfsRvmBei', null, null, null, 'BSchBepBtw', 'BVorVbkTvo', 'Beginbalans')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -1069,8 +1068,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -1092,7 +1090,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Aanbestedingsbesluit, art. 6, lid 1, ingevoegd bij Stb. 2018, 321 en in werking op 18 april 2019 — aanbestedende diensten en speciale-sectorbedrijven ontvangen en verwerken elektronische facturen die voldoen aan de Europese norm EN 16931 (richtlijn 2014/55/EU). Dat is een plicht om te ONTVANGEN; Nederland legt geen plicht op om elektronisch te factureren, noch aan de overheid (B2G) noch tussen ondernemingen (B2B): Wet op de omzetbelasting 1968, art. 35b, lid 1 — elektronische facturering wordt toegepast behoudens aanvaarding door de afnemer. Er is daarom geen mandatory_from. Het profiel is Peppol BIS Billing 3.0, dat de Nederlandse regels bevat; het partijschema is het KVK-nummer (EAS 0106), het btw-schema het Nederlandse btw-nummer (EAS 9944). Een overheidsorganisatie wordt op Peppol ook vaak met haar OIN (EAS 0190) geadresseerd',
   einvoice_source_key           = 'aanbestedingsbesluit',
   party_scheme                  = '0106',
-  vat_scheme                    = '9944',
+  tax_number_scheme             = '9944',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'mt940']::text[],
   payment_formats               = array['pain.001', 'pain.008']::text[],

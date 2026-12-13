@@ -254,7 +254,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -294,7 +294,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -415,7 +415,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -436,7 +436,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -825,10 +825,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CN', '中国', '{"en":"China"}'::jsonb, array['zh', 'en']::text[], 'CNY', '1122', '2202', '2241', '660399', '410406', '6001', '1405', '1002', '1001', 'SAL', 'PUR', 'GEN', 'zh', 'result_accounts', '4103', '4103', '410406', 'OPN', 'half_up', default, '660303', '660303', '6115', '6115', null, null, '222102', '222102', null, null)
+  ('CN', '中国', '{"en":"China"}'::jsonb, array['zh', 'en']::text[], 'CNY', '1122', '2202', '2241', '660399', '410406', '6001', '1405', '1002', '1001', 'SAL', 'PUR', 'GEN', 'zh', 'result_accounts', '4103', '4103', '410406', 'OPN', 'half_up', default, '660303', '660303', '6115', '6115', null, null, '222102', '222102', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -862,8 +861,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -886,7 +884,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No statute obliges a Chinese business to exchange a structured invoice under EN 16931 or a Peppol profile with its trading partner: there is no Peppol Authority for China, and none of peppol-bis-3, factur-x-en16931, xrechnung or a PINT applies. This is a null answer to a European-shaped question and not a statement that China has no electronic invoicing — the opposite is true. 中华人民共和国增值税法第三十四条 requires invoices to be issued according to law and gives the electronic invoice the paper one''s legal force; 国家税务总局公告2024年第11号 generalised the fully digitalised invoice (数电发票) from 1 December 2024: issued on the tax authority''s own platform, numbered by it, capped by a monthly invoicing limit the authority grants, delivered to the buyer''s tax digital account, and confirmed there by the buyer before its tax can be deducted. That is a real-time clearance model the pack format cannot express; see the README and docs/international.md, "From China".',
   einvoice_source_key           = 'einvoice-2024-11',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

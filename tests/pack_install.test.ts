@@ -382,16 +382,16 @@ describe('report_code, and the province a party sits in', () => {
   it('reads a posting that names no form as the periodic return of its country', async () => {
     // Nothing backfills `report_code` on a company's postings, deliberately:
     // null is documented as "the periodic return of the country", and that is
-    // how `vat_return()` reads it. An installation seeded before the column
+    // how `tax_return()` reads it. An installation seeded before the column
     // existed therefore files the same return as one seeded today, and no
     // migration ever had to name a country to make that true.
     const demo = await one<{ id: string }>(
       db,
-      `select id from companies where vat_number = 'BE0123456749'`,
+      `select id from companies where tax_number = 'BE0123456749'`,
     );
     const before = await rows<{ box: string; amount: string }>(
       db,
-      `select box, amount::text from vat_return($1, date '2026-07-01', date '2026-09-30')`,
+      `select box, amount::text from tax_return($1, date '2026-07-01', date '2026-09-30')`,
       [demo.id],
     );
     expect(before.length).toBeGreaterThan(0);
@@ -409,7 +409,7 @@ describe('report_code, and the province a party sits in', () => {
 
       const after = await rows<{ box: string; amount: string }>(
         db,
-        `select box, amount::text from vat_return($1, date '2026-07-01', date '2026-09-30')`,
+        `select box, amount::text from tax_return($1, date '2026-07-01', date '2026-09-30')`,
         [demo.id],
       );
       expect(after).toEqual(before);

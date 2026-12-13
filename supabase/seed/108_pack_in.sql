@@ -280,7 +280,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -338,7 +338,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -585,7 +585,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -606,7 +606,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -857,10 +857,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('IN', 'India', '{}'::jsonb, array['en']::text[], 'INR', '1500', '2000', '2390', '6990', '3200', '4000', '5100', '1560', '1550', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4550', '6300', '4560', '6310', null, null, '2280', '1650', null, 'month'::declaration_period)
+  ('IN', 'India', '{}'::jsonb, array['en']::text[], 'INR', '1500', '2000', '2390', '6990', '3200', '4000', '5100', '1560', '1550', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4550', '6300', '4560', '6310', null, null, '2280', '1650', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -894,8 +893,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -917,7 +915,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Electronic invoicing is obligatory in India above a turnover, and this pack leaves all four fields above empty for the reason packs/sa/, packs/mx/ and packs/vn/ leave them empty: it is a clearance regime, not an exchange between two parties'' access points, and `profile` names an EN 16931 profile a brick of packages/formats writes. The obligation: rule 48(4) of the Central Goods and Services Tax Rules makes the class of registered persons the Government notifies prepare their invoice with the particulars of FORM GST INV-01 after obtaining an Invoice Reference Number (IRN) by uploading it to the Invoice Registration Portal, and rule 48(5) says that an invoice such a person issues in any other manner “shall not be treated as an invoice”; rule 46(r) puts the QR code embedding the IRN on it. Notification No. 13/2020-Central Tax defines the class by aggregate turnover, and Notification No. 10/2023-Central Tax lowered the threshold to five crore rupees in any financial year from 2017-18 onwards with effect from 1 August 2023 — the threshold still in force at `released_at`. Government departments, Special Economic Zone units and a few sectors (insurers, banking companies, goods transport agencies, passenger transport, cinema admission) are outside it. The obligation covers invoices, credit notes and debit notes to registered persons and exports, not supplies to consumers. INV-01 is a JSON schema of the GST Network and not a PINT or an EN 16931 profile, and no brick of this repository writes it, signs it, talks to the Invoice Registration Portal or prints the QR code: a document issued from Ekwo by a company above the threshold is not an invoice in the sense of rule 48(5) until it has been registered elsewhere. `obligation` is left out because the schema refuses `mandatory` without `mandatory_from`, and `mandatory_from` without a `profile`. `party_scheme` and `vat_scheme` are empty: India has no ISO 6523 identifier scheme in the Peppol list; an Indian party is identified by its fifteen-character GSTIN, whose first two digits are the State code. docs/international.md carries the rest.',
   einvoice_source_key           = 'cgst-rule48',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'ifsc-account',
   bank_statement_formats        = array['mt940', 'csv']::text[],
   payment_formats               = array['csv']::text[],

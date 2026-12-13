@@ -238,7 +238,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -280,7 +280,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -409,7 +409,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -430,7 +430,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -838,10 +838,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MT', 'Malta', '{}'::jsonb, array['en']::text[], 'EUR', '1100', '2100', '2450', '7690', '3400', '5000', '6000', '1500', '1530', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '5230', '7680', '5220', '7670', null, null, '2210', '1150', null, 'quarter'::declaration_period)
+  ('MT', 'Malta', '{}'::jsonb, array['en']::text[], 'EUR', '1100', '2100', '2450', '7690', '3400', '5000', '6000', '1500', '1530', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '5230', '7680', '5220', '7670', null, null, '2210', '1150', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -875,8 +874,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -899,7 +897,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No Maltese statute obliges a business to issue a structured electronic invoice to another business today, so `obligation` is `none` and `mandatory_from` is empty. A contracting authority must be able to receive and process an EN 16931 invoice under the European Union (public procurement) electronic invoicing rules; that is an obligation of the public buyer, not of the supplier, and this pack carries no separate field for it. The EU''s VAT in the Digital Age package will require structured, EN 16931-based invoicing for intra-Union cross-border business-to-business supplies from 1 July 2030, and Malta''s own tax administration has signalled work on a national e-invoicing and digital reporting regime ahead of that date, but at the day this pack was released no Maltese legal notice had set a date or a mandatory profile. The profile declared is Peppol BIS Billing 3.0, which is what Peppol participants in Malta exchange today, and is not a legal requirement. The two identifiers are ISO 6523 codes of the Peppol electronic address scheme list: 0088 is the Global Location Number, because that list carries no code for a Malta Business Registry company number; 9943 is the Malta VAT number.',
   einvoice_source_key           = 'peppol-eas',
   party_scheme                  = '0088',
-  vat_scheme                    = '9943',
+  tax_number_scheme             = '9943',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = null,

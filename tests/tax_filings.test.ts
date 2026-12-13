@@ -62,7 +62,7 @@ describe('preparing a declaration', () => {
     // has moved yet.
     const live = await rows<{ box: string; amount: string }>(
       db,
-      `select box, amount from vat_return($1, '2026-01-01'::date, '2026-03-31'::date, $2)
+      `select box, amount from tax_return($1, '2026-01-01'::date, '2026-03-31'::date, $2)
         where not hidden order by box`,
       [fx.companyId, filing.report_code],
     );

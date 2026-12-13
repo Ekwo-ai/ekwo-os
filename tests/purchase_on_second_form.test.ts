@@ -70,7 +70,7 @@ describe('a purchase on a second form, in the return', () => {
   async function printed(): Promise<{ box: string; kind: string; amount: string }[]> {
     return rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text from vat_return($1, $2::date, $3::date, $4) where not computed`,
+      `select box, kind, amount::text from tax_return($1, $2::date, $3::date, $4) where not computed`,
       [companyId, from, to, form],
     );
   }

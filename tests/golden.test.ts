@@ -286,7 +286,7 @@ function runGolden(pack: Pack, golden: PackGolden): void {
       for (const period of golden.periods) {
         const boxes = await rows<{ box: string; kind: string; amount: string }>(
           db,
-          `select box, kind, amount::text from vat_return($1, $2::date, $3::date) order by sequence, kind`,
+          `select box, kind, amount::text from tax_return($1, $2::date, $3::date) order by sequence, kind`,
           [companyId, period.from, period.to],
         );
         actual.periods.push({

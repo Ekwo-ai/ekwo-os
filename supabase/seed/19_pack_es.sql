@@ -370,7 +370,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -413,7 +413,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -548,7 +548,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -569,7 +569,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -1311,10 +1311,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('ES', 'España', '{"en":"Spain"}'::jsonb, array['es', 'en']::text[], 'EUR', '4300', '4000', '555', '659', '120', '700', '600', '572', '570', 'VEN', 'COM', 'DIV', 'es', 'result_accounts', '129', '129', '121', 'APE', 'half_up', default, '768', '668', '771', '671', null, null, '4750', '4700', 'Asiento de apertura', 'quarter'::declaration_period)
+  ('ES', 'España', '{"en":"Spain"}'::jsonb, array['es', 'en']::text[], 'EUR', '4300', '4000', '555', '659', '120', '700', '600', '572', '570', 'VEN', 'COM', 'DIV', 'es', 'result_accounts', '129', '129', '121', 'APE', 'half_up', default, '768', '668', '771', '671', null, null, '4750', '4700', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -1348,8 +1347,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -1372,7 +1370,7 @@ update country_defaults set
   einvoice_source_key           = 'rd-238-2026',
   einvoice_fiscalisation        = '{"kind":"chained","mandatory_from":[{"who":"corporate_income_taxpayers","from":"2027-01-01"},{"who":"others","from":"2027-07-01"}],"announced_from":null,"announced_by":null,"announced_on":null,"format":"verifactu","hash":{"algorithm":"SHA-256","code":"01","encoding":"hex-upper","separator":"&","fields":{"alta":["IDEmisorFactura","NumSerieFactura","FechaExpedicionFactura","TipoFactura","CuotaTotal","ImporteTotal","Huella","FechaHoraHusoGenRegistro"],"anulacion":["IDEmisorFacturaAnulada","NumSerieFacturaAnulada","FechaExpedicionFacturaAnulada","Huella","FechaHoraHusoGenRegistro"]},"legal_reference":"Orden HAC/1177/2024, art. 7.a).4.º (cada registro lleva los primeros 64 caracteres de la huella del registro inmediatamente anterior), art. 7.g) (la fecha y hora de generación incluye el huso horario) y art. 13.2 (algoritmo y codificación del documento técnico de la sede electrónica); anexo, lista L12: 01 = SHA-256. Campos, orden, separador y salida en hexadecimal en mayúsculas: AEAT, «Detalle de las especificaciones técnicas para generación de la huella o hash de los registros de facturación», versión 0.1.2, 27 de agosto de 2024","source":"orden-hac-1177-2024"},"qr":{"url":null,"services":[{"modes":["realtime","batch"],"environment":"production","url":"https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR"},{"modes":["none"],"environment":"production","url":"https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu"},{"modes":["realtime","batch"],"environment":"test","url":"https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR"},{"modes":["none"],"environment":"test","url":"https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu"}],"parameters":["nif","numserie","fecha","importe"],"standard":"ISO/IEC 18004","error_correction":"M","size_mm":{"min":30,"max":40},"quiet_zone_mm":{"min":2,"recommended":6},"label":"QR tributario:","legal_reference":"Orden HAC/1177/2024, art. 20.1.a) (la factura incluye un código QR) y art. 21: tamaño entre 30x30 y 40x40 milímetros, norma ISO/IEC 18004, nivel M de corrección de errores (21.1); URL del servicio de cotejo o remisión de información por parte del receptor de la factura con el NIF del obligado a expedirla, el número de serie y número, la fecha de expedición y el importe total (21.2). Servicios, parámetros, zona en blanco y texto «QR tributario:»: AEAT, «Detalle de las especificaciones técnicas del código QR de la factura y de la URL del servicio de cotejo o remisión de información por parte del receptor de la factura», versión 0.5.0, 10 de diciembre de 2025","source":"orden-hac-1177-2024"},"mention":[{"text":"VERI*FACTU","alternatives":["Factura verificable en la sede electrónica de la AEAT"],"modes":["realtime","batch"],"legal_reference":"Orden HAC/1177/2024, art. 20.1.b): en las facturas expedidas por un sistema VERI*FACTU, la frase «Factura verificable en la sede electrónica de la AEAT» o «VERI*FACTU»","source":"orden-hac-1177-2024"}],"submission":{"mode":"realtime","modes":["realtime","batch","none"],"batch_max":1000,"interval_seconds":60,"retry_seconds":3600,"channel":null,"cadence":[],"legal_reference":"Orden HAC/1177/2024, art. 16.2 (tiempo de espera entre envíos, inicialmente 60 segundos y actualizable en las respuestas de la AEAT; número máximo de registros por envío fijado por el diseño de registro, de 1 a 1.000 según el apartado 2.2 del anexo) y art. 16.4 (reintento de la remisión pendiente al menos una vez cada hora). Un sistema que no remite («NO VERI*FACTU», modo none) conserva los registros y los entrega a requerimiento de la AEAT (Real Decreto 1007/2023)","source":"orden-hac-1177-2024"},"events":{"summary_every_hours":6,"modes":["none"],"legal_reference":"Orden HAC/1177/2024, art. 9.2: por cada 6 horas que el sistema haya estado operativo y disponible para su uso, al menos un registro resumen de los eventos, también antes de cerrarse o apagarse. El art. 3 excluye el art. 9 mientras el sistema actúe como VERI*FACTU","source":"orden-hac-1177-2024"},"reported":[],"tax_attributes":{"ES-S-ICG":{"aeat_qualification":"E5"},"ES-S-ICS":{"aeat_qualification":"N2"},"ES-S-NS":{"aeat_qualification":"N2"}},"legal_reference":"Real Decreto 1007/2023, de 5 de diciembre, Reglamento de los requisitos de los sistemas informáticos de facturación; Orden HAC/1177/2024, de 17 de octubre, especificaciones técnicas (BOE-A-2024-22138); Real Decreto-ley 15/2025, disposición final primera: sistemas adaptados antes del 1 de enero de 2027 para los contribuyentes del Impuesto sobre Sociedades y antes del 1 de julio de 2027 para los demás. tax_attributes lleva la calificación de la operación (diseño de registros de la AEAT, listas L9 y L10) que la categoría EN 16931 no decide sola: E5 para la entrega intracomunitaria de bienes exenta (Ley 37/1992, art. 25), N2 para el servicio no sujeto por las reglas de localización (art. 69) y para ES-S-NS","source":"orden-hac-1177-2024"}'::jsonb,
   party_scheme                  = '9920',
-  vat_scheme                    = '9920',
+  tax_number_scheme             = '9920',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'mt940']::text[],
   payment_formats               = array['pain.001', 'pain.008']::text[],

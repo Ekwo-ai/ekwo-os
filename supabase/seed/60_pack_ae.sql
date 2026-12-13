@@ -207,7 +207,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -244,7 +244,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -339,7 +339,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -360,7 +360,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -556,10 +556,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('AE', 'United Arab Emirates', '{}'::jsonb, array['en']::text[], 'AED', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, 'quarter'::declaration_period)
+  ('AE', 'United Arab Emirates', '{}'::jsonb, array['en']::text[], 'AED', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -593,8 +592,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -617,7 +615,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Federal Decree-Law No. 8 of 2017, Articles 65(5) and 70(4) (both added by Federal Decree-Law No. 16 of 2024) make a Registrant ''subject to the Electronic Invoicing System'' issue and transmit Tax Invoices and Tax Credit Notes as Electronic Invoices and Electronic Credit Notes. Who is subject, and from when, is set by Ministerial Decision No. 243 of 2025 (the Electronic Invoicing System itself) and Ministerial Decision No. 244 of 2025 (its implementation timeline), read here from the Ministry of Finance''s own UAE Electronic Invoicing Guidelines, Version 1.1 of 1 June 2026: a voluntary pilot and a general voluntary phase both open on 1 July 2026, and mandatory implementation is phased by the Person''s annual revenue — by 1 January 2027 for a Person with revenue of AED 50,000,000 or more (Accredited Service Provider appointed by 31 July 2026), by 1 July 2027 for every other Person (Accredited Service Provider appointed by 31 March 2027), and by 1 October 2027 for a Government Entity (Accredited Service Provider appointed by 31 March 2027); a 24-month grace period from 1 January 2027 applies to transactions between members of the same VAT group. `mandatory_from` carries the earliest of these dates, 1 January 2027, the day the obligation first binds anyone; docs/international.md carries the rest of the calendar, which this field cannot hold on its own. The exchange is a 5-corner model the Guidelines call DCTCE (Decentralised Continuous Transaction Control and Exchange): the supplier''s Accredited Service Provider (Corner 2) and the buyer''s (Corner 3) exchange the Electronic Invoice over the OpenPeppol Interoperability Framework and each report the Tax Data to the Federal Tax Authority (Corner 5). Accreditation of a Service Provider is Ministerial Decision No. 64 of 2025, as amended by Ministerial Decision No. 56 of 2026; penalties for non-compliance are Cabinet Decision No. 106 of 2025. The format is PINT AE, the Peppol International invoicing specification localised for the UAE. A party''s Participant Identifier on the network is ICD `0235` followed by its 10-digit Tax Identification Number (TIN), the first 10 digits of its 15-digit Tax Registration Number (TRN); `vat_scheme` is left empty because no separate ISO 6523 code is registered for the 15-digit TRN itself, which Article 59 of the Executive Regulation asks a Tax Invoice to print in full. PINT AE''s own tax categories — Standard Rate, Exempt from VAT, Out of scope, Reverse Charge, Zero rated, Margin scheme — are a closed list of six the Guidelines print in full (section 10.5) and are not the UNCL5305 letters `vat_category` holds; each tax names the PINT AE category its treatment maps to in its own legal_reference.',
   einvoice_source_key           = 'mof-einvoicing-guide',
   party_scheme                  = '0235',
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

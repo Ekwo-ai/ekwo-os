@@ -199,7 +199,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -224,7 +224,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -288,7 +288,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -309,7 +309,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -498,10 +498,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('EC', 'Ecuador', '{}'::jsonb, array['es']::text[], 'USD', '1.1.03.01', '2.1.01.01', '2.1.05.01', '4.2.03', '3.6.01', '4.1.01', '5.1.02', '1.1.01.03', '1.1.01.01', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3.7.01', '3.7.02', null, 'APE', 'half_up', default, '4.2.02', '5.4.02', null, null, null, null, '2.1.04.03', '1.1.07.01', 'Asiento de apertura', null)
+  ('EC', 'Ecuador', '{}'::jsonb, array['es']::text[], 'USD', '1.1.03.01', '2.1.01.01', '2.1.05.01', '4.2.03', '3.6.01', '4.1.01', '5.1.02', '1.1.01.03', '1.1.01.01', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3.7.01', '3.7.02', null, 'APE', 'half_up', default, '4.2.02', '5.4.02', null, null, null, null, '2.1.04.03', '1.1.07.01', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -535,8 +534,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -558,7 +556,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Ley de Régimen Tributario Interno, art. 61-A y Reglamento de Comprobantes de Venta, Retención y Documentos Complementarios — todo sujeto obligado a emitir comprobantes de venta debe hacerlo, según el calendario de incorporación fijado por sucesivas resoluciones del SRI (entre ellas la Resolución NAC-DGERCGC19-00000433), como comprobante electrónico. Es un régimen de validación previa (clearance): antes de su emisión, el comprobante se transmite al SRI —en esquema en línea (Facturador SRI) o en esquema offline, con contingencia— que lo autoriza de oficio si cumple la ficha técnica y le asigna una clave de acceso de 49 dígitos y un número de autorización, y no un intercambio par a par construido sobre el modelo semántico de EN 16931. Desde el 1 de enero de 2026, la Resolución Nro. NAC-DGERCGC25-00000017 exige además la transmisión inmediata (en tiempo real o casi inmediato) de cada comprobante al SRI. EKWO NO GENERA, NO CALCULA LA CLAVE DE ACCESO NI TRANSMITE NINGÚN COMPROBANTE AL SRI: ningún componente de packages/formats dialoga con el SRI. Por eso profile y mandatory_from quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe (peppol-bis-3, factur-x-en16931, xrechnung, un PINT), y el comprobante electrónico ecuatoriano no es ninguno de ellos; el calendario de incorporación es, además, escalonado por tipo de contribuyente y no una fecha única para todos. El Registro Único de Contribuyentes (RUC) no tiene un esquema ISO 6523 registrado: party_scheme y vat_scheme quedan vacíos por la misma razón que en los paquetes de México y Colombia',
   einvoice_source_key           = 'sri-facturacion',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

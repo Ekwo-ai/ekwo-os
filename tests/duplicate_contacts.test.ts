@@ -38,7 +38,7 @@ async function contact(name: string, options: ContactOptions = {}): Promise<stri
   return (
     await one<{ id: string }>(
       db,
-      `insert into contacts (company_id, name, vat_number, registration_number, iban, active, email, phone)
+      `insert into contacts (company_id, name, tax_number, registration_number, iban, active, email, phone)
        values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
       [
         options.companyId ?? fx.companyId,
@@ -585,7 +585,7 @@ describe('at two thousand contacts', () => {
     // Names built the way imported books look: a distinctive word, often a
     // word shared by hundreds (a trade, a legal form), and some twins.
     await db.query(
-      `insert into contacts (company_id, name, vat_number, iban)
+      `insert into contacts (company_id, name, tax_number, iban)
        select $1::uuid,
               format('%s %s %s', 'party' || g, (array['trading', 'services', 'holdings', 'group'])[1 + g % 4],
                      case when g % 3 = 0 then 'limited' else '' end),

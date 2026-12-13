@@ -199,7 +199,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -225,7 +225,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -298,7 +298,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -319,7 +319,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -616,10 +616,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('KR', '대한민국', '{"en":"South Korea"}'::jsonb, array['ko', 'en']::text[], 'KRW', '1210', '2110', '2195', '7145', '3330', '4100', '5120', '1110', '1100', 'SAL', 'PUR', 'GEN', 'ko', 'retained_earnings', null, null, null, 'OPN', 'down', default, '4220', '7110', '4230', '7130', null, null, '2155', '1255', null, 'quarter'::declaration_period)
+  ('KR', '대한민국', '{"en":"South Korea"}'::jsonb, array['ko', 'en']::text[], 'KRW', '1210', '2110', '2195', '7145', '3330', '4100', '5120', '1110', '1100', 'SAL', 'PUR', 'GEN', 'ko', 'retained_earnings', null, null, null, 'OPN', 'down', default, '4220', '7110', '4230', '7130', null, null, '2155', '1255', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -653,8 +652,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -676,7 +674,7 @@ update country_defaults set
   einvoice_legal_reference      = '부가가치세법 제32조제2항 — 법인사업자와 대통령령으로 정하는 개인사업자(같은 법 시행령 제68조: 직전 연도 재화·용역 공급가액 합계액이 8천만원 이상인 개인사업자, 2024. 7. 1.부터 적용)는 세금계산서를 전자적 방법으로 발급하는 전자세금계산서(전자세금계산서)를 발급하여야 하고, 같은 조제3항에 따라 발급일의 다음 날까지 그 발급명세를 국세청장에게 전송하여야 한다(국세청, 전자세금계산서 발급 및 전송 기한). 법인사업자는 2011년 1월부터 의무 대상이다(국세청 안내). 전송이 지연되거나 이루어지지 않으면 공급가액의 0.3%(지연전송) 또는 0.5%(미전송)의 가산세가 부과된다(부가가치세법 시행규칙 별지 제21호서식 작성방법, (65)·(66)란). 이 제도는 국세청 홈택스로의 발급명세 전송을 요구하는 대한민국 고유의 전자세금계산서 체계이며, EN 16931/UBL에 기반한 프로파일이 아니고, OpenPeppol의 Peppol Authority 목록에도 대한민국은 올라 있지 않다(peppol.org, 회원 목록, 2026-09-22 확인) — 일본의 JP PINT나 싱가포르의 PINT SG처럼 Peppol 위에 구축된 프로파일이 존재하지 않는다. packages/formats/의 어떤 브릭도 전자세금계산서의 XML(국세청 표준 전자문서 표준)을 작성하거나 홈택스로 전송하지 않으므로, Ekwo가 발행한 문서는 전자세금계산서가 아니다. profile, mandatory_from, party_scheme, vat_scheme은 그래서 비워 둔다: profile은 packages/formats/의 한 조각이 실제로 작성하는 EN 16931 계열 프로파일을 가리키는 자리이고, 전자세금계산서는 그런 프로파일이 아니다. 사업자등록번호는 ISO 6523 식별자 목록에 없다. 자세한 내용은 docs/international.md의 ''From South Korea'' 절에 남긴다.',
   einvoice_source_key           = 'nts-einvoice-obligors',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = array['csv']::text[],
   fiscal_year_default           = 'calendar'

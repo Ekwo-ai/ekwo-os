@@ -23,7 +23,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PackGolden } from '../packages/cli/src/index.js';
-import { asUser, freshDatabase, one, replayMigration, repoRoot, rows } from './helpers/db.js';
+import { asUser, freshDatabase, one, readMigration, repoRoot, rows, underTodaysNames } from './helpers/db.js';
 import { newCompany, newContact, newDocument } from './helpers/factory.js';
 import { replayScenario } from './helpers/golden-scenario.js';
 import { newMember, plainSale, refusalAs } from './helpers/integrity.js';
@@ -43,13 +43,6 @@ const LATER = [
   FORM_TERRITORY,
   // And again, reading a box of another form named on a base posting.
   '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
-  // Renames the function and the form tables those write, so it comes after
-  // them, and the renames of 0.37.0 that follow it.
-  '20261213120000_tax_return_is_the_periodic_return.sql',
-  '20261213120100_statement_of_account_is_its_name.sql',
-  '20261213120200_settle_from_bank_statement_is_its_name.sql',
-  '20261213120300_tax_return_forms.sql',
-  '20261213120400_tax_number_and_tax_category.sql',
 ];
 
 /**
@@ -59,8 +52,9 @@ const LATER = [
  */
 async function formColumns(): Promise<string> {
   const sql = await readFile(join(repoRoot, 'supabase', 'migrations', FORM_TERRITORY), 'utf8');
-  return (sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []).join('\n');
+  return underTodaysNames((sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []).join('\n'));
 }
+
 
 const withGolden = allPacks.filter((pack) => pack.golden !== null);
 
@@ -78,7 +72,7 @@ interface Box {
 async function returnOf(db: PGlite, companyId: string, from: string, to: string, form: string | null = null): Promise<Box[]> {
   return rows<Box>(
     db,
-    `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
+    `select box, kind, amount::text as amount from tax_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
     [companyId, from, to, form],
   );
 }
@@ -125,7 +119,8 @@ describe('an installation upgraded with books already in it', () => {
       await one<{ h: string }>(db, `select md5(string_agg(id::text || updated_at::text, ',' order by id)) as h from entry_lines`)
     ).h;
     for (const file of [MIGRATION, ...LATER]) {
-      await replayMigration(db, file);
+      // Published before the renames of 0.37.0, which this database has.
+      await db.exec(underTodaysNames(await readMigration(db, file)));
     }
   }, 1_200_000);
 

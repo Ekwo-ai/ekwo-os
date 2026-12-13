@@ -206,7 +206,7 @@ for (const pack of withSupplies) {
         );
         const declared = await rows<{ box: string; kind: string; amount: string }>(
           db,
-          `select box, kind, amount::text from vat_return($1, $2::date, $3::date)`,
+          `select box, kind, amount::text from tax_return($1, $2::date, $3::date)`,
           [companyId, period.from, period.to],
         );
 
@@ -647,7 +647,7 @@ describe(`${supplier.slug} — a supply that cannot be declared comes back`, () 
     // A stranger does not get an empty statement, which would read as "this
     // company supplied nothing". Row level security hides the company row, so
     // the function cannot find the company it was asked about and says so —
-    // the same answer `vat_return()` gives, for the same reason.
+    // the same answer `tax_return()` gives, for the same reason.
     const stranger = await newUser(db);
     const message = await asUser(db, stranger, () =>
       expectError(db, `select * from ec_sales_list($1, $2::date, $3::date)`, [
@@ -666,7 +666,7 @@ describe(`${supplier.slug} — a supply that cannot be declared comes back`, () 
 
 describe('the statement has a cadence of its own', () => {
   /**
-   * `vat_return()` refuses a period the company does not file on. This one
+   * `tax_return()` refuses a period the company does not file on. This one
    * must not: in three of the four countries read while writing it, the
    * statement and the return are filed on different cadences, and only one of
    * them is recorded anywhere.
@@ -686,7 +686,11 @@ describe('the statement has a cadence of its own', () => {
         language: golden.language,
         fiscalYear: golden.fiscalYear,
       });
-      await db.query(`update companies set vat_period = 'quarter' where id = $1`, [companyId]);
+      await db.query(
+        `insert into company_filing_periods (company_id, report_code, period)
+         select $1, periodic_return_code($1), 'quarter' where periodic_return_code($1) is not null`,
+        [companyId],
+      );
       await replayScenario(db, companyId, golden);
 
       const start = golden.fiscalYear.start;
@@ -698,7 +702,7 @@ describe('the statement has a cadence of its own', () => {
       // The return refuses it; the statement does not.
       const refused = await expectError(
         db,
-        `select * from vat_return($1, $2::date, $3::date)`,
+        `select * from tax_return($1, $2::date, $3::date)`,
         [companyId, month, end],
       );
       expect(refused).toContain('wrong_declaration_period');

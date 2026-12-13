@@ -296,7 +296,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -319,7 +319,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -382,7 +382,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -403,7 +403,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -639,10 +639,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BA', 'Bosna i Hercegovina', '{"en":"Bosnia and Herzegovina"}'::jsonb, array['bs', 'en']::text[], 'BAM', '211', '432', '4699', '5599', '340', '611', '500', '200', '206', 'SAL', 'PUR', 'GEN', 'bs', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '662', '562', null, null, null, null, '479', '279', null, 'month'::declaration_period)
+  ('BA', 'Bosna i Hercegovina', '{"en":"Bosnia and Herzegovina"}'::jsonb, array['bs', 'en']::text[], 'BAM', '211', '432', '4699', '5599', '340', '611', '500', '200', '206', 'SAL', 'PUR', 'GEN', 'bs', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '662', '562', null, null, null, null, '479', '279', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -676,8 +675,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -699,7 +697,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Zakon o porezu na dodanu vrijednost, član 55 — faktura se izdaje kupcu, a njen sadržaj i uvjeti izdavanja bliže se uređuju podzakonskim aktom UIO-a (Pravilnik o primjeni Zakona o porezu na dodatu vrijednost); nijedan od pročitanih izvora ne propisuje opću obavezu strukturirane elektronske fakture (e-Faktura) niti državnu platformu za razmjenu ili validaciju faktura između poslovnih subjekata — postoji isključivo elektronsko podnošenje same prijave PDV-a (obavezno od januara 2019.) preko portala e-Porezi. `profile` ostaje prazan jer nijedan profil izgrađen na semantičkom modelu EN 16931 (Peppol BIS, Factur-X, XRechnung, PINT) nije zakonski propisan niti poznat iz istraženih izvora. Propust je zabilježen u README.md i u docs/international.md, odjeljak ''From Bosnia and Herzegovina''.',
   einvoice_source_key           = 'vat-law',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

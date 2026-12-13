@@ -239,7 +239,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -274,7 +274,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -387,7 +387,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -408,7 +408,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -672,10 +672,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('HR', 'Croatia', '{}'::jsonb, array['hr']::text[], 'EUR', '1200', '6200', '6900', '8910', '4500', '8100', '7300', '1000', '1020', 'IRA', 'URA', 'TEM', 'hr', 'result_accounts', '4610', '4620', '4510', 'OTV', 'half_up', default, '8410', '7420', null, null, null, null, '6400', null, null, 'month'::declaration_period)
+  ('HR', 'Croatia', '{}'::jsonb, array['hr']::text[], 'EUR', '1200', '6200', '6900', '8910', '4500', '8100', '7300', '1000', '1020', 'IRA', 'URA', 'TEM', 'hr', 'result_accounts', '4610', '4620', '4510', 'OTV', 'half_up', default, '8410', '7420', null, null, null, null, '6400', null, null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -709,8 +708,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -733,7 +731,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Zakon o fiskalizaciji (NN 89/25) čl. 33.-57., na snazi od 1. siječnja 2026. — svaki obveznik fiskalizacije s poslovnim nastanom u Republici Hrvatskoj mora od tog dana izdavati i zaprimati eRačune u transakcijama s drugim obveznicima fiskalizacije (B2B); tuzemni eRačun se razmjenjuje preko ovlaštenog informacijskog posrednika ili pristupne točke, u formatu UBL 2.1 s hrvatskim CIUS proširenjem HR-EXT nad Peppol BIS Billing 3.0, koji je semantički model EN 16931. mandatory_from nosi datum koji obvezuje sve odjednom — obveza zaprimanja vrijedi od 1. siječnja 2026. i za obveznike PDV-a i za one koji nisu, dok obveza izdavanja za neobveznike PDV-a počinje tek 1. siječnja 2027. i nije ovdje posebno modelirana. Prema Zakonu o elektroničkom izdavanju računa u javnoj nabavi (NN 94/18), obveza zaprimanja eRačuna u javnoj nabavi (B2G) postoji već od 1. prosinca 2018., a obveza izdavanja od 1. srpnja 2019., preko središnje platforme FINA-e; ta starija obveza ne mijenja gornju riječ jer B2B obveza od 2026. postoji za sve. profile imenuje temeljni europski format; hrvatsko CIUS proširenje HR-EXT i sama razmjena preko informacijskog posrednika/FINA-e nisu ovim pack-om modelirani — vidi docs/international.md, odjeljak "From Croatia".',
   einvoice_source_key           = 'zakon-fiskalizacija',
   party_scheme                  = null,
-  vat_scheme                    = '9934',
+  tax_number_scheme             = '9934',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

@@ -301,7 +301,7 @@ describe.each(SEAT_NAMES)('a posted document, from the seat of %s', (who) => {
       tried.push(column.name);
     }
     expect(tried).toEqual(
-      expect.arrayContaining(['quantity', 'unit_price', 'discount_percent', 'tax_id', 'account_id', 'name', 'vat_rate', 'document_id']),
+      expect.arrayContaining(['quantity', 'unit_price', 'discount_percent', 'tax_id', 'account_id', 'name', 'tax_rate', 'document_id']),
     );
     // Nothing is let through for being derived: the guard judges the line as it was keyed.
     expect(derived).toEqual([]);
@@ -548,8 +548,8 @@ describe('what has to keep working', () => {
     await db.query(`update taxes set amount = $2 where id = $1`, [tax, standard.rate + 1]);
     try {
       expect(await whole(posted)).toEqual(before);
-      const line = await one<{ vat_rate: string }>(db, `select vat_rate::text from document_lines where document_id = $1 and sequence = 10`, [draft]);
-      expect(Number(line.vat_rate)).toBe(standard.rate + 1);
+      const line = await one<{ tax_rate: string }>(db, `select tax_rate::text from document_lines where document_id = $1 and sequence = 10`, [draft]);
+      expect(Number(line.tax_rate)).toBe(standard.rate + 1);
     } finally {
       await db.query(`update taxes set amount = $2 where id = $1`, [tax, standard.rate]);
     }

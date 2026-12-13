@@ -100,7 +100,7 @@ async function declared(companyId: string, period: { from: string; to: string })
   const row = await one<{ total: string }>(
     db,
     `select coalesce(sum(amount), 0)::text as total
-       from vat_return($1, $2::date, $3::date)
+       from tax_return($1, $2::date, $3::date)
       where not computed`,
     [companyId, period.from, period.to],
   );

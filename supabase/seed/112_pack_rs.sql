@@ -336,7 +336,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -364,7 +364,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -443,7 +443,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -468,7 +468,7 @@ on conflict (country, code) do update set
   rounding_source_key = excluded.rounding_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -746,10 +746,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('RS', 'Srbija', '{"en":"Serbia"}'::jsonb, array['sr', 'en']::text[], 'RSD', '204', '435', '4999', '579', '340', '614', '501', '241', '243', 'SAL', 'PUR', 'GEN', 'sr', 'result_accounts', '341', '351', '350', 'OPN', 'half_up', default, '663', '563', null, null, null, null, '479', '279', null, null)
+  ('RS', 'Srbija', '{"en":"Serbia"}'::jsonb, array['sr', 'en']::text[], 'RSD', '204', '435', '4999', '579', '340', '614', '501', '241', '243', 'SAL', 'PUR', 'GEN', 'sr', 'result_accounts', '341', '351', '350', 'OPN', 'half_up', default, '663', '563', null, null, null, null, '479', '279', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -783,8 +782,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -806,7 +804,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Zakon o elektronskom fakturisanju, član 24 — obaveza izdavanja i čuvanja elektronske fakture u transakcijama između subjekata privatnog sektora primenjuje se od 1. januara 2023. godine; obaveza subjekta privatnog sektora da izda elektronsku fakturu subjektu javnog sektora primenjuje se od 1. maja 2022, a obaveza prijema i čuvanja faktura izdatih od javnog sektora od 1. jula 2022. Sistem elektronskih faktura (SEF, efaktura.gov.rs) je državna platforma preko koje se fakture obavezno izdaju, šalju i primaju (član 5); nije reč o razmeni preko mreže vršnjaka kao kod Peppol-a, i faktura se ne sastavlja prema jednom od profila izgrađenih na semantičkom modelu EN 16931 (Peppol BIS, Factur-X, XRechnung, PINT), nego u XML formatu koji propisuje Ministarstvo finansija (Pravilnik o elektronskom fakturisanju). `profile` je zato ostavljen prazan, a ne popunjen uslovnim nacionalnim nazivom. `party_scheme` i `vat_scheme` su takođe prazni: Srbija nema ISO 6523 identifikacionu šemu registrovanu u mreži Peppol — poreski identifikacioni broj (PIB) i matični broj se razmenjuju u samom XML zapisu SEF-a, van ove šeme. Zakon takođe uvodi posebnu obavezu elektronskog evidentiranja obračuna PDV u sistemu elektronskih faktura (član 4), sa rokom jednakim roku za podnošenje poreske prijave (član 4. stav pretposlednji) — ovaj vid evidentiranja je odvojen od same deklaracije PPPDV koju ovaj paket modeluje kao tax_report.json i nije nešto što socle danas ume da predstavi; vidi README.md i docs/international.md, odeljak „From Serbia”.',
   einvoice_source_key           = 'zakon-efakturisanje',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

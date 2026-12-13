@@ -207,7 +207,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -240,7 +240,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -331,7 +331,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -352,7 +352,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -593,10 +593,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('HU', 'Magyarország', '{}'::jsonb, array['hu']::text[], 'HUF', '2200', '6300', '2240', '8820', '4400', '8100', '8510', '2410', '2400', 'KI', 'BE', 'VE', 'hu', 'result_accounts', '4710', '4720', null, 'NY', 'half_up', 5, '9120', '9210', null, null, null, null, '6330', '2230', null, null)
+  ('HU', 'Magyarország', '{}'::jsonb, array['hu']::text[], 'HUF', '2200', '6300', '2240', '8820', '4400', '8100', '8510', '2410', '2400', 'KI', 'BE', 'VE', 'hu', 'result_accounts', '4710', '4720', null, 'NY', 'half_up', 5, '9120', '9210', null, null, null, null, '6330', '2230', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -630,8 +629,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -654,7 +652,7 @@ update country_defaults set
   einvoice_legal_reference      = 'E pack released_at napján egyetlen jogszabály sem kötelezi a vállalkozásokat arra, hogy egymás között az EN 16931 szemantikai adatmodelljére épülő strukturált elektronikus számlát (Peppol, Factur-X, XRechnung, egy PINT) váltsanak — a papír- vagy PDF-számla önmagában továbbra is érvényes. Ami kötelező, egy harmadik, e mezők egyikével sem leírható alak: az Áfa tv. 10. számú melléklete és a 158/A. §, valamint a 169–172. és 176. § szerinti adattartalom alapján minden, az Áfa tv. hatálya alá tartozó számláról — 2021. január 4-től a vevő adóalanyiságától és honosságától függetlenül — valós idejű adatszolgáltatást kell teljesíteni a NAV Online Számla rendszere felé: számlázó programmal kiállított számla esetén azonnal, XML-ben, emberi beavatkozás nélkül; kézi számla esetén a kibocsátás napját követő naptári napon (ha az áthárított adó eléri az 500 000 forintot) vagy négy naptári napon belül (egyéb esetben). Ez nem az EN 16931 modelljére épülő partnerek közötti csere (profile ezt írná le) és nem is a felek közötti számlaváltást helyettesítő állami clearance (mint Lengyelország KSeF-je vagy Olaszország SdI-je, ahol a számla csak a rendszeren áthaladva minősül kibocsátottnak/kézbesítettnek): a számla a felek között a megszokott módon jön létre és érvényes, a NAV csak annak adatait kapja meg, utólag, valós időben, ellenőrzési célból. A magnak nincs mezője erre a harmadik alakra — lásd docs/international.md, „From Hungary” szakasz. vat_scheme 9910 a magyar áfaalany-azonosító az EAS listán; party_scheme üresen marad, mert a cégjegyzékszámhoz nem található ISO 6523-kód, és vállalkozások között nincs kötelező hálózat vagy egységes címzési séma.',
   einvoice_source_key           = 'nav-online-szamla',
   party_scheme                  = null,
-  vat_scheme                    = '9910',
+  tax_number_scheme             = '9910',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

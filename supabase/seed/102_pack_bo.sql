@@ -220,7 +220,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -242,7 +242,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -299,7 +299,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -320,7 +320,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -522,10 +522,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BO', 'Bolivia', '{"en":"Bolivia"}'::jsonb, array['es', 'en']::text[], 'BOB', '1131', '2111', '117', '563', '341', '411', '511', '1112', '1111', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', 'half_up', default, '462', '562', null, null, null, null, '2132', '1152', 'Asiento de apertura', 'month'::declaration_period)
+  ('BO', 'Bolivia', '{"en":"Bolivia"}'::jsonb, array['es', 'en']::text[], 'BOB', '1131', '2111', '117', '563', '341', '411', '511', '1112', '1111', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', 'half_up', default, '462', '562', null, null, null, null, '2132', '1152', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -559,8 +558,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -582,7 +580,7 @@ update country_defaults set
   einvoice_legal_reference      = 'El comprobante boliviano exigido para toda venta o servicio es una Factura, Nota Fiscal o Documento Equivalente del Sistema de Facturación del Servicio de Impuestos Nacionales (SIN), regulado por la Resolución Normativa de Directorio N.° 102100000011 (Sistema de Facturación, «NSF-07»), de 11 de agosto de 2021, que reemplazó al sistema aprobado por la Resolución Normativa de Directorio N.° 10-0016-07 de 2007. La resolución define varias modalidades — Manual, Prevalorada, Computarizada, Electrónica en Línea, Computarizada en Línea, Portal Web — y asigna a cada contribuyente la suya mediante resoluciones sucesivas que designan «grupos» por su actividad, tamaño o facturación (entre otras, las Resoluciones Normativas de Directorio N.° 102400000004, 102400000005, 102400000012 y 102400000025, del noveno al duodécimo grupo, y la Resolución N.° 102600000007, que amplió el plazo de adecuación al 30 de septiembre de 2026 antes de exigir el uso exclusivo de la modalidad asignada desde el 1 de octubre de 2026). En las modalidades en línea, cada documento se genera con un Código Único de Facturación (CUF) calculado a partir de un Código Único de Facturación Diario (CUFD) que el sistema del SIN emite por adelantado — una validación distinta de una compensación (clearance) en tiempo real de tipo Peppol, pero igualmente ajena a cualquier pieza de packages/formats. Ekwo no genera, no envía ni valida el CUF ni el CUFD de ninguna modalidad: por eso profile y mandatory_from quedan vacíos aunque la obligación exista para prácticamente todo contribuyente desde 2026; profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe y transmite por Peppol, y el comprobante boliviano no es ni lo uno ni lo otro. El NIT identifica al emisor y al receptor y no tiene código ISO 6523 propio: party_scheme y vat_scheme quedan vacíos — véase «Ekwo no emite una Factura boliviana» y docs/international.md',
   einvoice_source_key           = 'rnd-facturacion',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

@@ -278,7 +278,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -332,7 +332,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -523,7 +523,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -544,7 +544,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -735,10 +735,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CA', 'Canada', '{"fr":"Canada"}'::jsonb, array['en', 'fr']::text[], 'CAD', '1100', '2000', '2350', '6950', '3300', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4550', '7050', '4560', '7060', null, null, '2250', '1340', null, 'quarter'::declaration_period)
+  ('CA', 'Canada', '{"fr":"Canada"}'::jsonb, array['en', 'fr']::text[], 'CAD', '1100', '2000', '2350', '6950', '3300', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4550', '7050', '4560', '7060', null, null, '2250', '1340', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -772,8 +771,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -796,7 +794,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No statute of Canada, federal or provincial, obliges businesses to exchange electronic invoices between themselves, and no date has been set for one. There is therefore no national profile to declare. What the law says about the medium it says in section 2 of the Input Tax Credit Information (GST/HST) Regulations, and it says it the other way round: supporting documentation for an input tax credit already includes “any record contained in a computerized or electronic retrieval or data storage system”, so an electronic invoice has been good enough for thirty-five years and has never been compulsory. What is compulsory is the *return*: for reporting periods beginning on or after 1 January 2024 every GST/HST registrant other than a charity or a selected listed financial institution has to file electronically, and Revenu Québec requires the same of form FPZ-500 from the same date. Filing a return online is not issuing an electronic invoice, and the two are not run together here. A supplier to the federal government invoices through the CanadaBuys procurement system, which is procurement policy and reaches nobody else. `party_scheme` and `vat_scheme` are empty: nothing prescribes which of a Canadian party''s several registration identifiers — the business number, the GST/HST account, the QST number — it would be addressed by on a network no statute names.',
   einvoice_source_key           = 'itc-regs',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'transit-institution-account',
   bank_statement_formats        = array['bai2', 'ofx', 'csv', 'camt.053']::text[],
   payment_formats               = array['eft', 'csv']::text[],

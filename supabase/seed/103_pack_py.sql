@@ -203,7 +203,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -230,7 +230,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -307,7 +307,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -328,7 +328,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -544,10 +544,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('PY', 'Paraguay', '{}'::jsonb, array['es']::text[], 'PYG', '1021', '2011', '106', '563', '341', '411', '511', '1012', '1011', 'VTA', 'CPR', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', default, default, '462', '562', null, null, null, null, '2032', '1042', 'Asiento de apertura', 'month'::declaration_period)
+  ('PY', 'Paraguay', '{}'::jsonb, array['es']::text[], 'PYG', '1021', '2011', '106', '563', '341', '411', '511', '1012', '1011', 'VTA', 'CPR', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', default, default, '462', '562', null, null, null, null, '2032', '1042', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -581,8 +580,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -604,7 +602,7 @@ update country_defaults set
   einvoice_legal_reference      = 'El comprobante de venta exigido en Paraguay es, para un número creciente de contribuyentes, un Documento Tributario Electrónico (DTE) del Sistema Integrado de Facturación Electrónica Nacional (SIFEN), cuya marca pública es e-Kuatia: Decreto N.° 7.795/2017, que crea el SIFEN y faculta a la Administración Tributaria a implementar la obligación de manera gradual, en fases de plan piloto, adhesión voluntaria y obligatoriedad; sucesivas Resoluciones Generales (entre ellas la N.° 95/2021) incorporan nuevos grupos de contribuyentes obligados, y desde enero de 2026 alcanzan a los proveedores del Estado y a nuevos grupos incorporados hasta 2027. El DTE sólo existe una vez que su archivo XML, firmado digitalmente, es transmitido al SIFEN y validado por éste — antes o después de la entrega al receptor, según el modelo de aprobación elegido —, control de tipo «clearance» y no un intercambio directo entre las partes. Ekwo no genera, no firma digitalmente ni transmite el XML del DTE: ningún componente de packages/formats habla con el SIFEN. Por eso profile y mandatory_from quedan vacíos aunque la obligación exista y esté en expansión: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats redacta y transmite por Peppol, y el DTE paraguayo no es ni lo uno ni lo otro; el formato tampoco tiene una palabra para «válido sólo tras la validación del SIFEN» — véase «Ekwo no emite un comprobante de venta paraguayo» y docs/international.md. El RUC identifica al emisor y al receptor y no tiene código ISO 6523 propio: party_scheme y vat_scheme quedan vacíos',
   einvoice_source_key           = 'sifen-manual',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

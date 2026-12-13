@@ -299,7 +299,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -324,7 +324,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -387,7 +387,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -408,7 +408,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -643,10 +643,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MD', 'Moldova', '{"en":"Moldova"}'::jsonb, array['ro', 'en']::text[], 'MDL', '221', '521', '544', '7148', '332', '611', '711', '242', '241', 'VNZ', 'CMP', 'DIV', 'ro', 'result_accounts', '333', '333', null, 'DES', 'half_up', default, '6226', '7224', '6212', '7212', null, null, '5344', '2252', 'Notă contabilă de deschidere', 'month'::declaration_period)
+  ('MD', 'Moldova', '{"en":"Moldova"}'::jsonb, array['ro', 'en']::text[], 'MDL', '221', '521', '544', '7148', '332', '611', '711', '242', '241', 'VNZ', 'CMP', 'DIV', 'ro', 'result_accounts', '333', '333', null, 'DES', 'half_up', default, '6226', '7224', '6212', '7212', null, null, '5344', '2252', 'Notă contabilă de deschidere')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -680,8 +679,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -703,7 +701,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Codul fiscal, art. 117 alin. (12), introdus prin Legea nr. 102 din 18.06.2020 — la efectuarea livrărilor impozabile în cadrul achizițiilor publice pe teritoriul țării (inclusiv achizițiile sectoriale, concesiunile și achizițiile de valoare mică), subiectul impozabil este obligat să prezinte cumpărătorului (beneficiarului) o factură fiscală electronică prin sistemul informațional automatizat SIA „e-Factura”, cu excepția livrărilor de energie electrică, energie termică, gaze naturale, servicii comunale și servicii de comunicații electronice — obligație în vigoare de la 1 ianuarie 2021. Domeniul de aplicare a fost extins de la 1 ianuarie 2025 la livrările către agenții economici care nu au relații fiscale cu sistemul bugetar al Republicii Moldova și la mărfurile/serviciile finanțate din proiecte de asistență tehnică realizate prin granturi și tratate internaționale. `profile` rămîne vid: SIA „e-Factura” este un serviciu al Serviciul Fiscal de Stat prin care factura fiscală electronică este generată și transmisă direct în platforma de stat — cercetarea acestui pachet nu a găsit o confirmare oficială că documentul schimbat urmează un model semantic interoperabil de tipul EN 16931 (Peppol BIS, Factur-X, XRechnung, un PINT); niciun brick din packages/formats/ nu scrie, validează sau transmite azi o asemenea factură. `party_scheme` și `vat_scheme` rămîn de asemenea vide: contribuabilul este identificat prin codul fiscal (IDNO/IDNP) atribuit de Serviciul Fiscal de Stat, fără o schemă ISO 6523 înregistrată — a se vedea secțiunea «From Moldova» din docs/international.md.',
   einvoice_source_key           = 'efactura-achizitii',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

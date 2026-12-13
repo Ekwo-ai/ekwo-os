@@ -85,13 +85,13 @@ beforeAll(async () => {
   ({ companyId: lateId } = await newCompany(db, { country, name: 'Late', ownerId }));
 
   // Fictitious numbers: what matters is that each company has its own.
-  await db.query(`update companies set vat_number = $2, registration_number = $3 where id = $1`, [
+  await db.query(`update companies set tax_number = $2, registration_number = $3 where id = $1`, [
     parentId,
     `${country}0100000001`,
     'REG-100',
   ]);
-  await db.query(`update companies set vat_number = $2 where id = $1`, [subsidiaryId, `${country}0200000002`]);
-  await db.query(`update companies set vat_number = $2 where id = $1`, [lateId, `${country}0300000003`]);
+  await db.query(`update companies set tax_number = $2 where id = $1`, [subsidiaryId, `${country}0200000002`]);
+  await db.query(`update companies set tax_number = $2 where id = $1`, [lateId, `${country}0300000003`]);
 
   // Written the way a person types it: spaces and dots are not the number.
   subsidiaryAsCustomer = await newContact(db, parentId, { name: 'Our subsidiary', country, vat: `${country} 0200.000.002` });

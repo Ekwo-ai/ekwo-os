@@ -273,7 +273,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -292,7 +292,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -352,7 +352,7 @@ on conflict (country, attribute) do update set
 delete from turnover_tax_regimes where country = 'BR' and code <> all (array['BR-SN-I', 'BR-SN-II', 'BR-SN-III', 'BR-SN-IV', 'BR-SN-V']);
 delete from turnover_tax_brackets where country = 'BR';
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,
    deadline_rule, deadline_day, deadline_reference, deadline_source_key)
 values
@@ -396,7 +396,7 @@ values
   ('BR', 'BR-SN-I', date '2018-01-01', null, 50, 3600000.00, 14.3, 87300.00, 'Lei Complementar nº 123, de 2006, Anexo I, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 5ª faixa: receita bruta em 12 meses de 1.800.000,01 a 3.600.000,00, alíquota nominal 14,3 %, valor a deduzir 87.300,00', 'lc-123'),
   ('BR', 'BR-SN-I', date '2018-01-01', null, 60, null, 19, 378000.00, 'Lei Complementar nº 123, de 2006, Anexo I, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 6ª faixa: receita bruta em 12 meses de 3.600.000,01 a 4.800.000,00, alíquota nominal 19 %, valor a deduzir 378.000,00. A tabela termina em 4.800.000,00, o limite da empresa de pequeno porte (art. 3º, II); a faixa fica aberta porque o formato de Ekwo exige uma última faixa sem limite, e a exclusão do regime acima desse limite não é modelada — veja o README', 'lc-123');
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,
    deadline_rule, deadline_day, deadline_reference, deadline_source_key)
 values
@@ -440,7 +440,7 @@ values
   ('BR', 'BR-SN-II', date '2018-01-01', null, 50, 3600000.00, 14.7, 85500.00, 'Lei Complementar nº 123, de 2006, Anexo II, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 5ª faixa: receita bruta em 12 meses de 1.800.000,01 a 3.600.000,00, alíquota nominal 14,7 %, valor a deduzir 85.500,00', 'lc-123'),
   ('BR', 'BR-SN-II', date '2018-01-01', null, 60, null, 30, 720000.00, 'Lei Complementar nº 123, de 2006, Anexo II, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 6ª faixa: receita bruta em 12 meses de 3.600.000,01 a 4.800.000,00, alíquota nominal 30 %, valor a deduzir 720.000,00. A tabela termina em 4.800.000,00, o limite da empresa de pequeno porte (art. 3º, II); a faixa fica aberta porque o formato de Ekwo exige uma última faixa sem limite, e a exclusão do regime acima desse limite não é modelada — veja o README', 'lc-123');
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,
    deadline_rule, deadline_day, deadline_reference, deadline_source_key)
 values
@@ -484,7 +484,7 @@ values
   ('BR', 'BR-SN-III', date '2018-01-01', null, 50, 3600000.00, 21, 125640.00, 'Lei Complementar nº 123, de 2006, Anexo III, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 5ª faixa: receita bruta em 12 meses de 1.800.000,01 a 3.600.000,00, alíquota nominal 21 %, valor a deduzir 125.640,00', 'lc-123'),
   ('BR', 'BR-SN-III', date '2018-01-01', null, 60, null, 33, 648000.00, 'Lei Complementar nº 123, de 2006, Anexo III, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 6ª faixa: receita bruta em 12 meses de 3.600.000,01 a 4.800.000,00, alíquota nominal 33 %, valor a deduzir 648.000,00. A tabela termina em 4.800.000,00, o limite da empresa de pequeno porte (art. 3º, II); a faixa fica aberta porque o formato de Ekwo exige uma última faixa sem limite, e a exclusão do regime acima desse limite não é modelada — veja o README', 'lc-123');
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,
    deadline_rule, deadline_day, deadline_reference, deadline_source_key)
 values
@@ -528,7 +528,7 @@ values
   ('BR', 'BR-SN-IV', date '2018-01-01', null, 50, 3600000.00, 22, 183780.00, 'Lei Complementar nº 123, de 2006, Anexo IV, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 5ª faixa: receita bruta em 12 meses de 1.800.000,01 a 3.600.000,00, alíquota nominal 22 %, valor a deduzir 183.780,00', 'lc-123'),
   ('BR', 'BR-SN-IV', date '2018-01-01', null, 60, null, 33, 828000.00, 'Lei Complementar nº 123, de 2006, Anexo IV, redação da Lei Complementar nº 155, de 2016 (vigência 1º de janeiro de 2018), 6ª faixa: receita bruta em 12 meses de 3.600.000,01 a 4.800.000,00, alíquota nominal 33 %, valor a deduzir 828.000,00. A tabela termina em 4.800.000,00, o limite da empresa de pequeno porte (art. 3º, II); a faixa fica aberta porque o formato de Ekwo exige uma última faixa sem limite, e a exclusão do regime acima desse limite não é modelada — veja o README', 'lc-123');
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,
    deadline_rule, deadline_day, deadline_reference, deadline_source_key)
 values
@@ -761,10 +761,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BR', 'Brasil', '{"en":"Brazil"}'::jsonb, array['pt', 'en']::text[], 'BRL', '1.1.2.01', '2.1.1.01', '1.1.9.01', '6.7.2', '3.4.1', '4.1.1', '5.1.1', '1.1.1.02', '1.1.1.01', 'VEN', 'COM', 'DIA', 'pt', 'result_accounts', '3.5.1', '3.5.2', '3.4.2', 'ABE', 'half_up', default, '4.3.4', '6.6.6', '4.4.1', '6.7.1', null, null, '2.1.4.01', '1.1.3.03', 'Lançamento de abertura', null)
+  ('BR', 'Brasil', '{"en":"Brazil"}'::jsonb, array['pt', 'en']::text[], 'BRL', '1.1.2.01', '2.1.1.01', '1.1.9.01', '6.7.2', '3.4.1', '4.1.1', '5.1.1', '1.1.1.02', '1.1.1.01', 'VEN', 'COM', 'DIA', 'pt', 'result_accounts', '3.5.1', '3.5.2', '3.4.2', 'ABE', 'half_up', default, '4.3.4', '6.6.6', '4.4.1', '6.7.1', null, null, '2.1.4.01', '1.1.3.03', 'Lançamento de abertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -798,8 +797,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -821,7 +819,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Toda venda de mercadorias é acobertada por uma Nota Fiscal Eletrônica (NF-e, modelo 55) e toda prestação de serviços sujeita ao ISS por uma Nota Fiscal de Serviços Eletrônica (NFS-e), que os Municípios e o Distrito Federal devem, a partir de 1º de janeiro de 2026, autorizar no padrão nacional (Lei Complementar nº 214, de 2025, art. 62, § 1º). O documento só existe depois de recebido, validado e autorizado pelo sistema autorizador da administração tributária (art. 62, II): um regime de validação prévia (clearance), e não uma troca direta entre as partes. A empresa optante pelo Simples Nacional está sujeita aos mesmos documentos. Ekwo não gera, não assina e não transmite o XML de uma NF-e ou de uma NFS-e: nenhuma peça de packages/formats fala com uma Secretaria da Fazenda nem com o Ambiente de Dados Nacional, e o bloco `fiscalisation.clearance` exige um `format` que uma peça escreva, o que não existe para o Brasil. Por isso profile, mandatory_from e fiscalisation ficam vazios, embora a obrigação exista nos fatos — veja o README. O CNPJ identifica emitente e destinatário e não tem um código ISO 6523 próprio: party_scheme e vat_scheme ficam vazios, como nos pacotes do México e da Guatemala',
   einvoice_source_key           = 'lc-214',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'account-number',
   bank_statement_formats        = null,
   payment_formats               = null,

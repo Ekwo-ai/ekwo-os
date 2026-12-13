@@ -204,7 +204,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -228,7 +228,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -291,7 +291,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -312,7 +312,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -778,10 +778,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('UY', 'Uruguay', '{}'::jsonb, array['es']::text[], 'UYU', '1103', '2101', '1150', '5140', '3103', '4101', '5102', '1102', '1101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3105', '3106', '3104', 'APE', 'half_up', default, '4108', '5133', null, null, null, null, '2106', '1108', 'Asiento de apertura', 'month'::declaration_period)
+  ('UY', 'Uruguay', '{}'::jsonb, array['es']::text[], 'UYU', '1103', '2101', '1150', '5140', '3103', '4101', '5102', '1102', '1101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3105', '3106', '3104', 'APE', 'half_up', default, '4108', '5133', null, null, null, null, '2106', '1108', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -815,8 +814,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -838,7 +836,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Decreto N° 36/012, de 8 de febrero de 2012, que fija el régimen de documentación fiscal electrónica, y Resolución de la Dirección General Impositiva de Interés General N° 798/012, que lo implementa; la incorporación se extendió de forma escalonada desde 2012 según el volumen de ingresos del contribuyente hasta alcanzar, a partir del 1° de enero de 2025, a todos los contribuyentes del Impuesto al Valor Agregado, incluso los del IVA mínimo, con excepciones puntuales (actividad agropecuaria de reducida dimensión, agregación de valor en la construcción, contribuyentes del Impuesto a las Rentas de los No Residentes, Monotributo y Monotributo Social MIDES). El Comprobante Fiscal Electrónico (CFE) — e-Factura para operaciones entre contribuyentes, e-Ticket para el consumo final — se emite firmado electrónicamente por el emisor y validado mediante un Código de Autorización de Emisión (CAE) que la Dirección General Impositiva otorga por rangos, un régimen de autorización previa y reporte posterior más próximo al de Chile que a la certificación documento a documento de un tercero. La obligación es real y universal desde el 1° de enero de 2025 (con las excepciones puntuales arriba dichas), pero este paquete no puede escribirla en `mandatory_from`: ese campo exige un `profile` no nulo — un perfil construido sobre EN 16931 que una pieza de packages/formats escribe — y el CFE no lo es, por lo que `obligation: mandatory` tampoco puede declararse sin `mandatory_from`; véase «From Uruguay» en docs/international.md. EKWO NO SOLICITA CAE, NO FIRMA NI TRANSMITE CFE: ningún componente de packages/formats emite el XML del CFE uruguayo ni se comunica con la Dirección General Impositiva, y un documento emitido desde Ekwo no es un comprobante tributario uruguayo. El Registro Único Tributario (RUT) identifica a emisor y receptor y no tiene código ISO 6523 de la lista que el formato usa para party_scheme y vat_scheme',
   einvoice_source_key           = 'decreto36-012',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

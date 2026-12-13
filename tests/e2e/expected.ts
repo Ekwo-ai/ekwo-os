@@ -379,7 +379,7 @@ export async function expectedVatReturn(
       floor_zero: boolean;
     }>(
       `select box, sequence, plus_boxes, minus_boxes, floor_zero
-         from tax_report_box_templates
+         from tax_return_form_boxes
         where country = $1 and report_code = $2 and kind = 'total'
           and (valid_from is null or valid_from <= $3::date)
           and (valid_to is null or valid_to >= $3::date)

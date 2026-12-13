@@ -270,7 +270,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -294,7 +294,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -359,7 +359,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -380,7 +380,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -610,10 +610,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('PE', 'Perú', '{"en":"Peru"}'::jsonb, array['es', 'en']::text[], 'PEN', '1212', '4212', '1699', '659', '5911', '7012', '6011', '1041', '101', 'VEN', 'COM', 'DIA', 'es', 'retained_earnings', null, null, '5921', 'APE', default, default, '776', '676', null, null, null, null, '401113', '401114', 'Asiento de apertura', 'month'::declaration_period)
+  ('PE', 'Perú', '{"en":"Peru"}'::jsonb, array['es', 'en']::text[], 'PEN', '1212', '4212', '1699', '659', '5911', '7012', '6011', '1041', '101', 'VEN', 'COM', 'DIA', 'es', 'retained_earnings', null, null, '5921', 'APE', default, default, '776', '676', null, null, null, null, '401113', '401114', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -647,8 +646,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -670,7 +668,7 @@ update country_defaults set
   einvoice_legal_reference      = 'El comprobante de pago peruano exigido para toda venta, servicio o exportación es, para casi todo contribuyente, un comprobante de pago electrónico (factura electrónica, boleta de venta electrónica y sus notas de crédito y débito electrónicas) del Sistema de Emisión Electrónica (SEE) de SUNAT: Reglamento de Comprobantes de Pago (Resolución de Superintendencia N.° 007-99/SUNAT); Resolución de Superintendencia N.° 300-2014/SUNAT, que crea el SEE desde los sistemas del contribuyente; Resolución de Superintendencia N.° 155-2017/SUNAT, que designa emisores electrónicos automáticamente por su volumen anual de ingresos o de exportaciones (75 UIT o 150 UIT en el año base, según el supuesto) y sus prórrogas sucesivas, que entre 2022 y 2023 alcanzaron a la generalidad de los contribuyentes del Régimen General, del Régimen MYPE Tributario y del Régimen Especial. El comprobante solo existe una vez que su XML es enviado a SUNAT o a un Operador de Servicios Electrónicos (OSE) autorizado, que lo valida antes o inmediatamente después de la emisión (control de tipo «clearance», no un intercambio directo entre empresas). Ekwo no genera, no envía ni valida el XML del comprobante de pago electrónico: ningún componente de packages/formats habla con SUNAT ni con un OSE. Por eso profile y mandatory_from quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe y transmite por Peppol, y el comprobante de pago electrónico peruano no es ni lo uno ni lo otro; el formato tampoco tiene una palabra para «válido solo tras la validación de SUNAT o de un OSE» — véase «Ekwo no emite un comprobante de pago peruano» y docs/international.md. El RUC identifica al emisor y al receptor y no tiene código ISO 6523 propio: party_scheme y vat_scheme quedan vacíos',
   einvoice_source_key           = 'see-clearance',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

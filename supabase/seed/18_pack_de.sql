@@ -279,7 +279,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -318,7 +318,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -431,7 +431,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -452,7 +452,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -835,10 +835,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('DE', 'Germany', '{"en":"Germany"}'::jsonb, array['de', 'en']::text[], 'EUR', '2210', '6400', '2249', '8889', '4400', '8110', '8511', '2420', '2410', 'VK', 'EK', 'SO', 'de', 'result_accounts', '4500', '4500', null, 'EB', 'half_up', default, '8450', '8850', '8410', '8880', null, null, '6820', null, null, null)
+  ('DE', 'Germany', '{"en":"Germany"}'::jsonb, array['de', 'en']::text[], 'EUR', '2210', '6400', '2249', '8889', '4400', '8110', '8511', '2420', '2410', 'VK', 'EK', 'SO', 'de', 'result_accounts', '4500', '4500', null, 'EB', 'half_up', default, '8450', '8850', '8410', '8880', null, null, '6820', null, null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -872,8 +871,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -896,7 +894,7 @@ update country_defaults set
   einvoice_legal_reference      = 'UStG § 14 Abs. 1 Satz 3 und 6 und Abs. 2 Satz 2 Nr. 1 in der Fassung des Wachstumschancengesetzes — für eine Leistung zwischen im Inland ansässigen Unternehmern ist die Rechnung als elektronische Rechnung in einem strukturierten Format nach EN 16931 auszustellen; seit dem 1. Januar 2025 muss jeder inländische Unternehmer eine E-Rechnung empfangen können, wofür ein E-Mail-Postfach genügt (BMF-Schreiben vom 15. Oktober 2025). Die Pflicht zur Ausstellung folgt dem Übergangskalender des § 27 Abs. 38: bis 31. Dezember 2026 darf jeder Unternehmer noch Papier- oder andere elektronische Rechnungen ausstellen; bis 31. Dezember 2027 nur, wer im Vorjahr einen Gesamtumsatz nach § 19 Abs. 2 von nicht mehr als 800 000 Euro hatte, oder mit Zustimmung des Empfängers per EDI. Die Ausstellung ist damit ab 1. Januar 2027 für Unternehmer über 800 000 Euro und ab 1. Januar 2028 für alle Pflicht; mandatory_from trägt das Datum des Empfangs. Kleinbetragsrechnungen bis 250 Euro (UStDV § 33) und Rechnungen von Kleinunternehmern (§ 34a) dürfen immer als sonstige Rechnung übermittelt werden. Zulässig sind XRechnung (KoSIT) und das Profil EN 16931 von ZUGFeRD, das mit Factur-X übereinstimmt; das Profil xrechnung ist hier genannt, weil es die nationale Ausprägung ist. vat_scheme 9930 ist die deutsche USt-IdNr. in der EAS-Liste. party_scheme bleibt leer: zwischen Unternehmern gibt es kein vorgeschriebenes Netz und keine Adresskennung, und die Leitweg-ID (EAS 0204) adressiert nur öffentliche Auftraggeber.',
   einvoice_source_key           = 'ustg',
   party_scheme                  = null,
-  vat_scheme                    = '9930',
+  tax_number_scheme             = '9930',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001', 'pain.008']::text[],

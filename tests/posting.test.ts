@@ -230,7 +230,7 @@ describe('post_document — Belgian purchases', () => {
 
     const bases = await rows<{ box: string; amount: string }>(
       db,
-      `select box, amount::text from vat_return($1, '2026-11-01', '2026-11-30') where kind = 'base' and amount <> 0 order by box`,
+      `select box, amount::text from tax_return($1, '2026-11-01', '2026-11-30') where kind = 'base' and amount <> 0 order by box`,
       [fx.companyId],
     );
     expect(bases).toEqual([

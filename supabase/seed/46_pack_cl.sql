@@ -205,7 +205,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -230,7 +230,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -299,7 +299,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -320,7 +320,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -791,10 +791,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CL', 'Chile', '{}'::jsonb, array['es']::text[], 'CLP', '1103', '2101', '1150', '5108', '3103', '4101', '5102', '1102', '1101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3105', '3106', '3104', 'APE', 'half_up', default, '4106', '5107', null, null, null, null, '2103', '1107', 'Asiento de apertura', 'month'::declaration_period)
+  ('CL', 'Chile', '{}'::jsonb, array['es']::text[], 'CLP', '1103', '2101', '1150', '5108', '3103', '4101', '5102', '1102', '1101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3105', '3106', '3104', 'APE', 'half_up', default, '4106', '5107', null, null, null, null, '2103', '1107', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -828,8 +827,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -851,7 +849,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Decreto Ley N° 825, art. 54, y art. 54, incisos siguientes (según los sustituyó la Ley N° 20.727, D.O. 31.01.2014) — las facturas, facturas de compra, guías de despacho, boletas, liquidaciones-factura y notas de débito y de crédito se emiten exclusivamente como documentos tributarios electrónicos (DTE), con folio de un Código de Autorización de Folios (CAF) que el Servicio de Impuestos Internos autoriza por rangos, timbre electrónico del emisor y envío del documento al Servicio dentro del plazo que fija la resolución respectiva. La obligatoriedad se implementó de forma escalonada según tamaño de la empresa desde noviembre de 2014 y alcanzó a todas las empresas del país el 1 de febrero de 2018 («A partir de hoy todas las empresas del país deben facturar electrónicamente», noticia SII del 01.02.2018): desde esa fecha, un documento en papel «no tendrá validez legal». Es un régimen de autorización previa de folios y envío al Servicio (más próximo a un reporte continuo de operaciones que a la validación documento a documento de un tercero certificador, como el PAC mexicano) y no un intercambio entre empresas gobernado por un perfil construido sobre EN 16931. EKWO NO SOLICITA CAF, NO TIMBRA NI TRANSMITE DTE: ningún componente de packages/formats emite el XML del DTE chileno ni se comunica con el Servicio de Impuestos Internos, y un documento emitido desde Ekwo no es un comprobante tributario chileno. Por eso profile, mandatory_from y party_scheme/vat_scheme quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe, el DTE no lo es, y el formato refuse un mandatory_from sin profile. El Rol Único Tributario (RUT) identifica a emisor y receptor y no tiene código ISO 6523 de la lista que el formato usa para party_scheme y vat_scheme',
   einvoice_source_key           = 'ley20727',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

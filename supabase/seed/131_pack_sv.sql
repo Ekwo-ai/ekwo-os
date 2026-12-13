@@ -242,7 +242,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -270,7 +270,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -341,7 +341,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -362,7 +362,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -568,10 +568,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('SV', 'El Salvador', '{}'::jsonb, array['es']::text[], 'USD', '110301', '210101', '210605', '4203', '360101', '4101', '5102', '110103', '110101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '370101', '370102', '360102', 'APE', 'half_up', default, '4202', '5402', '4204', '5214', null, null, '210503', '110701', 'Asiento de apertura', 'month'::declaration_period)
+  ('SV', 'El Salvador', '{}'::jsonb, array['es']::text[], 'USD', '110301', '210101', '210605', '4203', '360101', '4101', '5102', '110103', '110101', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '370101', '370102', '360102', 'APE', 'half_up', default, '4202', '5402', '4204', '5214', null, null, '210503', '110701', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -605,8 +604,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -628,7 +626,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Código Tributario, arts. 119-A a 119-H (Decreto Legislativo No. 487 de 2022) — los contribuyentes emiten Documentos Tributarios Electrónicos (DTE) que se generan, firman y transmiten a la Administración Tributaria, y se tienen por emitidos cuando ésta otorga el sello de recepción; el sello no implica validación ni autorización de la operación. El art. 12 transitorio faculta a la Administración Tributaria para fijar las fechas desde las cuales cada contribuyente está obligado: no hay una fecha única, la DGII notifica a cada contribuyente su fecha de inicio y cada uno la consulta en factura.gob.sv. La obligación existe para los contribuyentes notificados, pero el formato solo acepta «obligation: mandatory» junto con una fecha y un perfil construido sobre EN 16931 (que el DTE no es), por lo que obligation y mandatory_from quedan sin declarar, como en los paquetes de México y Colombia; los grandes contribuyentes empezaron el 1 de julio de 2023 según la información pública del calendario de incorporación, dato que no se contrastó con un comunicado de la Administración Tributaria — véase el README. Es un régimen de validación previa (clearance) con sello de recepción, y no un intercambio sobre EN 16931: profile queda vacío. EKWO NO GENERA, NO FIRMA NI TRANSMITE NINGÚN DTE. El RUC salvadoreño (NIT y NRC) no tiene un esquema ISO 6523 registrado: party_scheme y vat_scheme quedan vacíos',
   einvoice_source_key           = 'd487',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

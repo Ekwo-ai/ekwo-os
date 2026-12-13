@@ -731,7 +731,7 @@ describe('one evaluator, called by both reports', () => {
       `select p.proname
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'ekwo'
-          and p.proname in ('vat_return', 'financial_statement', 'statement_figures')
+          and p.proname in ('tax_return', 'financial_statement', 'statement_figures')
           and (p.prosrc like '%foreach%plus_boxes%' or p.prosrc like '%foreach%plus_lines%')`,
     );
     expect(own).toEqual([]);

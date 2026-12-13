@@ -56,7 +56,7 @@ const QUERIES: Record<string, string> = {
                         from journal_templates order by country, code`,
   tax_templates: `select country, code, name, description, amount_type::text, amount::text,
                          applies_to::text, treatment::text, valid_from::text, valid_to::text,
-                         legal_reference, vat_category, exemption_code, sequence
+                         legal_reference, tax_category, exemption_code, sequence
                     from tax_templates order by country, code`,
   tax_posting_templates: `select t.country, t.code as tax_code, p.document_kind::text, p.posting_type::text,
                                  p.factor_percent::text, p.account_code, p.declaration_box,
@@ -120,7 +120,7 @@ function asCorrected(row: TemplateRow): TemplateRow {
   const reserved = category === null ? null : (CATEGORY_CODES[category]?.exemption ?? undefined);
   return {
     ...row,
-    vat_category: category,
+    tax_category: category,
     // `undefined` is the article-based case: the pack picks the reason, so
     // whatever the seed wrote is what is expected back.
     exemption_code: reserved === undefined ? row['exemption_code'] : reserved,
@@ -174,9 +174,13 @@ async function databaseBeforePacks(): Promise<PGlite> {
     create unique index on account_templates (country, code);
   `);
   await db.exec(await readFile(join(seedDir, '00_currencies.sql'), 'utf8'));
+  // And the name their category column had, until 0.37.0, for the length of
+  // the replay.
+  await db.exec('alter table tax_templates rename column tax_category to vat_category;');
   for (const file of (await readdir(beforeDir)).filter((f) => f.endsWith('.sql')).sort()) {
     await db.exec(await readFile(join(beforeDir, file), 'utf8'));
   }
+  await db.exec('alter table tax_templates rename column vat_category to tax_category;');
   return db;
 }
 
@@ -409,7 +413,7 @@ describe('pack, seed, database, pack again', () => {
       }
       const boxKeys = await rows<{ box: string; source_key: string | null }>(
         db,
-        'select box, source_key from tax_report_box_templates where country = $1 order by box',
+        'select box, source_key from tax_return_form_boxes where country = $1 order by box',
         [pack.manifest.country],
       );
       expect(boxKeys.length, pack.slug).toBe(pack.reports.reduce((sum, report) => sum + report.boxes.length, 0));
@@ -424,9 +428,9 @@ describe('pack, seed, database, pack again', () => {
     for (const slug of await listPacks(packs)) {
       const pack = await readPack(slug, packs);
       for (const tax of pack.taxes) {
-        const [loaded] = await rows<{ id: string; name: string; amount: string; applies_to: string; treatment: string; valid_from: string; vat_category: string | null }>(
+        const [loaded] = await rows<{ id: string; name: string; amount: string; applies_to: string; treatment: string; valid_from: string; tax_category: string | null }>(
           db,
-          `select id, name, amount::text, applies_to::text, treatment::text, valid_from::text, vat_category
+          `select id, name, amount::text, applies_to::text, treatment::text, valid_from::text, tax_category
              from tax_templates where country = $1 and code = $2`,
           [pack.manifest.country, tax.code],
         );
@@ -436,7 +440,7 @@ describe('pack, seed, database, pack again', () => {
         expect(loaded!.applies_to).toBe(tax.scope);
         expect(loaded!.treatment).toBe(tax.treatment);
         expect(loaded!.valid_from).toBe(tax.valid_from);
-        expect(loaded!.vat_category).toBe(tax.vat_category);
+        expect(loaded!.tax_category).toBe(tax.vat_category);
 
         for (const kind of ['invoice', 'credit_note'] as const) {
           const postings = await rows<{ posting_type: string; factor_percent: string; account_code: string | null; declaration_box: string | null; declaration_boxes: string[] | null; box_factor_percent: string; report_code: string | null; sequence: number }>(

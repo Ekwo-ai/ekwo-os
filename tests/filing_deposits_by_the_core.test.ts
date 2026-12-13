@@ -141,7 +141,7 @@ async function pay(index: number, debt: string, amount: number): Promise<void> {
      returning id`,
     [fx.companyId, bankAccountId, sequence, periods[index]![1], -amount, `CORE-REF-${index}`],
   );
-  await db.query(`select settle_from_statement($1, $2::uuid[])`, [line.id, [debt]]);
+  await db.query(`select settle_from_bank_statement($1, $2::uuid[])`, [line.id, [debt]]);
 }
 
 beforeAll(async () => {
@@ -312,7 +312,7 @@ describe('a deposit', () => {
       [fx.companyId, bankAccountId, sequence, periods[3]![1], -debt.owed],
     );
     await asUser(db, bookkeeper, async () => {
-      await db.query(`select settle_from_statement($1, $2::uuid[])`, [line.id, [debt.debt]]);
+      await db.query(`select settle_from_bank_statement($1, $2::uuid[])`, [line.id, [debt.debt]]);
     });
     expect((await filingOf(debt.filing)).state).toBe('paid');
     expect((await lastDeposit(debt.filing)).outcome).toBe('paid');

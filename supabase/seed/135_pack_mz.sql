@@ -421,7 +421,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -457,7 +457,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -568,7 +568,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -589,7 +589,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -911,10 +911,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MZ', 'Moçambique', '{}'::jsonb, array['pt']::text[], 'MZN', '411', '421', '4699', '68991', '59', '711', '6112', '121', '11', 'VEN', 'COM', 'DIV', 'pt', 'result_accounts', '88', '88', null, 'ABE', 'half_up', default, '7841', '6941', '7631', '6831', null, null, '4437', '4438', 'Lançamento de abertura', 'month'::declaration_period)
+  ('MZ', 'Moçambique', '{}'::jsonb, array['pt']::text[], 'MZN', '411', '421', '4699', '68991', '59', '711', '6112', '121', '11', 'VEN', 'COM', 'DIV', 'pt', 'result_accounts', '88', '88', null, 'ABE', 'half_up', default, '7841', '6941', '7631', '6831', null, null, '4437', '4438', 'Lançamento de abertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -948,8 +947,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -972,7 +970,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Nenhum diploma moçambicano impõe às empresas a troca entre si de uma factura electrónica estruturada (não existe autoridade Peppol, perfil publicado nem esquema ISO 6523 de endereçamento), pelo que `profile`, `party_scheme` e `vat_scheme` ficam nulos e `obligation` é `none`. O que Moçambique tem é outro mecanismo, de comunicação ao Estado e não de troca entre partes: o Código do IVA, art. 27, n.º 10 (aditado em 2016) obriga a comunicar as facturas à Autoridade Tributária, e o Aviso n.º 40/AT/DGI/2025, de 27 de Março, pôs a obrigação em prática: a partir de Maio de 2025, os sujeitos passivos que emitem facturas por programa informático comunicam todos os meses, pelo e-Declaração, o ficheiro (XML, XLSX ou CSV) das facturas do mês anterior, extraído de um programa de facturação certificado pela Autoridade Tributária (Despacho Ministerial de 29 de Fevereiro de 2012); a comunicação do ficheiro SAF-T (Moz) completo, o regulamento de certificação de software e o regime das máquinas fiscais ligadas à Autoridade Tributária estavam anunciados ou em implementação gradual à data de redacção, sem facturação em tempo real em vigor. O socle não representa este mecanismo; a lacuna está escrita no README do pacote e em docs/international.md.',
   einvoice_source_key           = 'aviso-40-2025',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

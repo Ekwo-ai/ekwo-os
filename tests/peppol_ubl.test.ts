@@ -191,7 +191,7 @@ for (const pack of packs) {
       // own business and not something to work out from its VAT number.
       await db.query(
         `update companies
-            set legal_name = 'Demo Company', vat_number = $2, registration_number = $3,
+            set legal_name = 'Demo Company', tax_number = $2, registration_number = $3,
                 address_line1 = 'Invented Street 1', postal_code = '1000', city = 'Demo City',
                 peppol_scheme = '0088', peppol_identifier = '5412345000020'
           where id = $1`,

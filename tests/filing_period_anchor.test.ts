@@ -111,7 +111,7 @@ describe('a company whose two-month periods start in December', () => {
   });
 
   it('computes the return of a December–January period as asked', async () => {
-    const got = await rows(db, `select * from vat_return($1, '2025-12-01', '2026-01-31', $2)`, [companyId, form]);
+    const got = await rows(db, `select * from tax_return($1, '2025-12-01', '2026-01-31', $2)`, [companyId, form]);
     expect(Array.isArray(got)).toBe(true);
   });
 

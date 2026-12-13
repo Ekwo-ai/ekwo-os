@@ -197,7 +197,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -236,7 +236,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -331,7 +331,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -352,7 +352,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -564,10 +564,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('OM', 'Oman', '{"en":"Oman"}'::jsonb, array['ar', 'en']::text[], 'OMR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, 'quarter'::declaration_period)
+  ('OM', 'Oman', '{"en":"Oman"}'::jsonb, array['ar', 'en']::text[], 'OMR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ar', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -601,8 +600,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -625,7 +623,7 @@ update country_defaults set
   einvoice_legal_reference      = 'At released_at no statute obliges an Omani taxable person to exchange electronic invoices: the Tax Authority''s own Fawtara FAQ, updated 30 June 2026, answers ''Are there released or upcoming regulations for e-invoicing compliance?'' with ''Regulation for e-invoicing will be released in due time'' — the executive legislation the FAQ elsewhere calls ''the upcoming legislation'' has not been issued. What exists instead is a project, not yet a law: the Tax Authority became an OpenPeppol Authority and published the PINT OM technical specification (Billing and Self-Billing) in 2026, built on a five-corner Peppol model in which an accredited Service Provider (Corner 2 or 3) validates and exchanges the structured invoice and reports tax data to the Authority (Corner 5); the FAQ''s own timeline answer is narrower than the four-phase calendar this pack''s research found repeated on unofficial tax-technology sites, and this pack does not carry a date no official text confirms: ''The first rollout is in August 2026. Subsequent rollouts will follow according to the timeline that will be prescribed in the legislation.'' That first rollout is a named, individually-notified group of about 100 large taxpayers, checked one VATIN at a time at the Authority''s own ''rollout-checking'' service — not a rule reaching every registrant, which is why `obligation` is `none` and not `mandatory` with a date this pack cannot cite. No brick of packages/formats writes PINT OM (a UBL 2.1 profile derived from Peppol BIS Billing 3.0 with an Oman-specific data dictionary) or talks to an Accredited Service Provider, so the four fields above would describe a capability this pack does not have even for the taxpayers already onboarded. The Peppol participant identifier scheme list carries one Omani entry, ICD 0248, ''Oman Value Added Tax Identification Number (VATIN)'' — the figure a party would be addressed by if this pack modelled the network — named here and not in `party_scheme` or `vat_scheme` because nothing yet obliges its use. docs/international.md carries the rest of what the core cannot say about a project still short of its own legislation.',
   einvoice_source_key           = 'fawtara-faq',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

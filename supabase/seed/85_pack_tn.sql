@@ -231,7 +231,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -258,7 +258,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -331,7 +331,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -352,7 +352,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -581,10 +581,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('TN', 'Tunisie', '{}'::jsonb, array['fr']::text[], 'TND', '411', '401', '471', '658', '120', '701', '601', '532', '54', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', null, 'AN', 'half_up', default, '766', '666', null, null, null, null, '4368', '4369', null, 'month'::declaration_period)
+  ('TN', 'Tunisie', '{}'::jsonb, array['fr']::text[], 'TND', '411', '401', '471', '658', '120', '701', '601', '532', '54', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', null, 'AN', 'half_up', default, '766', '666', null, null, null, null, '4368', '4369', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -618,8 +617,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -641,7 +639,7 @@ update country_defaults set
   einvoice_legal_reference      = 'La facture électronique « El Fatoora » existe depuis la loi de finances pour 2016 (loi n° 2015-53 du 25 décembre 2015), art. 22, qui assimile la facture électronique à la facture papier et désigne Tunisie TradeNet (TTN) comme opérateur technique du système ; le décret gouvernemental n° 2016-1066 du 15 août 2016 en fixe les conditions et modalités d''émission et d''archivage. L''obligation, à la date de ce pack, ne couvre pas toutes les entreprises : elle porte sur les opérations avec les marchés publics (B2G) et sur les grandes entreprises rattachées à la Direction des Grandes Entreprises (DGE), sans que cette recherche ait pu ouvrir un texte daté et exhaustif fixant le périmètre exact et son calendrier d''extension — `obligation` reste donc vide plutôt que `mandatory` pour tout le pack, à vérifier auprès d''un professionnel local avant de fier une entreprise donnée sur ce point. `profile`, `mandatory_from`, `party_scheme` et `vat_scheme` restent vides pour la même raison que packs/sa/, packs/mx/ et packs/vn/ : TTN est un système de validation (« clearance »), la facture est un XML propre au standard tunisien (TEIF) transmis à TTN puis à l''administration, et aucune brique de packages/formats/ n''écrit ce XML, ne le signe, ni ne dialogue avec TTN — un document émis par Ekwo n''est donc pas une facture électronique El Fatoora. La déclaration mensuelle de TVA, elle, est obligatoirement télé-déclarée sur le portail de la DGI (Code de la TVA, art. 18-V).',
   einvoice_source_key           = 'el-fatoora',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

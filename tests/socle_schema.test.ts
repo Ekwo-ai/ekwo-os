@@ -133,12 +133,30 @@ describe('an installation before the move: the socle in public, ekwo created and
     const formColumns = (
       await Promise.all([PAYMENT_DAY, FORM_TERRITORY, FORM_ANCHOR].map((file) => readFile(join(migrations, file), 'utf8')))
     ).flatMap((sql) => sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []);
-    const beforeSeeds = [await readFile(join(migrations, WORDS_OF_A_PACK), 'utf8'), ...columns, ...formColumns]
-      .join('\n')
-      .replaceAll('ekwo.country_defaults', 'public.country_defaults')
-      .replaceAll('ekwo.tax_report_templates', 'public.tax_report_templates')
-      .replaceAll('ekwo.filing_deadline_rule', 'public.filing_deadline_rule')
-      .replaceAll('ekwo.territories', 'public.territories');
+    // And the seeds write the names of 0.37.0, which a file after the move
+    // gave. The functions of this socle read the former ones, so the new names
+    // are added beside them, as nothing else: the form tables under a view of
+    // their new name, the columns as columns of their own.
+    const renamed = [
+      'create view public.tax_return_forms as select * from public.tax_report_templates;',
+      'create view public.tax_return_form_boxes as select * from public.tax_report_box_templates;',
+      'alter table public.tax_templates add column tax_category text;',
+      'alter table public.country_defaults add column tax_number_scheme text;',
+      'alter table public.companies add column tax_number text;',
+      'alter table public.contacts add column tax_number text;',
+      'alter table public.taxes add column tax_category text;',
+      'alter table public.document_lines add column tax_category text, add column tax_rate numeric(7, 4);',
+    ];
+    const beforeSeeds = [
+      ...[await readFile(join(migrations, WORDS_OF_A_PACK), 'utf8'), ...columns, ...formColumns]
+        .join('\n')
+        .replaceAll('ekwo.country_defaults', 'public.country_defaults')
+        .replaceAll('ekwo.tax_report_templates', 'public.tax_report_templates')
+        .replaceAll('ekwo.filing_deadline_rule', 'public.filing_deadline_rule')
+        .replaceAll('ekwo.territories', 'public.territories')
+        .split('\n'),
+      ...renamed,
+    ].join('\n');
     db = await freshDatabase({ withoutMigrations: fromTheMove, beforeSeeds });
     ({ ownerId: owner } = await newCompany(db));
   });

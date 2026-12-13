@@ -1444,7 +1444,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -1473,7 +1473,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1548,7 +1548,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1569,7 +1569,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -2058,10 +2058,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CD', 'République démocratique du Congo', '{}'::jsonb, array['fr']::text[], 'CDF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null, 'month'::declaration_period)
+  ('CD', 'République démocratique du Congo', '{}'::jsonb, array['fr']::text[], 'CDF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -2095,8 +2094,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -2118,7 +2116,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Ordonnance-loi n° 10/001, art. 58, 59 ter et 59 quater, modifiés par la loi de finances n° 22/071 du 28 décembre 2022, art. 33 à 35 — tout redevable délivre une facture normalisée produite par un dispositif électronique fiscal (DEF, physique — Unité de Facturation et Module de Contrôle de Facturation — ou dématérialisé — e-UF et e-MCF), enregistré et connecté au système de la DGI, ou un document en tenant lieu. Décret n° 23/10 du 03 mars 2023 pour les modalités techniques ; circulaire ministérielle n° 005/CAB/MIN/FINANCES/2024 pour l''obligation faite aux clients de n''accepter que des factures normalisées et les mesures dérogatoires ; obligation effective au 1er décembre 2025 pour tous les assujettis à la TVA selon un communiqué de la DGI rapporté par la presse (source secondaire, non retenue dans le registre). Ce n''est un profil ni un schéma d''échange au sens de la norme EN 16931 : c''est une clearance nationale par DEF/SFE homologué, avec code d''authentification et code QR délivrés par le dispositif, à l''entrée déjà connectée au système de la DGI — un mécanisme que ce socle ne sait pas exprimer (voir le README du pack et docs/international.md, section « From RD Congo »). `profile`, `mandatory_from`, `party_scheme` et `vat_scheme` restent vides faute d''un mécanisme de clearance à déclarer ici.',
   einvoice_source_key           = 'decret-facture',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

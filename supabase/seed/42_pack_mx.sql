@@ -406,7 +406,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -438,7 +438,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -535,7 +535,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -556,7 +556,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -908,10 +908,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MX', 'México', '{"en":"Mexico"}'::jsonb, array['es', 'en']::text[], 'MXN', '105.01', '201.01', '121.01', '703.21', '304.01', '401.01', '502.01', '102.01', '101.01', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '305.01', '305.02', '304.02', 'APE', 'half_up', default, '702.01', '701.01', '704.23', '703.21', null, null, '213.01', '113.01', 'Póliza de apertura', 'month'::declaration_period)
+  ('MX', 'México', '{"en":"Mexico"}'::jsonb, array['es', 'en']::text[], 'MXN', '105.01', '201.01', '121.01', '703.21', '304.01', '401.01', '502.01', '102.01', '101.01', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '305.01', '305.02', '304.02', 'APE', 'half_up', default, '702.01', '701.01', '704.23', '703.21', null, null, '213.01', '113.01', 'Póliza de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -945,8 +944,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -968,7 +966,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Código Fiscal de la Federación, art. 29 — toda factura se emite como Comprobante Fiscal Digital por Internet (CFDI) y sólo es válida después de su certificación (timbrado): antes de expedirla, el emisor la remite al SAT o a un proveedor de certificación autorizado (PAC, art. 29 Bis y RMF 2026, regla 2.7.2.1), que valida los requisitos del art. 29-A, le asigna el folio fiscal e incorpora el sello digital del SAT. Es un régimen de validación previa (clearance) obligatorio para todo contribuyente que expide comprobantes, no un intercambio entre empresas. El formato es el Anexo 20 de la RMF, versión 4.0, en vigor desde el 1 de enero de 2022 y, según la página del SAT «Formato de factura (Anexo 20)», única válida desde el 1 de abril de 2023. EKWO NO GENERA, NO TIMBRA Y NO TRANSMITE CFDI: ningún componente de packages/formats escribe el XML del Anexo 20 ni habla con un PAC, y un documento emitido desde Ekwo no es un comprobante fiscal. El CFDI se timbra con un PAC o con el servicio gratuito del SAT, y Ekwo registra la operación en la contabilidad. Por eso profile, mandatory_from y obligation quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe, el CFDI no es ni lo uno ni lo otro, y el formato no admite una obligación con fecha sin perfil ni tiene palabra para «válida sólo tras la certificación de un tercero» (véase docs/international.md). El RFC identifica al emisor y al receptor y no tiene código ISO 6523: party_scheme y vat_scheme quedan vacíos',
   einvoice_source_key           = 'cff',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'clabe',
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,

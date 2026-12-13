@@ -550,7 +550,7 @@ function taxes(pack: Pack, country: string): string[] {
   return [
     'insert into tax_templates',
     '  (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,',
-    '   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,',
+    '   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,',
     '   tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,',
     '   cash_basis_transition_account_code, source_key,',
     '   applies_seller_territory, applies_buyer_territory, applies_supply_territory,',
@@ -568,7 +568,7 @@ function taxes(pack: Pack, country: string): string[] {
     '  valid_from      = excluded.valid_from,',
     '  valid_to        = excluded.valid_to,',
     '  legal_reference = excluded.legal_reference,',
-    '  vat_category    = excluded.vat_category,',
+    '  tax_category    = excluded.tax_category,',
     '  exemption_code  = excluded.exemption_code,',
     '  sequence        = excluded.sequence,',
     '  tax_kind        = excluded.tax_kind,',
@@ -693,7 +693,7 @@ function postings(pack: Pack, country: string): string[] {
 /**
  * The declaration form and its boxes. Not copied into a company: a chart of
  * accounts is customisable and a form is not. The rows are written in the
- * order the pack declares them, which is the order `vat_return()` answers in;
+ * order the pack declares them, which is the order `tax_return()` answers in;
  * `print_sequence` carries the order the administration prints, and the order
  * the totals are worked out in is their dependencies and neither of the two.
  */
@@ -798,7 +798,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
         ];
 
   const form = [
-    'insert into tax_report_templates',
+    'insert into tax_return_forms',
     '  (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,',
     '   is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,',
     `   deadline_reference, deadline_source_key, file_format${roundingColumns}${paymentColumns}${shortColumns}${territoryColumns}${anchorColumns}${monthsColumns}${filedByColumns}${formColumns})`,
@@ -850,7 +850,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
   );
 
   const boxStatement = [
-    'insert into tax_report_box_templates',
+    'insert into tax_return_form_boxes',
     '  (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,',
     '   plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,',
     `   legal_reference, source_key${sourced ? ', from_boxes, reads' : ''})`,
@@ -882,7 +882,7 @@ function taxReport(pack: Pack, report: PackReport, country: string): string[] {
  * Statements that use what a pack's schema_min may not have — a column of
  * `20261207160000` and the role it allows — run only where the schema has
  * it: each is the same statement, given to `execute`, inside a block that
- * asks for `tax_report_templates.deadline_months` first. On an older schema
+ * asks for `tax_return_forms.deadline_months` first. On an older schema
  * nothing is written and nothing is refused.
  */
 function guard(statements: string[][]): string[] {
@@ -893,7 +893,7 @@ function guard(statements: string[][]): string[] {
     'do $ekwo_guard$',
     'begin',
     '  if exists (select 1 from pg_attribute',
-    "              where attrelid = 'tax_report_templates'::regclass",
+    "              where attrelid = 'tax_return_forms'::regclass",
     "                and attname = 'deadline_months' and not attisdropped) then",
     ...bodies.map((body) => `    execute ${quote}\n${body}\n${quote};`),
     '  end if;',
@@ -970,14 +970,6 @@ function defaults(pack: Pack, country: string): string[] {
     // a neutral one, because a format that fixes no wording has no wrong
     // answer to give, and a missing label is not a reason to refuse a file.
     text((pack.manifest.defaults['opening_entry_label'] as string | undefined) ?? null),
-    // How often a company of this country files its periodic return, when the
-    // law gives one answer for everybody. Deprecated by
-    // `tax_report_templates.period_default` and written from it, so the two can
-    // never disagree: the proposal is stated once, on the form, and this column
-    // carries a copy for the readers that already have it. Null where the law
-    // makes the cadence depend on a fact about the company — `ekwo init` asks
-    // rather than this file choosing.
-    enumeration(pack.report?.period_default ?? null, 'declaration_period'),
   ];
   return [
     'insert into country_defaults',
@@ -989,8 +981,7 @@ function defaults(pack: Pack, country: string): string[] {
     '   rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,',
     '   asset_disposal_gain_code, asset_disposal_loss_code,',
     '   asset_disposal_proceeds_code, asset_disposal_value_code,',
-    '   tax_payable_code, tax_receivable_code, opening_entry_label,',
-    '   vat_period_default)',
+    '   tax_payable_code, tax_receivable_code, opening_entry_label)',
     'values',
     `  (${row.join(', ')})`,
     'on conflict (country) do update set',
@@ -1026,8 +1017,7 @@ function defaults(pack: Pack, country: string): string[] {
     '  asset_disposal_value_code       = excluded.asset_disposal_value_code,',
     '  tax_payable_code                = excluded.tax_payable_code,',
     '  tax_receivable_code             = excluded.tax_receivable_code,',
-    '  opening_entry_label             = excluded.opening_entry_label,',
-    '  vat_period_default              = excluded.vat_period_default;',
+    '  opening_entry_label             = excluded.opening_entry_label;',
   ];
 }
 
@@ -1263,7 +1253,7 @@ function documentRules(pack: Pack, country: string): string[] {
     `  einvoice_source_key           = ${text(rules.einvoice_reference.source)},`,
     ...fiscalisation,
     `  party_scheme                  = ${text(rules.party_scheme)},`,
-    `  vat_scheme                    = ${text(rules.vat_scheme)},`,
+    `  tax_number_scheme             = ${text(rules.vat_scheme)},`,
     ...bankScheme,
     `  bank_statement_formats        = ${listOrNull(rules.bank_statement_formats)},`,
     `  payment_formats               = ${listOrNull(rules.payment_formats)},`,

@@ -5,7 +5,7 @@ import { accountId, newCompany, type Fixture } from './helpers/factory.js';
 import { newMember, plainSale, refusalAs } from './helpers/integrity.js';
 
 // Issue #88: a line keyed by hand could name any declaration box, with any
-// amount and no tax, and `vat_return()` summed it into that box.
+// amount and no tax, and `tax_return()` summed it into that box.
 
 let db: PGlite;
 let fx: Fixture;
@@ -140,14 +140,14 @@ describe('a line keyed by hand names a box its tax posting writes', () => {
   it('accepts the boxes the postings write, and the return reads them', async () => {
     const before = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount from vat_return($1, '2026-05-01', '2026-05-31') where not computed`,
+      `select box, kind, amount from tax_return($1, '2026-05-01', '2026-05-31') where not computed`,
       [fx.companyId],
     );
     expect(before).toEqual([]);
     await saleByHand();
     const after = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text from vat_return($1, '2026-05-01', '2026-05-31') where not computed order by kind`,
+      `select box, kind, amount::text from tax_return($1, '2026-05-01', '2026-05-31') where not computed order by kind`,
       [fx.companyId],
     );
     expect(after).toEqual(

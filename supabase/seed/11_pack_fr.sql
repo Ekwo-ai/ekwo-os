@@ -1054,7 +1054,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -1118,7 +1118,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1301,7 +1301,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1322,7 +1322,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -1377,7 +1377,7 @@ on conflict (country, report_code, box, kind) do update set
   legal_reference = excluded.legal_reference,
   source_key      = excluded.source_key;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format, role, reads_postings_of)
@@ -1400,7 +1400,7 @@ on conflict (country, code) do update set
   reads_postings_of   = excluded.reads_postings_of,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key, from_boxes, reads)
@@ -2491,10 +2491,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('FR', 'France', '{"en":"France"}'::jsonb, array['fr', 'en']::text[], 'EUR', '411000', '401000', '471000', '658000', '110000', '706000', '606300', '512000', '530000', 'SAL', 'PUR', 'MISC', 'fr', 'result_accounts', '120000', '129000', '119000', 'OPN', 'half_up', default, '766000', '666000', null, null, '775000', '675000', '445510', '445670', 'À-nouveaux', 'month'::declaration_period)
+  ('FR', 'France', '{"en":"France"}'::jsonb, array['fr', 'en']::text[], 'EUR', '411000', '401000', '471000', '658000', '110000', '706000', '606300', '512000', '530000', 'SAL', 'PUR', 'MISC', 'fr', 'result_accounts', '120000', '129000', '119000', 'OPN', 'half_up', default, '766000', '666000', null, null, '775000', '675000', '445510', '445670', 'À-nouveaux')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -2528,8 +2527,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -2552,7 +2550,7 @@ update country_defaults set
   einvoice_source_key           = 'facturation-electronique',
   einvoice_fiscalisation        = '{"kind":"reporting","mandatory_from":[{"who":"large","from":"2026-09-01"},{"who":"intermediate","from":"2026-09-01"},{"who":"single_vat_groups","from":"2026-09-01"},{"who":"small_medium","from":"2027-09-01"},{"who":"micro","from":"2027-09-01"},{"who":"non_established_liable","from":"2027-09-01"}],"announced_from":null,"announced_by":null,"announced_on":null,"format":"fr-ereporting","hash":null,"qr":null,"mention":[],"submission":{"mode":"batch","modes":["batch"],"batch_max":null,"interval_seconds":null,"retry_seconds":null,"channel":"accredited_platform","cadence":[{"who":"real_normal_monthly","data":"transactions","period":"ten_days","due":{"rule":"days_after_period","days":10,"day":null},"legal_reference":"Réel normal mensuel (CGI, art. 287, 2) : trois transmissions par mois, du 1er au 10, du 11 au 20 et du 21 à la fin du mois, chacune dans les dix jours — CGI, annexe II, art. 242 nonies O ; annexe IV, art. 41 septies M ; BOI-TVA-DECLA-20-30-50-30, § 40 à 100","source":"frequences-e-reporting"},{"who":"real_normal_monthly","data":"payments","period":"month","due":{"rule":"days_after_period","days":10,"day":null},"legal_reference":"Réel normal mensuel : une transmission par mois, dans les dix jours suivant sa fin — CGI, annexe II, art. 242 nonies P, III ; annexe IV, art. 41 septies P ; BOI-TVA-DECLA-20-30-60, § 160 à 210","source":"frequences-e-reporting"},{"who":"real_normal_quarterly","data":"transactions","period":"month","due":{"rule":"days_after_period","days":10,"day":null},"legal_reference":"Réel normal trimestriel : une transmission par mois, dans les dix jours — CGI, annexe II, art. 242 nonies O ; annexe IV, art. 41 septies M ; BOI-TVA-DECLA-20-30-50-30, § 40 à 100","source":"frequences-e-reporting"},{"who":"real_normal_quarterly","data":"payments","period":"month","due":{"rule":"days_after_period","days":10,"day":null},"legal_reference":"Réel normal trimestriel : une transmission par mois, dans les dix jours — CGI, annexe II, art. 242 nonies P, III ; annexe IV, art. 41 septies P ; BOI-TVA-DECLA-20-30-60, § 160 à 210","source":"frequences-e-reporting"},{"who":"real_simplified","data":"transactions","period":"month","due":{"rule":"month_after_period_from_day","days":null,"day":25},"legal_reference":"Réel simplifié (CGI, art. 298 bis et 302 septies A) : une transmission par mois, entre le 25 et la fin du mois suivant — CGI, annexe II, art. 242 nonies O ; annexe IV, art. 41 septies M ; BOI-TVA-DECLA-20-30-50-30, § 40 à 100","source":"frequences-e-reporting"},{"who":"real_simplified","data":"payments","period":"month","due":{"rule":"month_after_period_from_day","days":null,"day":25},"legal_reference":"Réel simplifié : une transmission par mois, entre le 25 et la fin du mois suivant — CGI, annexe II, art. 242 nonies P, III ; annexe IV, art. 41 septies P ; BOI-TVA-DECLA-20-30-60, § 160 à 210","source":"frequences-e-reporting"},{"who":"franchise_or_flat_rate_refund","data":"transactions","period":"two_months","due":{"rule":"month_after_period_from_day","days":null,"day":25},"legal_reference":"Franchise en base (CGI, art. 293 B) et remboursement forfaitaire (art. 298 quater et 298 quinquies) : une transmission par bimestre civil, entre le 25 et la fin du mois suivant — CGI, annexe II, art. 242 nonies O ; annexe IV, art. 41 septies M ; BOI-TVA-DECLA-20-30-50-30, § 40 à 100","source":"frequences-e-reporting"},{"who":"franchise_or_flat_rate_refund","data":"payments","period":"two_months","due":{"rule":"month_after_period_from_day","days":null,"day":25},"legal_reference":"Franchise en base et remboursement forfaitaire : une transmission par bimestre civil, entre le 25 et la fin du mois suivant — CGI, annexe II, art. 242 nonies P, III ; annexe IV, art. 41 septies P ; BOI-TVA-DECLA-20-30-60, § 160 à 210","source":"frequences-e-reporting"}],"legal_reference":"Les données sont transmises sous forme de fichier structuré par la plateforme agréée choisie par l''entreprise (CGI, annexe IV, art. 41 septies L ; BOI-TVA-DECLA-20-30-50-30, § 20 et 30), selon le régime de TVA de l''entreprise ; une période sans opération ne donne lieu à aucune transmission","source":"boi-tva-decla-20-30-50"},"events":null,"reported":[{"what":"sales_to_non_taxable_persons","by":["supplier"],"legal_reference":"CGI, art. 290, I ; annexe II, art. 242 nonies M : livraisons et prestations à des non-assujettis, totalisées par jour, par catégorie d''opération et par taux ; les opérations exonérées des art. 261 à 261 E sont hors du champ","source":"boi-tva-decla-20-30-50"},{"what":"operations_with_non_established_persons","by":["supplier","customer"],"legal_reference":"CGI, art. 290, I et II ; annexe II, art. 242 nonies M : opérations avec des assujettis non établis en France, facture par facture — ventes déclarées par le fournisseur, acquisitions auprès d''un fournisseur non établi par le client","source":"boi-tva-decla-20-30-50"},{"what":"payments_received_on_services","by":["supplier"],"legal_reference":"CGI, art. 290 A ; annexe II, art. 242 nonies P ; annexe IV, art. 41 septies P : encaissements des prestations de services dont la TVA est exigible à l''encaissement, et des acomptes, hors autoliquidation — statut « Encaissée » de la facture électronique, ou données de paiement des opérations déclarées","source":"boi-tva-decla-20-30-60"}],"tax_attributes":{},"legal_reference":"CGI, art. 290 (données de transaction) et 290 A (données de paiement) ; annexe II, art. 242 nonies M, O et P ; annexe IV, art. 41 septies D, L, M et P ; loi de finances pour 2024, art. 91 — mêmes dates que l''émission des factures électroniques : 1er septembre 2026 pour les grandes entreprises, les entreprises de taille intermédiaire et les assujettis uniques (CGI, art. 256 C), 1er septembre 2027 pour les petites et moyennes entreprises et les microentreprises, et pour l''assujetti non établi redevable en tant que preneur quelle que soit sa taille (BOI-TVA-DECLA-20-30-50, § 10). Aucun hash, aucun QR code, aucune mention : ni ces articles, ni leurs décrets, ni le BOFiP n''en exigent ; les quatre mentions nouvelles de la facture (annexe II, art. 242 nonies A) relèvent des mentions de la facture","source":"boi-tva-decla-20-30-50"}'::jsonb,
   party_scheme                  = '0009',
-  vat_scheme                    = '9957',
+  tax_number_scheme             = '9957',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'cfonb120']::text[],
   payment_formats               = array['pain.001', 'cfonb160']::text[],

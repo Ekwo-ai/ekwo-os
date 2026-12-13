@@ -773,16 +773,6 @@ const READS_IDS_INSIDE: Record<string, { reads: string[]; writesOnly?: string[];
       },
     ],
   },
-  // Its former name, a wrapper over it until 0.38.0.
-  'ekwo.settle_from_statement': {
-    reads: [],
-    calls: (id) => [
-      {
-        sql: `select * from settle_from_statement((select t.id from bank_transactions t where t.company_id = $1 order by t.id limit 1), $2::uuid[])`,
-        params: [bobBooks, [id]],
-      },
-    ],
-  },
   'ekwo.suggest_line_contacts': {
     reads: [],
     calls: (id) => [{ sql: `select * from suggest_line_contacts($1, $2::uuid[])`, params: [bobBooks, [id]] }],

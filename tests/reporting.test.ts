@@ -83,7 +83,7 @@ describe('vat_return on the demo company', () => {
   it('fills the Belgian boxes of the third quarter', async () => {
     const boxes = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount from vat_return($1, '2026-07-01', '2026-09-30')`,
+      `select box, kind, amount from tax_return($1, '2026-07-01', '2026-09-30')`,
       [companyId],
     );
     const byBox = Object.fromEntries(boxes.map((b) => [b.box, n(b.amount)]));
@@ -105,7 +105,7 @@ describe('vat_return on the demo company', () => {
   it('computes boxes 71 and 72 from the others', async () => {
     const boxes = await rows<{ box: string; amount: string; computed: boolean }>(
       db,
-      `select box, amount, computed from vat_return($1, '2026-07-01', '2026-09-30')`,
+      `select box, amount, computed from tax_return($1, '2026-07-01', '2026-09-30')`,
       [companyId],
     );
     const byBox = Object.fromEntries(boxes.map((b) => [b.box, n(b.amount)]));

@@ -101,7 +101,7 @@ beforeAll(async () => {
       db,
       `select d.country from country_defaults d
         where d.tax_payable_code is not null and d.misc_journal_code is not null
-          and exists (select 1 from tax_report_templates t where t.country = d.country and t.is_periodic_return)
+          and exists (select 1 from tax_return_forms t where t.country = d.country and t.is_periodic_return)
         order by d.country limit 1`,
     )
   ).country;
@@ -122,7 +122,7 @@ beforeAll(async () => {
   ).code;
 
   await db.query(
-    `insert into tax_report_templates (country, code, name, periods, period_default, valid_from, legal_reference,
+    `insert into tax_return_forms (country, code, name, periods, period_default, valid_from, legal_reference,
                                        is_periodic_return, deadline_rule, deadline_day, deadline_reference)
      values ($1, $2, 'Invented turnover tax return', array['month']::declaration_period[], 'month', '2020-01-01',
              'Invented for the test', false, 'day_of_month_after_period', 20, 'Invented for the test')`,
@@ -421,7 +421,7 @@ describe('the file in a pack', () => {
     expect(
       (await one<{ periodic: boolean }>(
         db,
-        `select is_periodic_return as periodic from tax_report_templates where country = $1 and code = 'ZZ-TT-RETURN'`,
+        `select is_periodic_return as periodic from tax_return_forms where country = $1 and code = 'ZZ-TT-RETURN'`,
         [somePack.manifest.country],
       )).periodic,
     ).toBe(false);

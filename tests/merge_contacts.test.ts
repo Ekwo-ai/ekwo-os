@@ -281,7 +281,7 @@ describe('merge_contacts() moves every reference', () => {
     const absorb = await contact();
     await db.query(`update contacts set email = 'kept@example.test', contact_type = 'customer', country = null where id = $1`, [keep]);
     await db.query(
-      `update contacts set vat_number = 'TEST-VAT-0001', email = 'absorbed@example.test', iban = 'TEST-IBAN-01', bic = 'TESTBIC1',
+      `update contacts set tax_number = 'TEST-VAT-0001', email = 'absorbed@example.test', iban = 'TEST-IBAN-01', bic = 'TESTBIC1',
               address_line1 = '1 Mill Street', postal_code = '1000', city = 'Riverside',
               auxiliary_code = 'AUX-ABS', contact_type = 'supplier'
         where id = $1`,
@@ -289,8 +289,8 @@ describe('merge_contacts() moves every reference', () => {
     );
 
     const merged = await merge(keep, absorb);
-    expect(await one(db, `select vat_number, email, iban, bic, address_line1, postal_code, city, auxiliary_code, contact_type from contacts where id = $1`, [keep])).toEqual({
-      vat_number: 'TEST-VAT-0001',
+    expect(await one(db, `select tax_number, email, iban, bic, address_line1, postal_code, city, auxiliary_code, contact_type from contacts where id = $1`, [keep])).toEqual({
+      tax_number: 'TEST-VAT-0001',
       email: 'kept@example.test',
       iban: 'TEST-IBAN-01',
       bic: 'TESTBIC1',
@@ -303,8 +303,8 @@ describe('merge_contacts() moves every reference', () => {
     expect(merged.filled).toEqual(expect.arrayContaining(['vat_number', 'iban', 'bic', 'address_line1', 'auxiliary_code', 'contact_type']));
     expect(merged.filled).not.toContain('email');
     // The absorbed contact keeps its record, but for the auxiliary code, which is unique.
-    expect(await one(db, `select vat_number, email, auxiliary_code from contacts where id = $1`, [absorb])).toEqual({
-      vat_number: 'TEST-VAT-0001',
+    expect(await one(db, `select tax_number, email, auxiliary_code from contacts where id = $1`, [absorb])).toEqual({
+      tax_number: 'TEST-VAT-0001',
       email: 'absorbed@example.test',
       auxiliary_code: null,
     });
@@ -504,9 +504,9 @@ describe('what merge_contacts() refuses', () => {
     expect(await refusalAs(db, accountant, `select merge_contacts($1, $2)`, [a, NOWHERE])).toMatch(/^unknown_contact:/);
     expect(await refusalAs(db, accountant, `select merge_contacts($1, $2)`, [NOWHERE, a])).toMatch(/^unknown_contact:/);
 
-    await db.query(`update contacts set vat_number = 'TEST-VAT-1000' where id = $1`, [a]);
-    await db.query(`update contacts set vat_number = 'test vat 1000' where id = $1`, [b]);
-    await db.query(`update contacts set vat_number = 'TEST-VAT-2000' where id = $1`, [c]);
+    await db.query(`update contacts set tax_number = 'TEST-VAT-1000' where id = $1`, [a]);
+    await db.query(`update contacts set tax_number = 'test vat 1000' where id = $1`, [b]);
+    await db.query(`update contacts set tax_number = 'TEST-VAT-2000' where id = $1`, [c]);
     expect(await refusalAs(db, accountant, `select merge_contacts($1, $2)`, [a, c])).toMatch(/^different_identifiers:/);
     // The same number, written another way, is one party.
     await merge(a, b);

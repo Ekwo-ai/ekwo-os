@@ -206,7 +206,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -230,7 +230,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -299,7 +299,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -320,7 +320,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -473,10 +473,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('ID', 'Indonesia', '{}'::jsonb, array['id']::text[], 'IDR', '1100', '2000', '2400', '7540', '3200', '4000', '5000', '1021', '1010', 'SAL', 'PUR', 'GEN', 'id', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '7020', '7520', '7030', '7530', null, null, '2110', '1150', null, 'month'::declaration_period)
+  ('ID', 'Indonesia', '{}'::jsonb, array['id']::text[], 'IDR', '1100', '2000', '2400', '7540', '3200', '4000', '5000', '1021', '1010', 'SAL', 'PUR', 'GEN', 'id', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '7020', '7520', '7030', '7530', null, null, '2110', '1150', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -510,8 +509,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -533,7 +531,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Setiap Pengusaha Kena Pajak (PKP) wajib membuat Faktur Pajak untuk setiap penyerahan (Undang-Undang Nomor 42 Tahun 2009, Pasal 13), dan sejak Peraturan Menteri Keuangan Nomor 81 Tahun 2024 (berlaku 1 Januari 2025) serta Peraturan Direktur Jenderal Pajak Nomor PER-11/PJ/2025, setiap Faktur Pajak dibuat dan DIVALIDASI secara real time oleh Coretax DJP (coretaxdjp.pajak.go.id) sebelum sampai ke pembeli — sebuah mekanisme clearance oleh otoritas pajak, dan bukan format terstruktur yang dipertukarkan langsung antar pihak. Tidak ada `profile` Ekwo (peppol-bis-3, factur-x-en16931, pint-*) yang menggambarkan mekanisme ini: mendeklarasikan salah satunya akan membuat describePack() menyatakan bahwa Ekwo menulis dan mengirimkan Faktur Pajak yang sah, padahal tidak — pilihan yang sama dengan packs/vn (Nghị định 123/2020/NĐ-CP) dan packs/mx untuk sistem clearance mereka sendiri. `party_scheme` dan `vat_scheme` dibiarkan kosong: identitas wajib pajak Indonesia (NPWP, 16 digit sejak Coretax) bukan register ISO 6523. Nomor seri Faktur Pajak (13 digit) dialokasikan oleh Coretax saat validasi, bukan oleh pack ini — lihat docs/international.md.',
   einvoice_source_key           = 'pmk-81-2024-coretax',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

@@ -51,7 +51,7 @@ const vatOnly = allPacks
 
 /** A VAT number for a test company: no format is checked on companies. */
 const recordVatNumber = (db: PGlite, companyId: string) =>
-  db.query(`update companies set vat_number = country || '0000000097' where id = $1`, [companyId]);
+  db.query(`update companies set tax_number = country || '0000000097' where id = $1`, [companyId]);
 
 const iso = (d: Date): string => d.toISOString().slice(0, 10);
 const day = (value: string | Date | null): string | null =>
@@ -186,7 +186,7 @@ describe('on a database with the migration', () => {
     const { companyId } = await newCompany(db, { country: where, name: 'Identified later' });
     expect(await calendar(db, companyId, form.code)).toEqual([]);
 
-    await db.query(`update companies set vat_number = '  ' where id = $1`, [companyId]);
+    await db.query(`update companies set tax_number = '  ' where id = $1`, [companyId]);
     expect(await calendar(db, companyId, form.code)).toEqual([]);
 
     await recordVatNumber(db, companyId);
@@ -199,7 +199,7 @@ describe('on a database with the migration', () => {
   it('refuses filed_by on a form that is not an obligation', async () => {
     await expect(
       db.query(
-        `update tax_report_templates set filed_by = 'vat_identified'
+        `update tax_return_forms set filed_by = 'vat_identified'
           where country = $1 and is_periodic_return`,
         [country],
       ),
@@ -236,7 +236,7 @@ describe('on a database from before the migration', () => {
   it('loads today\'s seeds without the obligations and answers its calendar as before', async () => {
     const forms = await one<{ n: number }>(
       db,
-      `select count(*)::int as n from tax_report_templates where country = $1 and code = $2`,
+      `select count(*)::int as n from tax_return_forms where country = $1 and code = $2`,
       [country, yearly.code],
     );
     expect(Number(forms.n)).toBe(0);

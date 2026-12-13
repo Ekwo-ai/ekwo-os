@@ -215,7 +215,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -251,7 +251,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -346,7 +346,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -367,7 +367,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -580,10 +580,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('SA', 'Saudi Arabia', '{}'::jsonb, array['en']::text[], 'SAR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, null)
+  ('SA', 'Saudi Arabia', '{}'::jsonb, array['en']::text[], 'SAR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -617,8 +616,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -640,7 +638,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Electronic invoicing is obligatory in the Kingdom and this pack still leaves all four fields above empty, for the reason packs/mx/, packs/vn/ and packs/kr/ leave them empty: FATOORA is a clearance regime, not an exchange between two parties'' access points, and `profile` names an EN 16931 profile that a brick of packages/formats actually writes. The obligation itself: the E-invoicing Regulation published 4 December 2020 binds every taxable person resident in the Kingdom, and any customer or third party issuing on their behalf (Article 3(A)), to issue Electronic Invoices for every transaction requiring a tax invoice (Article 3(B)), with twelve months from publication to do so (Article 7(B)) — so 4 December 2021. The Governor''s Decision No. (62738) dated 23/11/1443H splits the obligation in two: the **Generation** phase, "applied to all Persons subject to the E-Invoicing Regulation effective 4th of December 2021", and the **Integration** phase, "in phases starting from 1st of January 2023", each wave being a group ZATCA names and notifies at least six months ahead (Clause Sixth). In the Integration phase a Tax Invoice between businesses is **cleared**: the invoice is transmitted to ZATCA, which verifies it against the resolution and its annexes and "shall insert the Cryptographic Stamp only on the Invoices and Notes which fulfil the aforesaid controls ... prior to sharing them with the customers" — an invoice the Authority has not stamped is not an invoice the seller may give the buyer. A Simplified Tax Invoice, the business-to-consumer document, is instead **reported** to ZATCA "within a period which must not exceed (24) hours from its generation". The format is XML, or PDF/A-3 with the XML embedded, written against ZATCA''s own Electronic Invoice XML Implementation Standard — a UBL 2.1 subset whose business rules are a subset of EN 16931 but which is not a PINT profile and is exchanged over ZATCA''s API rather than over a four-corner network. No brick of packages/formats writes that XML, signs it with the ECDSA key the standard requires, embeds the invoice hash chain or the QR code, or talks to ZATCA: a document issued from Ekwo is not an Electronic Invoice, and `mandatory_from` with no `profile` would claim it was. `obligation` is left out for the same reason and not because nobody looked: the schema refuses `mandatory` without `mandatory_from`, and `mandatory_from` without a `profile`, so the three fields stand or fall together. `party_scheme` and `vat_scheme` are empty because the Kingdom has no ISO 6523 identifier: it is absent from the Peppol participant identifier scheme list v9.7, which carries AE and OM and no SA. What a Saudi invoice carries instead is the 15-digit VAT registration number whose first and last digits are 3 (Electronic Invoice XML Implementation Standard, rules BR-KSA-39 and BR-KSA-40). docs/international.md carries the rest.',
   einvoice_source_key           = 'einvoicing-resolution',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

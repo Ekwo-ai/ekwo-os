@@ -35,6 +35,16 @@ const MIGRATION = '20261202160800_duplicates_are_grouped_by_passing_labels.sql';
 /** The definition after it: an e-mail and a phone are evidence, a family name alone is not. */
 const LATEST = '20261213090000_duplicates_weigh_email_and_phone.sql';
 
+/**
+ * Both files were published before 0.37.0 renamed `contacts.vat_number` to
+ * `tax_number`, and are replayed here on a database that has the rename: the
+ * column a definition reads is the one of today, and every word it answers
+ * (`'vat_number'` as a kind of evidence) is as it was.
+ */
+function contactsOfToday(sql: string): string {
+  return sql.replace(/\bc\.vat_number\b/g, 'c.tax_number');
+}
+
 /** Contacts generated; `EKWO_DUPLICATES_CONTACTS` raises it on a workstation. */
 const CONTACTS = Number(process.env['EKWO_DUPLICATES_CONTACTS'] ?? 2_400);
 /** Contacts that carry the one name a counter sale is booked under. */
@@ -153,13 +163,13 @@ beforeAll(async () => {
   await db.exec(
     `alter function suggest_duplicate_contacts(uuid, contact_type[]) rename to suggest_duplicate_contacts_before;`,
   );
-  await db.exec(await readMigration(db, MIGRATION));
+  await db.exec(contactsOfToday(await readMigration(db, MIGRATION)));
 
   fx = await newCompany(db);
   accountant = await newMember(db, fx.companyId, 'accountant');
   const seeded = seedContacts(CONTACTS);
   await db.query(
-    `insert into contacts (company_id, name, vat_number, registration_number, iban, contact_type, active, email, phone)
+    `insert into contacts (company_id, name, tax_number, registration_number, iban, contact_type, active, email, phone)
      select $1, s.name, s.vat, s.registration, s.iban, s.type::contact_type, s.active, s.email, s.phone
        from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[], $8::text[], $9::text[])
          as s(name, vat, registration, iban, type, active, email, phone)`,
@@ -244,7 +254,7 @@ describe(`suggest_duplicate_contacts() of ${LATEST.slice(0, 14)} on ${CONTACTS} 
     await db.exec(
       `alter function suggest_duplicate_contacts(uuid, contact_type[]) rename to suggest_duplicate_contacts_grouped;`,
     );
-    await db.exec(await readMigration(db, LATEST));
+    await db.exec(contactsOfToday(await readMigration(db, LATEST)));
     latest = (await proposals('suggest_duplicate_contacts', null)).map((row) => JSON.parse(row) as Row);
   }, 120_000);
 

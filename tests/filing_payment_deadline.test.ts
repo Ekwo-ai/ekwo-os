@@ -154,9 +154,9 @@ describe('the payment day of a declaration, in the database', () => {
   it('is refused by the column beside depends_on_taxpayer and in a shape its rule does not take', async () => {
     const where = [paying.manifest.country, paidForm.code];
     for (const [sql, constraint] of [
-      [`update tax_report_templates set payment_rule = 'depends_on_taxpayer', payment_day = null where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
-      [`update tax_report_templates set payment_rule = 'last_day_of_month_after_period', payment_day = 15 where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
-      [`update tax_report_templates set payment_rule = 'day_of_month_after_period', payment_day = null where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
+      [`update tax_return_forms set payment_rule = 'depends_on_taxpayer', payment_day = null where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
+      [`update tax_return_forms set payment_rule = 'last_day_of_month_after_period', payment_day = 15 where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
+      [`update tax_return_forms set payment_rule = 'day_of_month_after_period', payment_day = null where country = $1 and code = $2`, 'tax_return_forms_payment_shape'],
     ] as const) {
       expect(await expectError(db, sql, where)).toMatch(new RegExp(constraint));
     }

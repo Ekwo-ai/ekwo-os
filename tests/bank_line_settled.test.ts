@@ -57,7 +57,7 @@ async function settledLine(number: string): Promise<{ id: string; entry_id: stri
   ]);
   const tx = await statementLine(Number(open.amount_open));
   return asUser(db, accountant, () =>
-    one<{ id: string; entry_id: string }>(db, `select id, entry_id from settle_from_statement($1, $2)`, [tx, [line]]),
+    one<{ id: string; entry_id: string }>(db, `select id, entry_id from settle_from_bank_statement($1, $2)`, [tx, [line]]),
   );
 }
 
@@ -83,7 +83,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-describe('a statement line is settled by settle_from_statement()', () => {
+describe('a statement line is settled by settle_from_bank_statement()', () => {
   it('books it, points it at its entry and calls it reconciled, for a member who may match', async () => {
     const settled = await settledLine('INV-91-1');
     expect(settled.entry_id).not.toBeNull();
@@ -104,7 +104,7 @@ describe('a statement line is settled by settle_from_statement()', () => {
     ).toMatch(/^bank_transaction_settled_by_rpc\b/);
     const another = await openItem('INV-91-3');
     expect(
-      await refusalAs(db, accountant, `select settle_from_statement($1, $2)`, [settled.id, [another]]),
+      await refusalAs(db, accountant, `select settle_from_bank_statement($1, $2)`, [settled.id, [another]]),
     ).toMatch(/^statement_line_already_settled\b/);
   });
 

@@ -218,7 +218,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -245,7 +245,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -320,7 +320,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -345,7 +345,7 @@ on conflict (country, code) do update set
   rounding_source_key = excluded.rounding_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -542,10 +542,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CO', 'Colombia', '{}'::jsonb, array['es']::text[], 'COP', '1305', '2205', '2815', '429581', '3705', '4135', '6205', '111005', '110505', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3605', '3610', '3710', 'APE', 'half_up', default, '421020', '530525', null, null, null, null, '240825', '135520', 'Comprobante de apertura', null)
+  ('CO', 'Colombia', '{}'::jsonb, array['es']::text[], 'COP', '1305', '2205', '2815', '429581', '3705', '4135', '6205', '111005', '110505', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '3605', '3610', '3710', 'APE', 'half_up', default, '421020', '530525', null, null, null, null, '240825', '135520', 'Comprobante de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -579,8 +578,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -602,7 +600,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Estatuto Tributario, art. 615 y art. 616-1 — todo obligado a facturar debe expedir factura electrónica de venta con validación previa por parte de la DIAN, y la Resolución DIAN 000165 de 2023, título I, adopta el Anexo Técnico de Factura Electrónica de Venta, versión 1.9, en vigor desde el 1 de mayo de 2024. Es un régimen de validación previa (clearance): antes de su expedición, el documento se transmite a la DIAN (o a un proveedor tecnológico autorizado) para su validación, que le asigna el Código Único de Factura Electrónica (CUFE), un resumen criptográfico de 96 caracteres calculado sobre los datos de la factura y una clave técnica de la DIAN — no un intercambio par a par entre el emisor y el comprador construido sobre el modelo semántico de EN 16931. EKWO NO GENERA, NO CALCULA EL CUFE Y NO TRANSMITE NINGÚN DOCUMENTO A LA DIAN: ningún componente de packages/formats escribe el XML UBL de la factura electrónica de venta ni dialoga con la DIAN o con un proveedor tecnológico. Por eso profile, mandatory_from, party_scheme y vat_scheme quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe (peppol-bis-3, factur-x-en16931, xrechnung, un PINT), y la factura electrónica colombiana no es ninguno de ellos; el formato tampoco tiene una palabra para «válida sólo tras la validación previa de un tercero» — véase docs/international.md. El Número de Identificación Tributaria (NIT) identifica al emisor y al receptor y no tiene un código ISO 6523 registrado: party_scheme y vat_scheme quedan vacíos por la misma razón que en México',
   einvoice_source_key           = 'res165',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

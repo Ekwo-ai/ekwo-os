@@ -232,7 +232,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -265,7 +265,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -358,7 +358,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -379,7 +379,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -601,10 +601,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MU', 'Mauritius', '{"fr":"Maurice"}'::jsonb, array['en', 'fr']::text[], 'MUR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, null)
+  ('MU', 'Mauritius', '{"fr":"Maurice"}'::jsonb, array['en', 'fr']::text[], 'MUR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -638,8 +637,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -662,7 +660,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Mauritius has no Peppol profile, no published structured-invoice standard and no ISO 6523 scheme a party is addressed by, so `profile`, `party_scheme` and `vat_scheme` are null and `obligation` is `none`: what Mauritius has instead is a real-time fiscalisation (clearance) system, which the vocabulary of this field does not describe. Value Added Tax Act, s. 20A(1) — the Director-General sets up an e-invoicing system through which a business registers every invoice, debit note and credit note and issues fiscal invoices to its customers; s. 20A(2) — a person who carries on a business activity of a prescribed category, or who is notified in writing by the Director-General, acquires the equipment and software and issues fiscal invoices from the date the Director-General fixes, whether or not it is a taxable person (s. 20A(3)); ss. 20B and 20C — a penalty of Rs 10,000 per month, capped at Rs 200,000, for failing to issue fiscal invoices, and up to Rs 50,000 for tampering. The Value Added Tax (E-invoicing) Regulations 2023 (Government Notice No. 132 of 2023, in force 2 October 2023) require an Electronic Billing System to send each transaction to the Invoice Fiscalisation Platform and to print on the fiscal invoice the Invoice Registration Number and the QR code the platform returns. The Authority''s roll-out table lists limited companies above Rs 100 million of annual turnover from 15 May 2024, and the other taxpayers above Rs 100 million from 1 August 2025, above Rs 80 million from 30 June 2026 and above Rs 40 million from 1 September 2026, each marked as launched. Ekwo does not call the platform and issues no Invoice Registration Number: a company in scope fiscalises through a certified Electronic Billing System, and the gap is recorded in docs/international.md and in the README of this pack.',
   einvoice_source_key           = 'einvoicing-regs',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

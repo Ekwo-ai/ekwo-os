@@ -208,7 +208,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -244,7 +244,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -361,7 +361,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -382,7 +382,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -664,10 +664,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('PL', 'Polska', '{}'::jsonb, array['pl']::text[], 'PLN', '2230', '7400', '2270', '8320', '4500', '8100', '8230', '2320', '2310', 'SP', 'ZA', 'OG', 'pl', 'result_accounts', '4610', '4620', null, 'BO', 'half_up', default, '8411', '8421', null, null, null, null, '7720', '2242', null, 'month'::declaration_period)
+  ('PL', 'Polska', '{}'::jsonb, array['pl']::text[], 'PLN', '2230', '7400', '2270', '8320', '4500', '8100', '8230', '2320', '2310', 'SP', 'ZA', 'OG', 'pl', 'result_accounts', '4610', '4620', null, 'BO', 'half_up', default, '8411', '8421', null, null, null, null, '7720', '2242', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -701,8 +700,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -725,7 +723,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Ustawa z dnia 16 czerwca 2023 r. (Dz. U. 2023 poz. 1598), modifiée en dernier lieu par la loi du 5 août 2025 (Dz. U. 2025 poz. 1203) — la faktura ustrukturyzowana devient obligatoire par palier de chiffre d''affaires : 1er février 2026 pour les entreprises dont les ventes TTC ont dépassé 200 millions de zł en 2024, 1er avril 2026 pour toutes les autres, 1er janvier 2027 pour les plus petites factures (jusqu''à 450 zł l''unité et 10 000 zł cumulés par mois). mandatory_from porte la date qui lie tout le monde à la fois : depuis le 1er février 2026, recevoir une facture par le KSeF est obligatoire pour tout assujetti, que sa propre obligation d''émettre ait déjà commencé ou non. Le profil ksef-fa3 n''est PAS l''un des profils fondés sur le modèle sémantique EN 16931 que ce champ nomme d''ordinaire (peppol-bis-3, factur-x-en16931, xrechnung, un PINT) : FA(3) est un schéma XML national propre, publié au CRWDE (http://crd.gov.pl/wzor/2025/06/25/13775/) et non une des variantes interopérables du modèle européen. party_scheme et vat_scheme restent vides : le KSeF identifie les parties par leur NIP directement, sans registre ISO 6523 à quatre chiffres comparable à celui du réseau Peppol. Voir docs/international.md, section « From Poland », pour la lacune du socle que cela ouvre : le KSeF est une clearance en temps réel — une faktura ustrukturyzowana est réputée émise à son envoi au système (art. 106na ust. 1) et reçue seulement à l''attribution, PAR le système, d''un numéro KSeF (art. 106na ust. 3) — que le socle, conçu pour un échange décentralisé entre pairs au format EN 16931, ne modélise pas.',
   einvoice_source_key           = 'ustawa-ksef-2023',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['mt940', 'camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

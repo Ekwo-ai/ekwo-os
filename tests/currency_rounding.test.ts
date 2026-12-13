@@ -368,7 +368,7 @@ describe.each(SCENARIOS)('a whole ledger in a currency with $label', (scenario) 
   it('declares in the currency’s unit, and keeps a trial balance in it', async () => {
     const boxes = await rows<{ box: string; amount: string }>(
       db,
-      `select box, amount::text from vat_return($1, date '2026-01-01', date '2026-12-31')
+      `select box, amount::text from tax_return($1, date '2026-01-01', date '2026-12-31')
         where kind <> 'total' order by box`,
       [companyId],
     );

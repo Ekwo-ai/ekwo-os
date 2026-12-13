@@ -278,7 +278,7 @@ beforeAll(async () => {
     (
       await one<{ id: string }>(
         db,
-        `select id from settle_from_statement($1, null, null, jsonb_build_array(jsonb_build_object('account', $2::text, 'amount', 15)))`,
+        `select id from settle_from_bank_statement($1, null, null, jsonb_build_array(jsonb_build_object('account', $2::text, 'amount', 15)))`,
         [charges, purchase],
       )
     ).id,

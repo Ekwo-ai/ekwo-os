@@ -79,9 +79,13 @@ export async function companyInstalledAtOneZeroZero(
     create unique index account_templates_old_key_idx on account_templates (country, code);
   `);
   await pg.exec(await readFile(join(seedDir, '00_currencies.sql'), 'utf8'));
+  // The category column had its former name at 1.0.0, given back to the
+  // frozen files for the length of their replay, as the key above.
+  await pg.exec('alter table tax_templates rename column tax_category to vat_category;');
   for (const file of frozen) {
     await pg.exec(await readFile(join(beforeDir, file), 'utf8'));
   }
+  await pg.exec('alter table tax_templates rename column vat_category to tax_category;');
 
   // What migration `20260912095825` did when it introduced charts: one chart
   // per country, from the accounts already loaded. In 1.0.0 that is the whole

@@ -15,7 +15,7 @@ import {
 } from './helpers/packs.js';
 import { demoCompanyId, newCompany, newContact, newDocument } from './helpers/factory.js';
 
-// A declaration form is data. `vat_return()` used to sum the ledger
+// A declaration form is data. `tax_return()` used to sum the ledger
 // boxes — which never knew a country — and then hard-code the Belgian frame
 // VI behind `fiscal_country = 'BE'`. The boxes and their formulas now come
 // from `packs/<cc>/tax_report.json`, and this file holds the two things that
@@ -52,8 +52,8 @@ async function vatReturn(company: string, from: string, to: string, code?: strin
   return rows<Box>(
     db,
     code === undefined
-      ? `select * from vat_return($1, $2, $3)`
-      : `select * from vat_return($1, $2, $3, $4)`,
+      ? `select * from tax_return($1, $2, $3)`
+      : `select * from tax_return($1, $2, $3, $4)`,
     code === undefined ? [company, from, to] : [company, from, to, code],
   );
 }
@@ -159,7 +159,7 @@ describe('vat_return on the demo company, Belgium', () => {
 
     const message = await expectError(
       db,
-      `select * from vat_return($1, '2026-07-01', '2026-09-30', 'FR-CA3-2050')`,
+      `select * from tax_return($1, '2026-07-01', '2026-09-30', 'FR-CA3-2050')`,
       [companyId],
     );
     expect(message).toMatch(/unknown_tax_report/);
@@ -979,7 +979,7 @@ describe('a row that names no currency', () => {
 
 // How often a company files, and what the return does with it
 //
-// `vat_return()` takes two dates, which is right: a return is a period and the
+// `tax_return()` takes two dates, which is right: a return is a period and the
 // caller knows which one. What nothing held was how often the company files at
 // all, so a quarterly filer could be handed a July return and nothing said so.
 
@@ -1045,17 +1045,18 @@ describe('a return asked for a period the company does not file', () => {
     // Recorded by a member of the company, under row level security, because
     // that is who records it in an installation.
     await asUser(db, filer.ownerId, async () => {
-      await db.query('update companies set vat_period = $2::declaration_period where id = $1', [
-        filer.companyId,
-        files,
-      ]);
+      await db.query(
+        `insert into company_filing_periods (company_id, report_code, period)
+         values ($1, periodic_return_code($1), $2::declaration_period)`,
+        [filer.companyId, files],
+      );
     });
   }, 60_000);
 
   it('refuses the other cadence of the same form, by name', async () => {
     const message = await expectError(
       db,
-      `select * from vat_return($1, $2::date, $3::date)`,
+      `select * from tax_return($1, $2::date, $3::date)`,
       [filer.companyId, ...RANGE[asked]!],
     );
     expect(message).toMatch(/wrong_declaration_period/);
@@ -1088,12 +1089,12 @@ describe('a return asked for a period the company does not file', () => {
       country: choice.manifest.country,
       name: 'Sans cadence SRL',
     });
-    const recorded = await one<{ vat_period: string | null }>(
+    const recorded = await one<{ period: string | null }>(
       db,
-      'select vat_period from companies where id = $1',
+      'select filing_period($1, periodic_return_code($1))::text as period',
       [silent.companyId],
     );
-    expect(recorded.vat_period).toBeNull();
+    expect(recorded.period).toBeNull();
     const [from, to] = RANGE[asked]!;
     const boxes = await vatReturn(silent.companyId, from, to);
     expect(Array.isArray(boxes)).toBe(true);
@@ -1102,7 +1103,7 @@ describe('a return asked for a period the company does not file', () => {
   it('refuses a cadence that is not one, at the column', async () => {
     const message = await expectError(
       db,
-      `update companies set vat_period = 'fortnight' where id = $1`,
+      `update company_filing_periods set period = 'fortnight' where company_id = $1`,
       [filer.companyId],
     );
     expect(message).toMatch(/declaration_period|invalid input value/i);
@@ -1200,37 +1201,18 @@ describe('what `ekwo pack check` refuses about a cadence', () => {
     expect(proposing.report?.period_default).toBe(offered);
   });
 
-  it('still reads a proposal a pack written before the move put in its manifest', async () => {
-    // `defaults.vat_period` is where the proposal used to live, and a pack
-    // outside this repository still says it there. It is read from there when
-    // the form says nothing, so such a pack keeps working unchanged.
+  it('refuses the proposal in the manifest, where it lived until 0.38.0', async () => {
+    // `defaults.vat_period` said it for the country until the proposal moved
+    // onto the form; the pack format refuses it since 0.38.0.
     const two = packWhere(
       'whose periodic return is filed on more than one cadence',
       (p) => (p.report?.periods.length ?? 0) > 1,
     );
-    const offered = two.report!.periods[1]!;
-    const legacy = await packWithFiles(two, {
-      'tax_report.json': (r) => {
-        delete r['period_default'];
-      },
-      'pack.json': (m) => {
-        (m['defaults'] as Record<string, unknown>)['vat_period'] = offered;
-      },
-    });
-    expect(legacy.report?.period_default).toBe(offered);
-  });
-
-  it('refuses a pack that proposes one cadence on the form and another in the manifest', async () => {
-    const two = packWhere(
-      'whose form proposes a cadence',
-      (p) => p.report?.period_default !== null && p.report?.period_default !== undefined,
-    );
-    const other = two.report!.periods.find((c) => c !== two.report!.period_default)!;
     await expect(
       packWith(two, 'pack.json', (m) => {
-        (m['defaults'] as Record<string, unknown>)['vat_period'] = other;
+        (m['defaults'] as Record<string, unknown>)['vat_period'] = two.report!.periods[1]!;
       }),
-    ).rejects.toThrow(/The form is where a proposal belongs now/);
+    ).rejects.toThrow(/pack_invalid/);
   });
 
   it('lets a pack propose only a cadence its own form is filed on', () => {
@@ -1276,14 +1258,6 @@ describe('what `ekwo pack check` refuses about a cadence', () => {
         [pack.manifest.country, pack.report.code],
       );
       expect(form.period_default, pack.slug).toBe(pack.report.period_default);
-      // The deprecated column carries a copy of the periodic return's own
-      // default, written from the same one place, so the two cannot disagree.
-      const country = await one<{ vat_period_default: string | null }>(
-        db,
-        'select vat_period_default::text as vat_period_default from country_defaults where country = $1',
-        [pack.manifest.country],
-      );
-      expect(country.vat_period_default, pack.slug).toBe(pack.report.period_default);
     }
   });
 });
@@ -1296,7 +1270,7 @@ describe('what `ekwo pack check` refuses about a cadence', () => {
 // to. That holds wherever the parent is a sum. Where it is not — form KMD
 // nests box 6.1 inside box 6 inside box 1 and prints only the innermost, the
 // British VAT Return prints a service received from abroad in box 6 and in
-// box 7 at once — the posting names every box instead, and `vat_return()`
+// box 7 at once — the posting names every box instead, and `tax_return()`
 // sums the line into each of them.
 // ---------------------------------------------------------------------------
 
@@ -1389,7 +1363,7 @@ describe('a posting that names more than one box', () => {
   it('reports the amount in each box the posting names', async () => {
     const boxes = await rows<Box>(
       own,
-      `select * from vat_return($1, date '2026-01-01', date '2026-12-31', $2)`,
+      `select * from tax_return($1, date '2026-01-01', date '2026-12-31', $2)`,
       [ownCompany, form],
     );
     const byBox = Object.fromEntries(boxes.map((b) => [`${b.box}:${b.kind}`, n(b.amount)]));
@@ -1400,7 +1374,7 @@ describe('a posting that names more than one box', () => {
   it('gives a total above one of them that amount once, not once per box', async () => {
     const boxes = await rows<Box>(
       own,
-      `select * from vat_return($1, date '2026-01-01', date '2026-12-31', $2)`,
+      `select * from tax_return($1, date '2026-01-01', date '2026-12-31', $2)`,
       [ownCompany, form],
     );
     const parent = boxes.find((b) => b.box === 'PP');

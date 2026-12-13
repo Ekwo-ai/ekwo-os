@@ -1450,7 +1450,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -1477,7 +1477,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1550,7 +1550,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1571,7 +1571,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -2061,10 +2061,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CG', 'Congo', '{}'::jsonb, array['fr']::text[], 'XAF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null, 'month'::declaration_period)
+  ('CG', 'Congo', '{}'::jsonb, array['fr']::text[], 'XAF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -2098,8 +2097,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -2121,7 +2119,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Système de Facturation Électronique Certifié (SFEC), institué par la loi n° 77-2022 du 27 décembre 2022 (LF 2023), modifié par la loi n° 47-2024 du 30 décembre 2024 (LF 2025), réglementé par le décret n° 2026-101 du 31 mars 2026 (homologation des terminaux et logiciels, distributeurs agréés, obligation d''interconnexion, délai transitoire de 3 mois). D''après le communiqué DGID et le site officiel SFEC, le déploiement est étagé par catégorie de contribuable — 1er août 2026 pour les entreprises des unités de gestion des entreprises (UGE), des moyennes entreprises (UME) et des petites et très petites entreprises du secteur pétrolier (USTPG) et, sans distinction de taille ni de résidence fiscale, leurs fournisseurs et prestataires ; 1er décembre 2026 pour les très petites entreprises — avec repli temporaire possible sur le portail e-Facture. Loi de finances pour 2026, § 4.d et art. 25 d) : une facture qui n''émane pas du SFEC (sans NIU) rend la charge non déductible à l''IS ; § 11 (Deloitte, secondaire) : la TVA n''est pas davantage déductible sur une facture non certifiée. C''est une condition de déduction et non une obligation générale d''émission dématérialisée valable le même jour pour tous : `mandatory_from` reste vide faute d''une date unique que le pack puisse défendre.',
   einvoice_source_key           = 'sfec',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

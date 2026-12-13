@@ -1,5 +1,5 @@
 /**
- * `contact_statement()` — the statement of account of a contact.
+ * `statement_of_account()` — the statement of account of a contact.
  *
  * One company of any pack, its accounts taken by their role: a customer
  * invoiced before the period and paid in it, invoiced again in it, and a
@@ -47,7 +47,7 @@ async function statement(contact: string, from: string, to: string): Promise<Sta
     `select row_kind, entry_date::text, entry_number, entry_line_id, document_number, doc_type::text,
             account_code, debit::text, credit::text, running_balance::text,
             matched_amount::text, open_amount::text, matching_state
-       from contact_statement($1, $2, $3::date, $4::date)`,
+       from statement_of_account($1, $2, $3::date, $4::date)`,
     [fx.companyId, contact, from, to],
   );
   const amount = (value: unknown): number | null => (value === null ? null : Number(value));
@@ -142,7 +142,7 @@ afterAll(async () => {
   await db.close();
 });
 
-describe('contact_statement()', () => {
+describe('statement_of_account()', () => {
   it('opens on the balance carried forward, then runs through the lines of the period', async () => {
     const found = await statement(customer, '2026-02-01', '2026-03-31');
 
@@ -206,7 +206,7 @@ describe('contact_statement()', () => {
 
   it('is read by a member of the company under its own rights', async () => {
     const found = await asUser(db, fx.ownerId, () =>
-      rows<{ row_kind: string }>(db, `select row_kind from contact_statement($1, $2, '2026-01-01', '2026-12-31')`, [
+      rows<{ row_kind: string }>(db, `select row_kind from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [
         fx.companyId,
         customer,
       ]),
@@ -220,7 +220,7 @@ describe('contact_statement()', () => {
     const stranger = await newUser(db);
     expect(
       await asUser(db, stranger, () =>
-        expectError(db, `select * from contact_statement($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, customer]),
+        expectError(db, `select * from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, customer]),
       ),
     ).toMatch(/^unknown_company:/);
     const member = await newUser(db);
@@ -231,20 +231,20 @@ describe('contact_statement()', () => {
     );
     expect(
       await asUser(db, member, () =>
-        expectError(db, `select * from contact_statement($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, customer]),
+        expectError(db, `select * from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, customer]),
       ),
     ).toMatch(/^not_allowed: .*entries\.read/);
 
     const elsewhere = await newCompany(db, { country: somePack.manifest.country, name: 'Elsewhere' });
     const theirs = await newContact(db, elsewhere.companyId, { country: somePack.manifest.country });
     expect(
-      await expectError(db, `select * from contact_statement($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, theirs]),
+      await expectError(db, `select * from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [fx.companyId, theirs]),
     ).toMatch(/^unknown_contact:/);
     expect(
-      await expectError(db, `select * from contact_statement($1, $2, '2026-12-31', '2026-01-01')`, [fx.companyId, customer]),
+      await expectError(db, `select * from statement_of_account($1, $2, '2026-12-31', '2026-01-01')`, [fx.companyId, customer]),
     ).toMatch(/^invalid_period:/);
     expect(
-      await expectError(db, `select * from contact_statement($1, $2, '2026-01-01', '2026-12-31')`, [
+      await expectError(db, `select * from statement_of_account($1, $2, '2026-01-01', '2026-12-31')`, [
         crypto.randomUUID(),
         customer,
       ]),

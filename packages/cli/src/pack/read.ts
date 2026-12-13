@@ -888,7 +888,7 @@ export interface PackPaymentDeadline {
  *
  * California's CDTFA-401 prints "please round cents to the nearest whole
  * dollar" over a ledger kept in cents: `unit` 1. A power of ten, always with
- * the text that sets it. The ledger and `vat_return()` keep the cents; the unit
+ * the text that sets it. The ledger and `tax_return()` keep the cents; the unit
  * applies to the figures frozen by `prepare_filing()`.
  */
 export interface PackRounding {
@@ -900,8 +900,8 @@ export interface PackRounding {
 /**
  * What a declaration form is to the companies that file it, from a closed
  * vocabulary. `periodic` is the return filed every month, quarter or year that
- * the ledger's tax lines are posted for, and the one `companies.vat_period`
- * mirrors; a pack carries at most one. `annual` is a return filed once a year
+ * the ledger's tax lines are posted for, and the one `periodic_return_code()`
+ * names; a pack carries at most one. `annual` is a return filed once a year
  * beside it or instead of it, under a scheme that says so. `obligation` is a
  * form the companies of the country file without a cadence of its own — every
  * one, or those `filed_by` names; the deposit of the annual accounts, a yearly
@@ -952,9 +952,9 @@ export interface PackReport {
    * It sits on the form and not on the country because the proposal is about a
    * declaration: a country proposing one cadence can only ever be speaking
    * about one of the several declarations a company files, and the moment a
-   * company records a cadence per form the proposal has to be per form too. A
-   * pack written before the move says it in `defaults.vat_period`, which is
-   * still read and no longer written.
+   * company records a cadence per form the proposal has to be per form too.
+   * (`defaults.vat_period` of the manifest said it for the country until
+   * 0.37.0; the format refuses it since 0.38.0.)
    */
   period_default: string | null;
   valid_from: string;
@@ -1477,12 +1477,6 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
     reports.sort((a, b) => (a.role === b.role ? 0 : a.role === 'periodic' ? -1 : b.role === 'periodic' ? 1 : 0));
   }
   const report: PackReport | null = reports[0] ?? null;
-  if (report !== null) {
-    // A pack written before the proposal moved onto the form still carries it
-    // in `defaults.vat_period`. It is read from there and never written back:
-    // one fact, one place, and the older spelling keeps working.
-    report.period_default ??= (manifest.defaults['vat_period'] as string | undefined) ?? null;
-  }
   const reportCode = report?.code ?? null;
 
   let statements: PackStatement[] = [];
@@ -1826,7 +1820,6 @@ export async function readPack(slug: string, dir = packsDir()): Promise<Pack> {
   issues.push(...taxCodes(taxes, (tax: TaxCodes) => regimes.get(tax.code) ?? packRegime));
   issues.push(...foreignServices(manifest, taxes, packRegime));
   for (const form of reports) issues.push(...reportReferences(form, taxes));
-  issues.push(...proposedPeriod(manifest, report));
   issues.push(...statementReferences(statements, charts));
   issues.push(...resultInProgress(statements, charts, manifest));
   issues.push(...documentReferences(documents));
@@ -3704,7 +3697,7 @@ function documentReferences(rules: PackDocumentRules): Issue[] {
  * a posting knows `base`, `tax` and `tax_on_base`. The share of a tax that
  * nobody recovers reports on the **base** side — it is a cost sitting on a
  * base account, which is exactly why the Belgian grids 82 and 83 carry it
- * together with the base. `vat_return()` says the same thing the other way
+ * together with the base. `tax_return()` says the same thing the other way
  * round, deriving the kind of a ledger line from `tax_line`, which a
  * `tax_on_base` line does not set.
  */
@@ -4230,55 +4223,10 @@ export function resolveBoxRef(ref: string, boxes: PackReportBox[]): PackReportBo
  * are evaluated once, in the order the form declares them.
  */
 /**
- * The cadence the pack proposes, against the cadences its form accepts.
- *
- * `defaults.vat_period` is what a company of this country files on unless it
- * says otherwise, and it is wired onto `companies.vat_period` at install. A
- * pack may leave it out, and three of the four here do: Belgium, France and
- * Luxembourg all make the cadence follow turnover, so proposing one of two
- * lawful answers would be choosing a filing deadline for a company the pack
- * knows nothing about. What a pack may not do is propose a cadence its own
- * form does not accept.
- */
-function proposedPeriod(manifest: Manifest, report: PackReport | null): Issue[] {
-  const proposed = manifest.defaults['vat_period'] as string | undefined;
-  if (proposed === undefined) return [];
-  if (report !== null && report.period_default !== null && report.period_default !== proposed) {
-    return [
-      {
-        path: 'defaults.vat_period',
-        message:
-          `${proposed}, where ${report.code} says it is filed every ${report.period_default}. ` +
-          'The form is where a proposal belongs now; say it once, in tax_report.json.',
-      },
-    ];
-  }
-  if (report === null) {
-    return [
-      {
-        path: 'defaults.vat_period',
-        message: `${proposed}, but this pack carries no declaration form to file on that cadence`,
-      },
-    ];
-  }
-  if (!report.periods.includes(proposed)) {
-    return [
-      {
-        path: 'defaults.vat_period',
-        message:
-          `${proposed} is not a cadence ${report.code} is filed on ` +
-          `(${report.periods.join(', ') || 'none declared'})`,
-      },
-    ];
-  }
-  return [];
-}
-
-/**
  * What holds between the forms of a pack that files more than one: each code
  * once, at most one periodic return for each territory it is filed in — the
- * one `companies.vat_period` mirrors for a company of that territory, which
- * `periodic_return_code()` can only name when there is exactly one — and a form
+ * one `periodic_return_code()` names for a company of that territory, which it
+ * can only name when there is exactly one — and a form
  * that reads the postings of another names a form of the pack that reads its
  * own, through boxes that form has.
  */
@@ -4407,7 +4355,7 @@ function reportReferences(report: PackReport | null, taxes: PackTax[]): Issue[] 
   }
 
   // How often the form is filed. There is no default for this and there must
-  // not be one: `tax_report_templates.period` carried `month_or_quarter` as a
+  // not be one: `tax_return_forms.period` carried `month_or_quarter` as a
   // column default, so a pack that had never thought about its cadence filed
   // on Belgium's, and nothing anywhere said so.
   if (report.periods.length === 0) {

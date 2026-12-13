@@ -1128,7 +1128,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -1181,7 +1181,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1348,7 +1348,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1369,7 +1369,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -3172,10 +3172,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('LU', 'Luxembourg', '{"de":"Luxemburg","en":"Luxembourg"}'::jsonb, array['fr', 'de', 'en']::text[], 'EUR', '4011', '44111', '484', '6488', '1412', '7061', '6061', '5131', '516', 'SAL', 'PUR', 'MISC', 'fr', 'result_accounts', '142', '142', null, 'OPN', 'half_up', default, '7562', '6562', null, null, null, null, '461412', '421612', 'Report à nouveau', null)
+  ('LU', 'Luxembourg', '{"de":"Luxemburg","en":"Luxembourg"}'::jsonb, array['fr', 'de', 'en']::text[], 'EUR', '4011', '44111', '484', '6488', '1412', '7061', '6061', '5131', '516', 'SAL', 'PUR', 'MISC', 'fr', 'result_accounts', '142', '142', null, 'OPN', 'half_up', default, '7562', '6562', null, null, null, null, '461412', '421612', 'Report à nouveau')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -3209,8 +3208,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -3232,7 +3230,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Loi du 16 mai 2019 relative à la facturation électronique dans le cadre des marchés publics et des contrats de concession, modifiée par la loi du 13 décembre 2021 — les organismes publics reçoivent des factures électroniques conformes à la norme EN 16931 par le réseau Peppol depuis le 18 mai 2019 ; l''obligation d''émettre pèse sur les grandes entreprises depuis le 18 mai 2022, sur les entreprises moyennes depuis le 18 octobre 2022 et sur les petites entreprises et les entreprises nouvelles depuis le 18 mars 2023, date retenue ici parce qu''elle est celle à partir de laquelle l''obligation ne dépend plus de la taille. Le schéma déclaré est le numéro d''identification à la TVA luxembourgeois (ICD 9938, « LU:VAT »), seul identifiant que ce schéma Peppol couvre ; un opérateur luxembourgeois peut aussi être adressé par son matricule à onze chiffres du répertoire des personnes morales, qui relève d''un autre schéma',
   einvoice_source_key           = 'facturation-electronique',
   party_scheme                  = '9938',
-  vat_scheme                    = '9938',
+  tax_number_scheme             = '9938',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'mt940']::text[],
   payment_formats               = array['pain.001', 'pain.008']::text[],

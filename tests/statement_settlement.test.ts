@@ -374,8 +374,8 @@ describe('settling by hand refuses', () => {
       `select line_id from open_items($1) where document_id = $2`,
       [fx.companyId, documentId],
     );
-    await db.query(`select settle_from_statement($1, $2)`, [tx, [item.line_id]]);
-    const message = await expectError(db, `select settle_from_statement($1, $2)`, [
+    await db.query(`select settle_from_bank_statement($1, $2)`, [tx, [item.line_id]]);
+    const message = await expectError(db, `select settle_from_bank_statement($1, $2)`, [
       tx,
       [item.line_id],
     ]);
@@ -390,7 +390,7 @@ describe('settling by hand refuses', () => {
       `select line_id from open_items($1) where document_id = $2`,
       [fx.companyId, documentId],
     );
-    const message = await expectError(db, `select settle_from_statement($1, $2)`, [
+    const message = await expectError(db, `select settle_from_bank_statement($1, $2)`, [
       tx,
       [item.line_id],
     ]);
@@ -414,7 +414,7 @@ describe('settling by hand refuses', () => {
       [fx.companyId, [mine, theirs]],
     );
     const tx = await statementLine({ amount: 242, date: '2026-11-22' });
-    const message = await expectError(db, `select settle_from_statement($1, $2)`, [
+    const message = await expectError(db, `select settle_from_bank_statement($1, $2)`, [
       tx,
       lines.map((l) => l.line_id),
     ]);
@@ -423,7 +423,7 @@ describe('settling by hand refuses', () => {
 
   it('a line that is not an open item at all', async () => {
     const tx = await statementLine({ amount: 121, date: '2026-12-01' });
-    const message = await expectError(db, `select settle_from_statement($1, $2)`, [
+    const message = await expectError(db, `select settle_from_bank_statement($1, $2)`, [
       tx,
       [crypto.randomUUID()],
     ]);
@@ -432,7 +432,7 @@ describe('settling by hand refuses', () => {
 
   it('naming no line at all', async () => {
     const tx = await statementLine({ amount: 121, date: '2026-12-02' });
-    const message = await expectError(db, `select settle_from_statement($1, $2)`, [tx, []]);
+    const message = await expectError(db, `select settle_from_bank_statement($1, $2)`, [tx, []]);
     expect(message).toContain('no_lines_named');
   });
 });

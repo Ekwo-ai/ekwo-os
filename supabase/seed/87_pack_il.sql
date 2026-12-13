@@ -213,7 +213,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -241,7 +241,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -316,7 +316,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -337,7 +337,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -520,10 +520,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('IL', 'Israel', '{"en":"Israel"}'::jsonb, array['he', 'en']::text[], 'ILS', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'he', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', null, null, null, null, '2110', '1155', null, null)
+  ('IL', 'Israel', '{"en":"Israel"}'::jsonb, array['he', 'en']::text[], 'ILS', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'he', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', null, null, null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -557,8 +556,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -581,7 +579,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No statute this pack''s research found obliges an Israeli business to exchange a structured electronic invoice — a Peppol-style document a buyer''s software can read — with another business. What the Economic Efficiency Law (Legislative Amendments to Achieve the Budget Targets for the 2023 and 2024 Budget Years), 5783-2023 requires instead, from 1 January 2024, is a real-time control of a different shape: a seller who wants a buyer to be able to deduct the input tax of a tax invoice above a declining threshold must first request an ''allocation number'' (מספר הקצאה) from the Tax Authority''s own system for that specific invoice, and print it on the document — the threshold itself falling from NIS 25,000 in May 2024 to NIS 20,000 from 1 January 2025, NIS 10,000 from 1 January 2026 and NIS 5,000 from 1 June 2026. The invoice a buyer receives is not itself required to be a structured document of any named format; the control is an authorisation number requested and returned over the Tax Authority''s own API before or when the invoice is issued, closer to a real-time clearance model than to a Peppol exchange. This pack format has a field for the profile of a structured invoice exchanged between two parties and none for a clearance control of this shape, so `profile` and `mandatory_from` stay empty rather than naming something this is not; the allocation-number regime itself is documented in this pack''s README and in docs/international.md under "Israel", and is not patched into the schema.',
   einvoice_source_key           = 'invoice-allocation-threshold',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

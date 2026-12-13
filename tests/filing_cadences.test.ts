@@ -77,7 +77,7 @@ async function frozenPeriod(
   companyId: string,
 ): Promise<{ filingId: string; from: string; to: string }> {
   for (const period of pack.golden!.periods) {
-    const figures = await rows(db, `select 1 from vat_return($1, $2::date, $3::date) where not hidden`, [
+    const figures = await rows(db, `select 1 from tax_return($1, $2::date, $3::date) where not hidden`, [
       companyId,
       period.from,
       period.to,
@@ -193,12 +193,12 @@ describe('a return filed on two-month periods', () => {
        on conflict (company_id, report_code) do update set period = excluded.period`,
       [companyId, form],
     );
-    const bimonth = await rows(db, `select * from vat_return($1, '2026-07-01', '2026-08-31')`, [companyId]);
+    const bimonth = await rows(db, `select * from tax_return($1, '2026-07-01', '2026-08-31')`, [companyId]);
     expect(Array.isArray(bimonth)).toBe(true);
     if (other !== undefined) {
       const months = cadenceMonths[other]!;
       const to = iso(new Date(Date.UTC(2026, 6 + months, 0)));
-      const message = await expectError(db, `select * from vat_return($1, '2026-07-01', $2::date)`, [
+      const message = await expectError(db, `select * from tax_return($1, '2026-07-01', $2::date)`, [
         companyId,
         to,
       ]);
@@ -259,7 +259,7 @@ describe('a form filed in whole units over a ledger kept in cents', () => {
   it('carries the unit and the text that sets it to the form', async () => {
     const row = await one<{ rounding_unit: string; rounding_reference: string | null }>(
       db,
-      `select rounding_unit::text, rounding_reference from tax_report_templates
+      `select rounding_unit::text, rounding_reference from tax_return_forms
         where country = $1 and code = $2`,
       [pack.manifest.country, form],
     );
@@ -282,7 +282,7 @@ describe('a form filed in whole units over a ledger kept in cents', () => {
     );
     const exact = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date)
+      `select box, kind, amount::text as amount from tax_return($1, $2::date, $3::date)
         where not hidden order by box, kind`,
       [companyId, from, to],
     );
@@ -301,13 +301,13 @@ describe('a form filed in whole units over a ledger kept in cents', () => {
   it('refuses a unit that is not a power of ten, and a unit without its text', async () => {
     const coin = await expectError(
       db,
-      `update tax_report_templates set rounding_unit = 0.05 where country = $1 and code = $2`,
+      `update tax_return_forms set rounding_unit = 0.05 where country = $1 and code = $2`,
       [pack.manifest.country, form],
     );
     expect(coin).toContain('tax_return_forms_rounding_unit_is_a_power_of_ten');
     const silent = await expectError(
       db,
-      `update tax_report_templates set rounding_reference = null where country = $1 and code = $2`,
+      `update tax_return_forms set rounding_reference = null where country = $1 and code = $2`,
       [pack.manifest.country, form],
     );
     expect(silent).toContain('tax_return_forms_rounding_unit_has_its_text');
@@ -329,7 +329,7 @@ describe('a form that names no unit', () => {
   it('freezes at the decimals of its currency, as before', async () => {
     const forms = await rows<{ country: string; code: string }>(
       db,
-      `select country, code from tax_report_templates where rounding_unit is null order by country, code`,
+      `select country, code from tax_return_forms where rounding_unit is null order by country, code`,
     );
     expect(forms.length).toBeGreaterThan(0);
     for (const form of forms) {

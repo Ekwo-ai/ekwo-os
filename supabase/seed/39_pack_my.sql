@@ -240,7 +240,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -272,7 +272,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -365,7 +365,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -386,7 +386,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -607,10 +607,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MY', 'Malaysia', '{}'::jsonb, array['ms']::text[], 'MYR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ms', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, 'bimonth'::declaration_period)
+  ('MY', 'Malaysia', '{}'::jsonb, array['ms']::text[], 'MYR', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'ms', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -644,8 +643,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -669,7 +667,7 @@ update country_defaults set
   einvoice_source_key           = 'ita-1967-82c',
   einvoice_fiscalisation        = '{"kind":"clearance","mandatory_from":[{"who":"turnover_above_rm100m","from":"2024-08-01","turnover_above":{"amount":100000000,"currency":"MYR"},"legal_reference":"e-Invoice Guideline, the phased mandatory implementation timeline: a taxpayer whose annual turnover or revenue is above the threshold of this step is bound from its date.","source":"einvoice-guideline"},{"who":"turnover_above_rm25m","from":"2025-01-01","turnover_above":{"amount":25000000,"currency":"MYR"},"legal_reference":"e-Invoice Guideline, the phased mandatory implementation timeline: a taxpayer whose annual turnover or revenue is above the threshold of this step is bound from its date.","source":"einvoice-guideline"},{"who":"turnover_above_rm5m","from":"2025-07-01","turnover_above":{"amount":5000000,"currency":"MYR"},"legal_reference":"e-Invoice Guideline, the phased mandatory implementation timeline: a taxpayer whose annual turnover or revenue is above the threshold of this step is bound from its date.","source":"einvoice-guideline"},{"who":"turnover_above_rm1m","from":"2026-01-01","turnover_above":{"amount":1000000,"currency":"MYR"},"legal_reference":"e-Invoice Guideline, the phased mandatory implementation timeline: a taxpayer whose annual turnover or revenue is above the threshold of this step is bound from its date.","source":"einvoice-guideline"}],"exemption":[{"turnover_below":{"amount":3000000,"currency":"MYR"},"valid_from":"2026-08-30","legal_reference":"e-Invoice General Guideline, version 4.8 of 30 August 2026, section 1.6.1(e): a taxpayer with an annual turnover or revenue below RM3,000,000, subject to a related-party carve-out, is exempted from issuing an e-Invoice, including a self-billed e-Invoice. It raises the RM1,000,000 threshold that the Cabinet decided on 6 December 2025, raising RM500,000, for the phase of 1 January 2026; that threshold is not recorded as data: it is reported by the press and by advisers, and no text of LHDNM or of the Ministry of Finance giving it was found on 19 October 2026, so none is cited and no date is invented. valid_from is the date of the version of the guideline that states RM3,000,000, the earliest day this pack can source.","source":"einvoice-exemption"}],"clearance":{"verification":"computed","verification_url":{"production":"https://myinvois.hasil.gov.my/{identifier}/share/{longId}","test":"https://preprod.myinvois.hasil.gov.my/{identifier}/share/{longId}","legal_reference":"MyInvois SDK, FAQ, Integration Practices: the validation link is {envbaseurl}/uuid-of-document/share/longid, where envbaseurl is the MyInvois portal of the environment — myinvois.hasil.gov.my in production, preprod.myinvois.hasil.gov.my in the sandbox — and the uuid and longId are those the Get Document API returns for a valid document. The identifier recorded on validation is that uuid, LHDNM''s Unique Identifier Number; longId is read from the answer recorded with it.","source":"myinvois-validation-link"},"printed":{"heading":"clearanceVerification","fields":[{"field":"identifier","label":"clearanceIdentifier"},{"field":"validated_at","label":"clearanceValidatedAt"}]},"cancellation_window":"PT72H","rejection_window":"PT72H","legal_reference":"e-Invoice Guideline, the MyInvois validation flow: the taxpayer submits the e-Invoice to LHDNM, which validates it and returns its Unique Identifier Number and the moment of validation; the link to its validation, which the e-Invoice carries as a QR code when it is shared with the buyer, is built by the issuer from that number and the long ID LHDNM returns with a valid document (verification_url). Within 72 hours of the validation the supplier may cancel the e-Invoice, giving a reason, and the buyer may reject it, giving a reason; past that window an e-Invoice is corrected by a credit note, debit note or refund note.","source":"einvoice-guideline"},"announced_from":null,"announced_by":null,"announced_on":null,"format":"myinvois","hash":null,"qr":null,"mention":[],"submission":{"mode":"realtime","modes":["realtime"],"batch_max":null,"interval_seconds":null,"retry_seconds":null,"channel":"authority_service","cadence":[],"legal_reference":"e-Invoice Guideline: an e-Invoice is submitted to LHDNM''s MyInvois system, through the MyInvois Portal, the MyInvois API, or a Peppol service provider, and validated one document at a time before it is shared with the buyer.","source":"einvoice-guideline"},"events":null,"reported":[],"tax_attributes":{"MY-S-RED":{"myinvois_tax_type":"01"},"MY-S-STD":{"myinvois_tax_type":"01"},"MY-SVT-FB":{"myinvois_tax_type":"02"},"MY-SVT-STD":{"myinvois_tax_type":"02"},"MY-S-ZERO":{"myinvois_tax_type":"E","exemption_reason":"Exported goods: Sales Tax is not charged on taxable goods proved to have been exported (Sales Tax Act 2018, section 41)."},"MY-S-EXEMPT":{"myinvois_tax_type":"E","exemption_reason":"Goods exempted from Sales Tax under Schedule B of the Sales Tax (Goods Exempted From Sales Tax) Order 2018."},"MY-SVT-EXEMPT":{"myinvois_tax_type":"06"},"MY-P-RED":{"myinvois_tax_type":"01"},"MY-P-STD":{"myinvois_tax_type":"01"},"MY-P-IMPORT":{"myinvois_tax_type":"01"},"MY-P-RAWMAT-EXEMPT":{"myinvois_tax_type":"E","exemption_reason":"Raw material, component or packaging material purchased free of Sales Tax by an approved manufacturer against its exemption certificate (Sales Tax (Persons Exempted From Payment of Tax) Order 2018, Schedule C)."},"MY-P-SVT-FB":{"myinvois_tax_type":"02"},"MY-P-SVT-STD":{"myinvois_tax_type":"02"},"MY-P-SVT-IMPORT":{"myinvois_tax_type":"02"},"MY-P-EXEMPT":{"myinvois_tax_type":"06"}},"line_attributes":{"myinvois_classification":"022"},"legal_reference":"Income Tax Act 1967, section 82C, and the Income Tax (Issuance of Electronic Invoice) Rules 2024 [P.U. (A) 265/2024]: the duty to issue an e-Invoice, which LHDNM''s e-Invoice Guideline implements as a validation by MyInvois before the e-Invoice is issued, phased by annual turnover or revenue, with an exemption threshold set and moved by the guideline. The brick @ekwo-ai/myinvois writes the MyInvois document; the core does not hand it a posted sale yet.","source":"ita-1967-82c"}'::jsonb,
   party_scheme                  = '0230',
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

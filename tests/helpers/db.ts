@@ -258,6 +258,21 @@ export async function readMigration(db: PGlite, file: string, root = repoRoot): 
   return socleNamed(await readFile(join(root, 'supabase', 'migrations', file), 'utf8'), await socleSchemaIn(db));
 }
 
+/**
+ * A migration published before 0.37.0, read under the names of its tables and
+ * of the periodic return today: `tax_report_templates`,
+ * `tax_report_box_templates` and `vat_return()` were renamed in 0.37.0 and the
+ * former names removed in 0.38.0. An upgrade test that replays such a file out
+ * of order, on a database that already has the renames, reads it this way;
+ * `ekwo migrate` applies the files in order and never needs to.
+ */
+export function underTodaysNames(sql: string): string {
+  return sql
+    .replace(/\btax_report_box_templates\b/g, 'tax_return_form_boxes')
+    .replace(/\btax_report_templates\b/g, 'tax_return_forms')
+    .replace(/\bvat_return\b/g, 'tax_return');
+}
+
 /** `readMigration`, run. */
 export async function replayMigration(db: PGlite, file: string, root = repoRoot): Promise<void> {
   await db.exec(await readMigration(db, file, root));

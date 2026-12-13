@@ -43,7 +43,7 @@ beforeAll(async () => {
   taxable = (
     await one<{ id: string }>(
       db,
-      `insert into contacts (company_id, name, contact_type, country, vat_number) values ($1, 'Taxable Buyer', 'customer', $2, $3) returning id`,
+      `insert into contacts (company_id, name, contact_type, country, tax_number) values ($1, 'Taxable Buyer', 'customer', $2, $3) returning id`,
       [s.companyId, pack.manifest.country, `${pack.manifest.country}888888888`],
     )
   ).id;

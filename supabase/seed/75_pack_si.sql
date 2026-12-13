@@ -236,7 +236,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -267,7 +267,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -362,7 +362,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -383,7 +383,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -618,10 +618,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('SI', 'Slovenia', '{"en":"Slovenia"}'::jsonb, array['sl', 'en']::text[], 'EUR', '2200', '7100', '2250', '9220', '4300', '8000', '8200', '2500', '2510', 'PRO', 'NAB', 'RAZ', 'sl', 'result_accounts', '4400', '4400', null, 'OB', 'half_up', default, '9030', '9130', null, null, null, null, '7270', '2240', 'Otvoritvena knjižba', null)
+  ('SI', 'Slovenia', '{"en":"Slovenia"}'::jsonb, array['sl', 'en']::text[], 'EUR', '2200', '7100', '2250', '9220', '4300', '8000', '8200', '2500', '2510', 'PRO', 'NAB', 'RAZ', 'sl', 'result_accounts', '4400', '4400', null, 'OB', 'half_up', default, '9030', '9130', null, null, null, null, '7270', '2240', 'Otvoritvena knjižba')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -655,8 +654,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -679,7 +677,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Za javni sektor (proračunske uporabnike) je izmenjava e-računov obvezna od 1. januarja 2015 (26. člen Zakona o opravljanju plačilnih storitev za proračunske uporabnike, ZOPSPU-1): pošiljanje računov mimo Uprave Republike Slovenije za javna plačila (UJP) ni dovoljeno, izmenjava pa poteka v formatu e-SLOG prek bank, ponudnikov, ki imajo z UJP sklenjeno pogodbo, ali prek portala UJPeRačun. To je obveznost do proračunskih uporabnikov in ni splošna obveznost B2B, zato ni tu zapisana kot obligation. Splošna obveznost e-računov med gospodarskimi subjekti (B2B) je bila uvedena z Zakonom o izmenjavi elektronskih računov in drugih elektronskih dokumentov (ZIERDED), ki ga je državni zbor sprejel 23. oktobra 2025 in je bil objavljen v Uradnem listu RS, št. 85/2025 z dne 6. novembra 2025; zakon je začel veljati trideseti dan po objavi, uporabljati pa se v delu o ponudnikih začne 1. aprila 2027, splošna obveznost izmenjave e-računov med vsemi gospodarskimi subjekti pa 1. januarja 2028 (28. člen ZIERDED), kar je dan, ki je tu zapisan kot mandatory_from. Zakon ne uvaja sprotnega poročanja FURS (e-reporting); dopustni formati so e-SLOG (nacionalni standard, uporabljen tudi za obveznost do proračunskih uporabnikov od leta 2015), sintakse, skladne z EN 16931, ali drug mednarodno priznan standard, o katerem se stranki dogovorita. profile navaja e-SLOG 2.0 kot referenčni, dejansko uveljavljeni slovenski standard; zakon dopušča tudi alternative, ki jih to zaprto polje ne more vse hkrati imenovati. Paket packages/formats danes ne piše niti ne preverja e-SLOG sintakse — glej poglavje »From Slovenia« v docs/international.md. vat_scheme 9949 je slovenska identifikacijska številka za DDV na seznamu EAS; party_scheme ostaja prazen, ker ZIERDED ne predpisuje enotne sheme naslavljanja za B2B izmenjavo.',
   einvoice_source_key           = 'zierded',
   party_scheme                  = null,
-  vat_scheme                    = '9949',
+  tax_number_scheme             = '9949',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

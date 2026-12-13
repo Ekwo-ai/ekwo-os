@@ -1,8 +1,8 @@
 /**
  * BT-151 as the database hands it back.
  *
- * `taxes.vat_category`, `tax_templates.vat_category` and
- * `document_lines.vat_category` were `char(2)` from the day they were created,
+ * `taxes.tax_category`, `tax_templates.tax_category` and
+ * `document_lines.tax_category` were `char(2)` from the day they were created,
  * and `char(n)` pads to width on write. Every category of EN 16931 but `AE` is
  * one character, so the column manufactured `S `, `K `, `E ` — and the two
  * views that publish BT-151 published that, to a renderer whose invoice then
@@ -73,7 +73,7 @@ describe('the column a VAT category lives in', () => {
       db,
       `select table_name as relation, data_type
          from information_schema.columns
-        where table_schema = 'ekwo' and column_name = 'vat_category'
+        where table_schema = 'ekwo' and column_name in ('tax_category', 'vat_category')
         order by table_name`,
     );
 
@@ -89,16 +89,16 @@ describe('the column a VAT category lives in', () => {
   });
 
   it('refuses a value padded to the width it used to pad to', async () => {
-    const [tax] = await rows<{ id: string; vat_category: string }>(
+    const [tax] = await rows<{ id: string; tax_category: string }>(
       db,
-      `select id, vat_category from tax_templates where vat_category is not null limit 1`,
+      `select id, tax_category from tax_templates where tax_category is not null limit 1`,
     );
     expect(tax, 'no pack of this repository declares a category').toBeDefined();
 
     const message = await expectError(
       db,
-      `update tax_templates set vat_category = $1 where id = $2`,
-      [`${tax!.vat_category} `, tax!.id],
+      `update tax_templates set tax_category = $1 where id = $2`,
+      [`${tax!.tax_category} `, tax!.id],
     );
     expect(message).toMatch(/tax_templates_tax_category_format/);
   });
@@ -107,9 +107,9 @@ describe('the column a VAT category lives in', () => {
 describe('the category a pack declares', () => {
   it('comes back from the templates and from an installed company as the pack wrote it', async () => {
     for (const pack of allPacks) {
-      const templates = await rows<{ code: string; vat_category: string | null }>(
+      const templates = await rows<{ code: string; tax_category: string | null }>(
         db,
-        `select code, vat_category from tax_templates where country = $1 order by code`,
+        `select code, tax_category from tax_templates where country = $1 order by code`,
         [pack.manifest.country],
       );
       expect(templates.length, pack.slug).toBe(pack.taxes.length);
@@ -118,18 +118,18 @@ describe('the category a pack declares', () => {
         country: pack.manifest.country,
         name: `${pack.slug} vat category`,
       });
-      const installed = await rows<{ code: string; vat_category: string | null }>(
+      const installed = await rows<{ code: string; tax_category: string | null }>(
         db,
-        `select code, vat_category from taxes where company_id = $1 order by code`,
+        `select code, tax_category from taxes where company_id = $1 order by code`,
         [companyId],
       );
       expect(installed.length, pack.slug).toBe(pack.taxes.length);
 
       for (const row of [...templates, ...installed]) {
         const declared = categoryOf(pack, row.code);
-        expect(row.vat_category, `${pack.slug} ${row.code}`).toBe(declared);
-        if (row.vat_category !== null) {
-          expect(row.vat_category, `${pack.slug} ${row.code}`).toMatch(CATEGORY);
+        expect(row.tax_category, `${pack.slug} ${row.code}`).toBe(declared);
+        if (row.tax_category !== null) {
+          expect(row.tax_category, `${pack.slug} ${row.code}`).toMatch(CATEGORY);
         }
       }
     }

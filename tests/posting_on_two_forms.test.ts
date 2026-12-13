@@ -167,7 +167,7 @@ describe('a box of another form, in the return', () => {
   it('prints the base on the other form, in that box', async () => {
     const boxes = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text from vat_return($1, $2::date, $3::date, $4) where not computed`,
+      `select box, kind, amount::text from tax_return($1, $2::date, $3::date, $4) where not computed`,
       [companyId, from, to, named.form],
     );
     const printed = boxes.find((b) => b.box === named.box && b.kind === 'base');
@@ -185,7 +185,7 @@ describe('a box of another form, in the return', () => {
     const own = named.posting.report!;
     const boxes = await rows<{ box: string }>(
       db,
-      `select box from vat_return($1, $2::date, $3::date, $4)`,
+      `select box from tax_return($1, $2::date, $3::date, $4)`,
       [companyId, from, to, own],
     );
     expect(boxes.some((b) => b.box.includes('/'))).toBe(false);

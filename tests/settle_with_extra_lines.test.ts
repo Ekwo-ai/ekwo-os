@@ -5,7 +5,7 @@ import { amountSql, newCompany, newContact, newDocument, type Fixture } from './
 import { newMember, refusalAs } from './helpers/integrity.js';
 
 // Issue #93: a payout of a payment provider (the invoice less the fee it kept)
-// or a bank line with charges could not be settled by settle_from_statement():
+// or a bank line with charges could not be settled by settle_from_bank_statement():
 // more money than open was refused, and no line was booked for the fee. The
 // function now takes how much settles each item, and extra lines booked in the
 // same entry, balancing the bank line to the cent.
@@ -75,7 +75,7 @@ type Extra = { account?: string; amount?: string | number; tax?: string | null; 
   unknown
 >;
 
-/** settle_from_statement() as the accountant, with its new arguments. */
+/** settle_from_bank_statement() as the accountant, with its new arguments. */
 async function settle(
   transactionId: string,
   lineIds: string[] | null,
@@ -85,7 +85,7 @@ async function settle(
   return asUser(db, accountant, () =>
     one<{ entry_id: string; state: string }>(
       db,
-      `select entry_id, state from settle_from_statement($1, $2::uuid[], $3::numeric[], $4::jsonb)`,
+      `select entry_id, state from settle_from_bank_statement($1, $2::uuid[], $3::numeric[], $4::jsonb)`,
       [transactionId, lineIds, amounts, extras === null ? null : JSON.stringify(extras)],
     ),
   );
@@ -97,7 +97,7 @@ async function refusal(
   amounts: string[] | null,
   extras: unknown,
 ): Promise<string> {
-  return refusalAs(db, accountant, `select settle_from_statement($1, $2::uuid[], $3::numeric[], $4::jsonb)`, [
+  return refusalAs(db, accountant, `select settle_from_bank_statement($1, $2::uuid[], $3::numeric[], $4::jsonb)`, [
     transactionId,
     lineIds,
     amounts,
@@ -408,7 +408,7 @@ describe('every call made before keeps its meaning', () => {
     const item = await openItem('INV-93-12', 100);
     const tx = await statementLine(100);
     const settled = await asUser(db, accountant, () =>
-      one<{ entry_id: string }>(db, `select entry_id from settle_from_statement($1, array[$2]::uuid[])`, [tx, item]),
+      one<{ entry_id: string }>(db, `select entry_id from settle_from_bank_statement($1, array[$2]::uuid[])`, [tx, item]),
     );
     expect(await openOn(item)).toBeNull();
     expect(await linesOf(settled.entry_id)).toHaveLength(2);

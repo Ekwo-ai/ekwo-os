@@ -216,7 +216,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -242,7 +242,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -311,7 +311,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -340,7 +340,7 @@ on conflict (country, code) do update set
   payment_plus_days   = excluded.payment_plus_days,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -572,10 +572,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('MK', 'Северна Македонија', '{"en":"North Macedonia"}'::jsonb, array['mk', 'en']::text[], 'MKD', '120', '220', '2590', '4690', '950', '740', '419', '100', '102', 'SAL', 'PUR', 'GEN', 'mk', 'result_accounts', '951', '961', null, 'OPN', 'half_up', default, '775', '475', null, null, null, null, '2301', '1301', null, null)
+  ('MK', 'Северна Македонија', '{"en":"North Macedonia"}'::jsonb, array['mk', 'en']::text[], 'MKD', '120', '220', '2590', '4690', '950', '740', '419', '100', '102', 'SAL', 'PUR', 'GEN', 'mk', 'result_accounts', '951', '961', null, 'OPN', 'half_up', default, '775', '475', null, null, null, null, '2301', '1301', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -609,8 +608,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -633,7 +631,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Законот за данокот на додадена вредност уредува само електронска фактура издадена со согласност на примателот (член 53-б), а не пропишува задолжителна општа е-фактура помеѓу деловни субјекти. УЈП соопшти дека нов систем за е-фактура влегува во фаза на тестирање преку АПИ врска од 1 јануари 2026 година, со спецификации за интеграција што сè уште се објавуваат; на датумот на издавање на овој пакет не е потврден пропис од Службен весник со кој задолжителноста и датумот се утврдени со закон — извештаите на консултантски страници за задолжителност од 1 октомври 2026 не се потврдени со официјален текст. `obligation` затоа е „none“, наместо „mandatory“ со непроверен датум; видете README.md и docs/international.md, делот „From North Macedonia“.',
   einvoice_source_key           = 'e-faktura-najava',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

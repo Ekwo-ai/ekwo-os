@@ -27,7 +27,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Pack, PackGolden } from '../packages/cli/src/index.js';
 import { exportAs, importAs, reseal, type Archive } from './helpers/company-archive.js';
-import { expectError, freshDatabase, one, readMigration, replayMigration, repoRoot, rows } from './helpers/db.js';
+import { expectError, freshDatabase, one, readMigration, repoRoot, rows, underTodaysNames } from './helpers/db.js';
 import { newCompany, newInstanceAdmin, newUser } from './helpers/factory.js';
 import { replayScenario } from './helpers/golden-scenario.js';
 import { allPacks, packWhere } from './helpers/packs.js';
@@ -53,13 +53,6 @@ const LATER = [
   FORM_TERRITORY,
   // And again, reading a box of another form named on a base posting.
   '20261201070000_a_sale_gives_its_base_to_two_forms.sql',
-  // Renames the function and the form tables those three write, so it comes
-  // after them, and the renames of 0.37.0 that follow it.
-  '20261213120000_tax_return_is_the_periodic_return.sql',
-  '20261213120100_statement_of_account_is_its_name.sql',
-  '20261213120200_settle_from_bank_statement_is_its_name.sql',
-  '20261213120300_tax_return_forms.sql',
-  '20261213120400_tax_number_and_tax_category.sql',
 ];
 
 /**
@@ -69,7 +62,7 @@ const LATER = [
  */
 async function formColumns(): Promise<string> {
   const sql = await readFile(join(repoRoot, 'supabase', 'migrations', FORM_TERRITORY), 'utf8');
-  return (sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []).join('\n');
+  return underTodaysNames((sql.match(/^alter table ekwo\.tax_report_templates\s+add column[\s\S]*?;$/gm) ?? []).join('\n'));
 }
 
 /**
@@ -78,6 +71,7 @@ async function formColumns(): Promise<string> {
  * one that must not move what a filing settles.
  */
 const SINCE = ['20261019161437_a_return_settles_what_it_carries.sql'];
+
 
 const withGolden = allPacks.filter((pack) => pack.golden !== null);
 
@@ -98,7 +92,7 @@ async function returnsOf(db: PGlite, companyId: string, golden: PackGolden, form
   for (const period of golden.periods) {
     out[period.code] = await rows<Box>(
       db,
-      `select box, kind, amount::text as amount from vat_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
+      `select box, kind, amount::text as amount from tax_return($1, $2::date, $3::date, $4) order by sequence, box, kind`,
       [companyId, period.from, period.to, form],
     );
   }
@@ -180,7 +174,8 @@ describe('an installation upgraded with books already in it', () => {
     ).h;
 
     for (const file of [...MIGRATIONS, ...LATER]) {
-      await replayMigration(db, file);
+      // Published before the renames of 0.37.0, which this database has.
+      await db.exec(underTodaysNames(await readMigration(db, file)));
     }
   }, 1_200_000);
 

@@ -17,8 +17,8 @@ const TEMPLATE_TABLES = [
   'journal_templates',
   'tax_templates',
   'tax_posting_templates',
-  'tax_report_templates',
-  'tax_report_box_templates',
+  'tax_return_forms',
+  'tax_return_form_boxes',
   'country_defaults',
 ];
 

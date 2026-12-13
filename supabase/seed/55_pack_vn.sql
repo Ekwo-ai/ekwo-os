@@ -205,7 +205,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -233,7 +233,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -316,7 +316,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -337,7 +337,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -514,10 +514,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('VN', 'Việt Nam', '{}'::jsonb, array['vi']::text[], 'VND', '131', '331', '338', '811', '421', '511', '632', '112', '111', 'SAL', 'PUR', 'GEN', 'vi', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '515', '635', '711', '811', null, null, '3331', '133', null, null)
+  ('VN', 'Việt Nam', '{}'::jsonb, array['vi']::text[], 'VND', '131', '331', '338', '811', '421', '511', '632', '112', '111', 'SAL', 'PUR', 'GEN', 'vi', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '515', '635', '711', '811', null, null, '3331', '133', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -551,8 +550,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -574,7 +572,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Việt Nam bắt buộc hóa đơn điện tử cho hầu hết người nộp thuế (Nghị định 123/2020/NĐ-CP, Điều 5, khoản 1, và Điều 91 Luật Quản lý thuế 38/2019/QH14) nhưng đây là một hệ thống CẤP MÃ (clearance): hóa đơn điện tử có mã của cơ quan thuế chỉ có giá trị sau khi Tổng cục Thuế cấp mã xác thực trong thời gian thực trước khi gửi cho người mua (Nghị định 123/2020/NĐ-CP, Điều 3, khoản 2 và Điều 17; sửa đổi bởi Nghị định 70/2025/NĐ-CP, bổ sung hóa đơn điện tử khởi tạo từ máy tính tiền và hóa đơn thương mại điện tử với dữ liệu truyền theo thời gian thực). Đây không phải một hồ sơ EN 16931/Peppol: không có "profile" của Ekwo (peppol-bis-3, factur-x-en16931, pint-*) mô tả đúng cơ chế cấp mã của cơ quan thuế Việt Nam — dùng một trong các mã đó sẽ khiến describePack() nói rằng hóa đơn được "viết và xác thực" theo chuẩn đó và có thể gửi qua một điểm truy cập Peppol, điều không đúng ở Việt Nam. Theo đúng cách packs/mx và packs/ci đã làm cho các hệ thống cấp mã tương tự, pack này để `profile`, `mandatory_from` và `obligation` trống và ghi rõ khoảng cách này trong docs/international.md (P1-UK và cách MX/CI xử lý). Cơ chế "hóa đơn may mắn" (lottery hóa đơn khuyến khích người mua lấy hóa đơn) được bổ sung bởi Nghị định 70/2025/NĐ-CP, Điều 1, khoản 3, điểm a (sửa đổi khoản 6 Điều 4 Nghị định 123/2020/NĐ-CP) — không có trường nào của định dạng này diễn tả một chương trình khuyến khích của Nhà nước, đây không phải một khoảng cách của một hóa đơn cụ thể mà của toàn bộ pack, ghi trong README.',
   einvoice_source_key           = 'einvoice-nd70',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

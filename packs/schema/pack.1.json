@@ -699,17 +699,6 @@
           ],
           "description": "Month the first financial year of a company is offered to open on: calendar for 1 January, or one of the eleven other months by name. A proposal, never imposed: a company names another first day with --fiscal-year-start."
         },
-        "vat_period": {
-          "enum": [
-            "month",
-            "bimonth",
-            "quarter",
-            "four_month",
-            "half_year",
-            "year"
-          ],
-          "description": "Deprecated by tax_report.json's period_default, which asks the same question of the form a cadence belongs to rather than of the country. Still read where a pack written before the move carries it; a pack that says both and says two different things is refused."
-        },
         "territory_required": {
           "type": "boolean",
           "description": "True where a company of this country has to name the territory it is established in, among the territories inside the country in supabase/seed/00_territories.sql: the taxes of the pack are levied below the country, and none of them can be told to apply without it. create_company() and ekwo init then refuse a company that names none, and propose none. Absent or false, the country is the answer, which is every country of the common system of VAT."
@@ -1663,7 +1652,7 @@
             "annual",
             "obligation"
           ],
-          "description": "What the form is to the companies that file it, from a closed vocabulary. `periodic` (the default) is the return the tax postings are for and `companies.vat_period` mirrors; a pack carries one for the whole country, or one for each territory a form names with `territory`. `annual` is a return filed once a year beside it or instead of it, under the schemes of vat_schemes.json that name it. `obligation` is a form the companies of the country file — every one, or those `filed_by` names — with no cadence of its own to record — the deposit of the annual accounts, a yearly listing of customers — on its `period_default`, whose periods start in the month `period_anchor_month` names or, where it names none, in the month the company's financial year starts; it may have no boxes. Only a pack whose tax_report.json is a list of forms needs to say it."
+          "description": "What the form is to the companies that file it, from a closed vocabulary. `periodic` (the default) is the return the tax postings are for and `periodic_return_code()` names; a pack carries one for the whole country, or one for each territory a form names with `territory`. `annual` is a return filed once a year beside it or instead of it, under the schemes of vat_schemes.json that name it. `obligation` is a form the companies of the country file — every one, or those `filed_by` names — with no cadence of its own to record — the deposit of the annual accounts, a yearly listing of customers — on its `period_default`, whose periods start in the month `period_anchor_month` names or, where it names none, in the month the company's financial year starts; it may have no boxes. Only a pack whose tax_report.json is a list of forms needs to say it."
         },
         "reads_postings_of": {
           "$ref": "#/$defs/code",

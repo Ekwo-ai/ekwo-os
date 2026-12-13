@@ -39,7 +39,7 @@ describe('the date a pack declares', () => {
     }>(
       db,
       `select country, code, deadline_rule, deadline_reference
-         from tax_report_templates order by country, code`,
+         from tax_return_forms order by country, code`,
     );
     expect(forms.length).toBeGreaterThan(0);
     // Whatever a pack says, it says it completely: a rule always arrives with
@@ -59,7 +59,7 @@ describe('the date a pack declares', () => {
     // because it produces no date for either to shape.
     const stated = await rows<{ deadline_day: number | null; deadline_plus_days: number | null }>(
       db,
-      `select deadline_day, deadline_plus_days from tax_report_templates
+      `select deadline_day, deadline_plus_days from tax_return_forms
         where deadline_rule = 'depends_on_taxpayer'`,
     );
     for (const form of stated) {
@@ -68,9 +68,9 @@ describe('the date a pack declares', () => {
     }
     const refused = await db
       .query(
-        `update tax_report_templates set deadline_rule = 'depends_on_taxpayer', deadline_day = 15,
+        `update tax_return_forms set deadline_rule = 'depends_on_taxpayer', deadline_day = 15,
                 deadline_reference = 'a fixture, to prove the shape is refused'
-          where code = (select min(code) from tax_report_templates)`,
+          where code = (select min(code) from tax_return_forms)`,
       )
       .then(
         () => null,
@@ -82,7 +82,7 @@ describe('the date a pack declares', () => {
   it('is at least declared by one pack, and read by the function', async () => {
     const declaring = await rows<{ country: string; code: string }>(
       db,
-      `select country, code from tax_report_templates where deadline_rule is not null`,
+      `select country, code from tax_return_forms where deadline_rule is not null`,
     );
     expect(declaring.length).toBeGreaterThan(0);
   });
@@ -97,7 +97,7 @@ describe('working the date out', () => {
       });
       const form = await rows<{ code: string; deadline_rule: string | null }>(
         db,
-        `select code, deadline_rule from tax_report_templates
+        `select code, deadline_rule from tax_return_forms
           where country = $1 and is_periodic_return`,
         [pack.manifest.country],
       );
@@ -132,7 +132,7 @@ describe('working the date out', () => {
   it('adds the days an administration grants on top of the rule', async () => {
     const extending = await rows<{ country: string; code: string; deadline_plus_days: number }>(
       db,
-      `select country, code, deadline_plus_days from tax_report_templates
+      `select country, code, deadline_plus_days from tax_return_forms
         where coalesce(deadline_plus_days, 0) > 0`,
     );
     for (const form of extending) {
@@ -160,14 +160,14 @@ describe('working the date out', () => {
     // rather than raising, which is how an administration reads it.
     const fx = await newCompany(db);
     await db.query(
-      `update tax_report_templates set deadline_rule = 'day_of_month_after_period',
+      `update tax_return_forms set deadline_rule = 'day_of_month_after_period',
                                        deadline_day = 31,
                                        deadline_reference = 'a fixture, to prove the shape'
         where is_periodic_return`,
     );
     const form = await one<{ code: string }>(
       db,
-      `select t.code from tax_report_templates t join companies c on c.id = $1
+      `select t.code from tax_return_forms t join companies c on c.id = $1
         where t.country = c.country and t.is_periodic_return`,
       [fx.companyId],
     );

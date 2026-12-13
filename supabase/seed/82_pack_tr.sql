@@ -262,7 +262,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -291,7 +291,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -364,7 +364,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -385,7 +385,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -636,10 +636,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('TR', 'Türkiye', '{}'::jsonb, array['tr']::text[], 'TRY', '120', '320', '1369', '659', '570', '600', '632', '102', '100', 'SAL', 'PUR', 'GEN', 'tr', 'result_accounts', '590', '591', '580', 'OPN', 'half_up', default, '646', '656', '679', '689', null, null, '3600', '192', null, 'month'::declaration_period)
+  ('TR', 'Türkiye', '{}'::jsonb, array['tr']::text[], 'TRY', '120', '320', '1369', '659', '570', '600', '632', '102', '100', 'SAL', 'PUR', 'GEN', 'tr', 'result_accounts', '590', '591', '580', 'OPN', 'half_up', default, '646', '656', '679', '689', null, null, '3600', '192', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -673,8 +672,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -696,7 +694,7 @@ update country_defaults set
   einvoice_legal_reference      = 'e-Fatura ve e-Arşiv Fatura, Gelir İdaresi Başkanlığı''nın (GİB) kendi platformu veya GİB onaylı özel entegratörler üzerinden, ciro eşiğini aşan mükellefler için 213 sayılı Vergi Usul Kanunu''nun mükerrer 257''nci maddesindeki yetkiye dayanan 509 Sıra No''lu Vergi Usul Kanunu Genel Tebliği (ve 535, 550, 573, 589 sıra no''lu değişiklik tebliğleri) ile zorunlu kılınmıştır — bu pack''in araştırmasının ulaştığı en güncel eşik, bir önceki yıl brüt satış hasılatı 3.000.000 TL ve üzerinde olan mükellefler için genel olarak, e-ticaret/gayrimenkul ve motorlu taşıt ticareti yapanlar için 500.000 TL olarak, izleyen yılın 1 Temmuz''undan itibaren geçerlidir; 1 Ocak 2026''dan itibaren bilanço esasına göre defter tutan hiçbir mükellef artık kâğıt fatura düzenleyemez, tutarı ne olursa olsun e-Fatura veya e-Arşiv Fatura düzenlemek zorundadır. `profile` bu yüzden boş bırakılmıştır: e-Fatura ve e-Arşiv Fatura, UBL-TR (UBL 2.1''in GİB tarafından yerelleştirilmiş bir alt kümesi) biçiminde yazılır ve GİB''in kendi platformu ya da bir özel entegratör üzerinden GİB''e iletilir — iki taraf arasında doğrudan bir EN 16931 profili (Peppol BIS, Factur-X, XRechnung, bir PINT) değişimi değil, idarenin kendisinin arada durduğu bir teyit (clearance benzeri) modelidir; packages/formats''ın hiçbir bileşeni bu XML''i yazmaz, imzalamaz ya da GİB''e iletmez. `party_scheme` ve `vat_scheme` de bu yüzden boştur: Türkiye''nin ISO 6523 kayıtlı bir katılımcı kimlik şeması yoktur (Peppol katılımcı kimlik şeması listesi v9.7''de TR yer almaz); bir e-Fatura mükellefi GİB tarafından atanan bir Posta Kutusu Etiketi (PK etiketi, ör. urn:mail:defaultpk@... biçiminde) ile adreslenir, VKN/TCKN ise ayrı bir alanda taşınır.',
   einvoice_source_key           = 'gib-efatura',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

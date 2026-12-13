@@ -112,7 +112,7 @@ describe('the short name of a declaration', () => {
     for (const bad of ['  ', 'x'.repeat(41)]) {
       const message = await expectError(
         db,
-        `update tax_report_templates set short_name = $1 where country = $2 and code = $3`,
+        `update tax_return_forms set short_name = $1 where country = $2 and code = $3`,
         [bad, source.manifest.country, form.code],
       );
       expect(message).toMatch(/tax_return_forms_short_name_length/);

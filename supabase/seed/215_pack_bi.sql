@@ -226,7 +226,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -257,7 +257,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -340,7 +340,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -361,7 +361,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -563,10 +563,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BI', 'Burundi', '{}'::jsonb, array['fr']::text[], 'BIF', '1410', '3110', '3699', '7690', '5300', '6110', '7210', '1210', '1110', 'SAL', 'PUR', 'GEN', 'fr', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '6290', '7610', null, null, null, null, '3432', '1542', null, 'month'::declaration_period)
+  ('BI', 'Burundi', '{}'::jsonb, array['fr']::text[], 'BIF', '1410', '3110', '3699', '7690', '5300', '6110', '7210', '1210', '1110', 'SAL', 'PUR', 'GEN', 'fr', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '6290', '7610', null, null, null, null, '3432', '1542', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -600,8 +599,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -623,7 +621,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Loi TVA, article 47 : tout assujetti à la TVA est tenu d''utiliser une machine de facturation électronique agréée par l''administration fiscale, qui imprime des factures mentionnant la TVA. L''OBR exploite le système EBMS : les contribuables dotés de leur propre logiciel l''interfacent avec EBMS, les autres emploient une machine de facturation électronique (MFE). C''est une obligation de facturer par un dispositif agréé relié à l''administration, non un échange de factures structurées entre entreprises : aucun profil EN 16931 ni autorité Peppol n''a été trouvé, donc `profile`, `party_scheme` et `vat_scheme` restent vides et `obligation` vaut `none`. La transmission à l''OBR n''est pas modélisée par Ekwo. Voir README.md.',
   einvoice_source_key           = 'ebms',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'account-number',
   bank_statement_formats        = null,
   payment_formats               = null,

@@ -52,7 +52,7 @@ beforeAll(async () => {
   companyId = fixture.companyId;
   await db.query(
     `update companies
-        set legal_name = 'Invented Officina S.r.l.', vat_number = $2, address_line1 = 'Via Inventata 1',
+        set legal_name = 'Invented Officina S.r.l.', tax_number = $2, address_line1 = 'Via Inventata 1',
             postal_code = '20121', city = 'Invented City', identifiers = $3
       where id = $1`,
     [companyId, `${pack.manifest.country}${SELLER_CF}`, { CF: SELLER_CF }],
@@ -71,7 +71,7 @@ beforeAll(async () => {
     await db.query(
       `update contacts
           set address_line1 = 'Invented Street ' || $2::text, postal_code = '1010' || $2::text, city = 'Invented Town',
-              vat_number = coalesce(vat_number, country || '9999999999' || $2::text), identifiers = $3
+              tax_number = coalesce(tax_number, country || '9999999999' || $2::text), identifiers = $3
         where id = $1`,
       [replayed.contacts.get(contact.ref), String(n % 10), domestic ? { SDI: `INVENT${n % 10}` } : {}],
     );
@@ -116,7 +116,7 @@ describe('a sale issued under the clearance regime', () => {
 
   it('is written with the check that names a customer the SdI cannot identify', async () => {
     const contact = replayed.contacts.get(first.contact) as string;
-    await db.query(`update contacts set vat_number = null, identifiers = '{}' where id = $1`, [contact]);
+    await db.query(`update contacts set tax_number = null, identifiers = '{}' where id = $1`, [contact]);
     const result = await validateEinvoice(backend, { document_id: replayed.documents.get(first.ref) as string });
     expect((result['violations'] as { code: string }[]).map((v) => v.code)).toEqual(['00417']);
   });

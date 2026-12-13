@@ -934,11 +934,6 @@ describe('a client writes nothing else — by the function', () => {
         sql: `select settle_from_bank_statement($1, array[$2]::uuid[])`,
         params: [mine.bankTransactionId, mine.receivableLineId],
       },
-      // Its former name, a wrapper over it until 0.38.0, refused the same way.
-      'ekwo.settle_from_statement': {
-        sql: `select settle_from_statement($1, array[$2]::uuid[])`,
-        params: [mine.bankTransactionId, mine.receivableLineId],
-      },
       'ekwo.confirm_contact': {
         sql: `select confirm_contact($1, $2)`,
         params: [mine.bankTransactionId, mine.contactId],

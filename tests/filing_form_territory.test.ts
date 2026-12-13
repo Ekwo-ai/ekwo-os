@@ -23,7 +23,7 @@ import { allPacks, packWhere } from './helpers/packs.js';
  *      two in one territory, one of the whole country beside one of a
  *      territory, a territory outside the country, and a posting that names a
  *      form the pack does not carry;
- *   4. `periodic_return_code()`, `vat_return()` with no form named and
+ *   4. `periodic_return_code()`, `tax_return()` with no form named and
  *      `upcoming_filings()` give a company the periodic return of its own
  *      territory, none of another's, and each territory its own when the
  *      installation carries one per territory.
@@ -179,7 +179,7 @@ describe('the territory of a form, in the database', () => {
   it('is written on the form by the seed', async () => {
     const row = await one<{ territory_code: string | null }>(
       db,
-      `select territory_code from tax_report_templates where country = $1 and code = $2`,
+      `select territory_code from tax_return_forms where country = $1 and code = $2`,
       [country, form.code],
     );
     expect(row.territory_code).toBe(home);
@@ -214,10 +214,10 @@ describe('the territory of a form, in the database', () => {
   it('gives each territory its own periodic return when the installation carries one per territory', async () => {
     const second = `${form.code}-2`;
     await db.query(
-      `insert into tax_report_templates (country, code, name, periods, period_default, valid_from, legal_reference,
+      `insert into tax_return_forms (country, code, name, periods, period_default, valid_from, legal_reference,
                                          is_periodic_return, territory_code)
        select country, $3, name, periods, period_default, valid_from, legal_reference, true, $4
-         from tax_report_templates where country = $1 and code = $2`,
+         from tax_return_forms where country = $1 and code = $2`,
       [country, form.code, second, elsewhere],
     );
     try {
@@ -227,18 +227,18 @@ describe('the territory of a form, in the database', () => {
       // Two periodic forms of one country, and no form named: each company is
       // given its own territory's and nobody is asked.
       for (const id of [homeId, elsewhereId]) {
-        await expect(db.query(`select * from vat_return($1, $2::date, $3::date)`, [id, ...WINDOW])).resolves.toBeDefined();
+        await expect(db.query(`select * from tax_return($1, $2::date, $3::date)`, [id, ...WINDOW])).resolves.toBeDefined();
       }
 
       // A company that has recorded no territory is held to every periodic
       // form of its country, as before the column: two, so it is asked.
       const { companyId: nowhere } = await newCompany(db, { country, name: 'Says Nowhere Works' });
       expect(await periodicReturn(nowhere)).toBeNull();
-      await expect(db.query(`select * from vat_return($1, $2::date, $3::date)`, [nowhere, ...WINDOW])).rejects.toThrow(
+      await expect(db.query(`select * from tax_return($1, $2::date, $3::date)`, [nowhere, ...WINDOW])).rejects.toThrow(
         /ambiguous_tax_report/,
       );
     } finally {
-      await db.query(`delete from tax_report_templates where country = $1 and code = $2`, [country, second]);
+      await db.query(`delete from tax_return_forms where country = $1 and code = $2`, [country, second]);
     }
   });
 });

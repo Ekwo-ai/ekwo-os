@@ -33,7 +33,7 @@ export interface PackTurnoverBracket {
   sequence: number;
 }
 
-/** The form a regime's tax is declared on, a row of `tax_report_templates`. */
+/** The form a regime's tax is declared on, a row of `tax_return_forms`. */
 export interface PackTurnoverReport {
   code: string;
   name: string;
@@ -215,7 +215,7 @@ export function compileTurnoverTaxSection(section: PackTurnoverTax, country: str
   for (const regime of section.regimes) {
     const report = regime.report;
     out.push(
-      'insert into tax_report_templates',
+      'insert into tax_return_forms',
       '  (country, code, name, periods, period_default, valid_from, legal_reference, is_periodic_return,',
       '   deadline_rule, deadline_day, deadline_reference, deadline_source_key)',
       'values',

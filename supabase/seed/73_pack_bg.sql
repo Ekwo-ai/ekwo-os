@@ -191,7 +191,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -219,7 +219,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -298,7 +298,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -319,7 +319,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -504,10 +504,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BG', 'България', '{}'::jsonb, array['bg']::text[], 'EUR', '2210', '6400', '2290', '8590', '4500', '9110', '8210', '2420', '2410', 'SALES', 'PURCH', 'MISC', 'bg', 'result_accounts', '4610', '4620', null, 'OPEN', 'half_up', default, '9720', '8720', null, null, null, null, '6832', '2242', null, 'month'::declaration_period)
+  ('BG', 'България', '{}'::jsonb, array['bg']::text[], 'EUR', '2210', '6400', '2290', '8590', '4500', '9110', '8210', '2420', '2410', 'SALES', 'PURCH', 'MISC', 'bg', 'result_accounts', '4610', '4620', null, 'OPEN', 'half_up', default, '9720', '8720', null, null, null, null, '6832', '2242', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -541,8 +540,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -565,7 +563,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Към 25.09.2026 г. не е открито в нито един официален източник на НАП или на Министерството на финансите общо задължение за структурирана електронна фактура между регистрирани по ЗДДС лица; фактурирането по общия ред остава на хартиен носител или в свободен електронен формат със съгласие на получателя (чл. 114, ал. 9 ЗДДС). Отделно съществува задължение за е-репортинг чрез SAF-T (стандартен одиторски файл), въведено на етапи от 01.04.2026 г. за най-големите данъчно задължени лица по реда на § 17 от допълнителните разпоредби на ДОПК, различно от електронна фактура — виж README на пакета и раздел „From Bulgaria“ на docs/international.md. На 23.09.2026 г. Министерството на финансите публикува за обществено обсъждане проект за изменение на ЗДДС, предвиждащ задължителна структурирана електронна фактура между български предприятия от 01.01.2028 г., с проверка на всяка фактура от система на НАП преди издаването ѝ да се счита за завършено — този проект не е приет закон към датата на този пакет и не се моделира.',
   einvoice_source_key           = 'zdds',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['mt940', 'camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

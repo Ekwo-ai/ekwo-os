@@ -46,7 +46,7 @@ let archive: string;
 let posted: { line: unknown; totals: unknown };
 
 const read = async (db: PGlite) => ({
-  line: await one(db, `select vat_category, vat_rate::text, amount_untaxed::text from document_lines where document_id = $1`, [documentId]),
+  line: await one(db, `select tax_category, tax_rate::text, amount_untaxed::text from document_lines where document_id = $1`, [documentId]),
   totals: await one(db, `select state, amount_untaxed::text, amount_tax::text, amount_total::text from documents where id = $1`, [documentId]),
 });
 
@@ -95,7 +95,7 @@ describe('a company that arrives with documents already posted', () => {
     const tax = (tables['ekwo.taxes'] ?? []).find((row) => row['code'] === standard.code);
     const line = (tables['ekwo.document_lines'] ?? []).find((row) => row['document_id'] === documentId);
     expect(Number(tax?.['amount'])).toBe(standard.rate + 1);
-    expect(Number(line?.['vat_rate'])).toBe(standard.rate);
+    expect(Number(line?.['tax_rate'])).toBe(standard.rate);
   });
 
   it('leaves the guards on after a load that fails', async () => {

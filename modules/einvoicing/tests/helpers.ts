@@ -82,7 +82,7 @@ export async function seller(db: PGlite, pack: Pack, name: string, options: { en
   const fixture = await newCompany(db, { country, name });
   await db.query(
     `update companies
-        set legal_name = $2, vat_number = $3, registration_number = '99999999',
+        set legal_name = $2, tax_number = $3, registration_number = '99999999',
             address_line1 = 'Invented Street 1', postal_code = '1000', city = 'Demo City',
             peppol_scheme = '0088', peppol_identifier = '5412345000020'
       where id = $1`,

@@ -229,7 +229,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -253,7 +253,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -316,7 +316,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -337,7 +337,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -566,10 +566,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('GT', 'Guatemala', '{}'::jsonb, array['es']::text[], 'GTQ', '1121', '2111', '119', '544', '341', '411', '511', '1113', '1111', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', default, default, '462', '542', null, null, null, null, '2132', '1142', 'Asiento de apertura', 'month'::declaration_period)
+  ('GT', 'Guatemala', '{}'::jsonb, array['es']::text[], 'GTQ', '1121', '2111', '119', '544', '341', '411', '511', '1113', '1111', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '351', '352', '342', 'APE', default, default, '462', '542', null, null, null, null, '2132', '1142', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -603,8 +602,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -626,7 +624,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Toda factura, nota de débito y nota de crédito que respalda una venta, un servicio o una exportación en Guatemala es, desde marzo de 2023, un Documento Tributario Electrónico (DTE) del Régimen de Factura Electrónica en Línea (FEL): Acuerdo de Directorio Número 13-2018 y su modificatoria, el Acuerdo de Directorio Número 26-2019, ambos de la Superintendencia de Administración Tributaria. El emisor genera el DTE, lo transmite a un Certificador autorizado por la SAT — o a la propia SAT, que actúa como certificador de última instancia — que valida las reglas vigentes del régimen y lo firma electrónicamente antes de que el documento exista como comprobante válido: un régimen de validación previa (clearance), no un intercambio directo entre las partes. La incorporación fue gradual según el volumen de facturación de cada contribuyente y alcanzó al cien por ciento de los contribuyentes, incluidos los del Régimen de Pequeño Contribuyente, en marzo de 2023. Ekwo no genera, no certifica ni transmite el XML de un Documento Tributario Electrónico: ningún componente de packages/formats habla con un Certificador ni con la SAT, y un documento emitido desde Ekwo no es un comprobante de pago guatemalteco. Por eso profile y mandatory_from quedan vacíos aunque la obligación exista en los hechos: profile nombra un perfil construido sobre EN 16931 que una pieza de packages/formats escribe y transmite por Peppol, y el DTE guatemalteco no es ni lo uno ni lo otro; el formato tampoco tiene una palabra para «válido sólo tras la certificación de un tercero» — véase el README y docs/international.md. El Número de Identificación Tributaria (NIT) identifica al emisor y al receptor y no tiene un código ISO 6523 propio: party_scheme y vat_scheme quedan vacíos, como en los paquetes de México y el Perú',
   einvoice_source_key           = 'fel-acuerdo-13-2018',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

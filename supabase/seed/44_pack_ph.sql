@@ -240,7 +240,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -264,7 +264,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -327,7 +327,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -348,7 +348,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -515,10 +515,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('PH', 'Philippines', '{}'::jsonb, array['en']::text[], 'PHP', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', default, default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null, 'quarter'::declaration_period)
+  ('PH', 'Philippines', '{}'::jsonb, array['en']::text[], 'PHP', '1100', '2000', '2990', '6990', '3200', '4000', '5000', '1010', '1000', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', default, default, '4700', '6950', '4750', '6960', null, null, '2110', '1155', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -552,8 +551,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -575,7 +573,7 @@ update country_defaults set
   einvoice_legal_reference      = 'The Bureau of Internal Revenue operates the Electronic Invoicing/Receipting System (EIS) under Sections 237 and 237-A of the National Internal Revenue Code (introduced by the TRAIN Law, Republic Act No. 10963, and implemented by Revenue Regulations No. 8-2022): a taxpayer the Regulations cover — initially large taxpayers, taxpayers engaged in e-commerce, and taxpayers exporting goods and services — issues a structured electronic invoice and transmits its sales data to the Bureau''s own platform (eis.bir.gov.ph) rather than exchanging a document with the buyer''s own access point. It is a clearance/reporting regime the way `packs/mx/`''s CFDI, `packs/vn/`''s hóa đơn có mã and `packs/sa/`''s FATOORA are, and not an exchange built on EN 16931: `profile` names a profile a brick of `packages/formats/` actually writes — `peppol-bis-3`, `factur-x-en16931`, a PINT — and none of them describes a document the Bureau itself stamps or receives sales data from in near-real time. No component of `packages/formats/` writes the EIS''s own JSON schema or talks to its API, so a document Ekwo posts is not an Electronic Invoice within the Bureau''s own meaning. `profile`, `mandatory_from` and `obligation` are therefore left empty although the obligation itself is real and, by secondary reporting this session could not verify against a primary Revenue Memorandum Circular, due to reach the large-taxpayer and exporter group covered by Revenue Regulations No. 8-2022 by 31 December 2026 — the schema itself ties the three fields together (`mandatory` needs a `mandatory_from`, which needs a `profile`), so a pack in this position cannot say the one true thing it knows without a fourth field for the exchange model, which `docs/international.md`''s ''From Saudi Arabia'' section already asks for. `party_scheme` and `vat_scheme` are empty because the Philippines carries no ISO 6523 identifier: it is absent from the Peppol participant identifier scheme list. What a Philippine invoice carries instead is the twelve-digit Taxpayer Identification Number, the last three digits of which are the branch code (BIR Form 2550Q guidelines, April 2024).',
   einvoice_source_key           = 'rr-8-2022',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = null,
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

@@ -234,7 +234,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -265,7 +265,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -360,7 +360,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -381,7 +381,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -562,10 +562,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('GR', 'Ελλάδα', '{"en":"Greece"}'::jsonb, array['el', 'en']::text[], 'EUR', '3000', '5000', '5800', null, '4200', '7000', '2002', '3803', '3800', 'SAL', 'PUR', 'DIV', 'el', 'result_accounts', '8600', '8600', null, 'OPN', 'half_up', default, '7600', '6500', null, null, null, null, '5402', '3301', 'Άνοιγμα λογαριασμών', null)
+  ('GR', 'Ελλάδα', '{"en":"Greece"}'::jsonb, array['el', 'en']::text[], 'EUR', '3000', '5000', '5800', null, '4200', '7000', '2002', '3803', '3800', 'SAL', 'PUR', 'DIV', 'el', 'result_accounts', '8600', '8600', null, 'OPN', 'half_up', default, '7600', '6500', null, null, null, null, '5402', '3301', 'Άνοιγμα λογαριασμών')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -599,8 +598,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -622,7 +620,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Κατά την 25η Σεπτεμβρίου 2026, η ηλεκτρονική τιμολόγηση B2B στην Ελλάδα βρίσκεται σε σταδιακή εφαρμογή. Η Council Implementing Decision (EU) 2025/502 (5.3.2025) επιτρέπει στην Ελλάδα να καταστήσει υποχρεωτική την ηλεκτρονική τιμολόγηση κατά παρέκκλιση των άρθρων 218 και 232 της Οδηγίας 2006/112/ΕΚ, από 1.7.2025. Ο εθνικός νόμος που θεσπίζει την υποχρέωση είναι το άρθρο 239 του Ν.5222/2025 (ΦΕΚ Α'' 134/28.07.2025), που προσέθεσε την παρ. 6 στο άρθρο 14 του Ν.4308/2014 (ΕΛΠ). Η απόφαση εφαρμογής Α.1128/2025 (ΦΕΚ Β'' 4937/16.09.2025) επιβάλλει τη μορφή EN 16931, διαβιβαζόμενη μέσω της εφαρμογής «Τιμολόγιο» της ΑΑΔΕ ή μέσω πιστοποιημένου παρόχου ηλεκτρονικής τιμολόγησης — ένα μοντέλο παρόχων, όχι κεντρικής θεώρησης (clearance) όπως στην Ιταλία — και ορίζει το χρονοδιάγραμμα σε δύο φάσεις: για τις οντότητες με ακαθάριστα έσοδα άνω του 1.000.000 ευρώ το 2023, αποκλειστική ηλεκτρονική έκδοση από 2.2.2026 (ανοχή διπλής έκδοσης έως 31.3.2026)· για όλες τις υπόλοιπες οντότητες, από 1.10.2026 (ανοχή έως 31.12.2026). Οι ημερομηνίες αυτές προέρχονται από το κείμενο της ίδιας της απόφασης και πρέπει πάντως να επιβεβαιωθούν στο aade.gr πριν χρησιμοποιηθούν, καθώς έχουν ήδη μετατεθεί μία φορά σε σχέση με προηγούμενες ανακοινώσεις. Κανένα τμήμα του packages/formats δεν γράφει, επικυρώνει ή διαβιβάζει σήμερα ένα παραστατικό στη μορφή που η ΑΑΔΕ ή ένας πάροχος απαιτεί (ούτε είναι βεβαιωμένο ότι το δίκτυο Peppol χρησιμοποιείται για τη διαβίβαση αυτή)· η δήλωση profile θα ισχυριζόταν το αντίθετο. Ξεχωριστά, και ανεξάρτητα από την ίδια την ηλεκτρονική τιμολόγηση, το myDATA (απόφαση Α.1138/2020, άρθρο 15Α του Ν.4174/2013) επιβάλλει από το 2021 τη διαβίβαση σχεδόν σε πραγματικό χρόνο της σύνοψης κάθε παραστατικού σε όλες τις επιχειρήσεις — μία υποχρέωση αναφοράς δεδομένων προς το κράτος, όχι ανταλλαγή δομημένου τιμολογίου μεταξύ των μερών, οπότε δεν αντιστοιχεί σε κανένα πεδίο αυτής της ενότητας. Βλ. το README του πακέτου και την ενότητα «From Greece» του docs/international.md',
   einvoice_source_key           = 'a1128-2025',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

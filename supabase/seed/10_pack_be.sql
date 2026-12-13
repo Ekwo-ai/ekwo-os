@@ -848,7 +848,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -888,7 +888,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1019,7 +1019,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1040,7 +1040,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -1094,10 +1094,10 @@ on conflict (country, report_code, box, kind) do update set
 do $ekwo_guard$
 begin
   if exists (select 1 from pg_attribute
-              where attrelid = 'tax_report_templates'::regclass
+              where attrelid = 'tax_return_forms'::regclass
                 and attname = 'deadline_months' and not attisdropped) then
     execute $ekwo_guarded$
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format, period_anchor_month, deadline_months, role, reads_postings_of)
@@ -1129,10 +1129,10 @@ $ekwo_guard$;
 do $ekwo_guard$
 begin
   if exists (select 1 from pg_attribute
-              where attrelid = 'tax_report_templates'::regclass
+              where attrelid = 'tax_return_forms'::regclass
                 and attname = 'deadline_months' and not attisdropped) then
     execute $ekwo_guarded$
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format, period_anchor_month, deadline_months, filed_by, role, reads_postings_of)
@@ -1792,10 +1792,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BE', 'Belgium', '{"de":"Belgien","en":"Belgium","nl":"België"}'::jsonb, array['fr', 'nl', 'de', 'en']::text[], 'EUR', '400000', '440000', '499000', '664000', '140000', '700000', '610000', '550000', '570000', 'SAL', 'PUR', 'MISC', 'fr', 'appropriation_accounts', '693000', '793000', '141000', 'OPN', 'half_up', default, '754000', '654000', '763000', '663000', null, null, '451900', '411900', null, 'month'::declaration_period)
+  ('BE', 'Belgium', '{"de":"Belgien","en":"Belgium","nl":"België"}'::jsonb, array['fr', 'nl', 'de', 'en']::text[], 'EUR', '400000', '440000', '499000', '664000', '140000', '700000', '610000', '550000', '570000', 'SAL', 'PUR', 'MISC', 'fr', 'appropriation_accounts', '693000', '793000', '141000', 'OPN', 'half_up', default, '754000', '654000', '763000', '663000', null, null, '451900', '411900', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -1829,8 +1828,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -1853,7 +1851,7 @@ update country_defaults set
   einvoice_source_key           = 'facturation-electronique',
   einvoice_fiscalisation        = '{"kind":"reporting","mandatory_from":[],"announced_from":"2028-01-01","announced_by":"Conseil des ministres, sur proposition du ministre des Finances","announced_on":"2026-07-18","format":"be-ereporting","hash":null,"qr":null,"mention":[],"submission":{"mode":"batch","modes":["batch"],"batch_max":null,"interval_seconds":null,"retry_seconds":null,"channel":null,"cadence":[],"legal_reference":"Annoncé, aucun texte en vigueur. FAQ e-facture, « Questions générales sur l''e-reporting » : transmission « en temps quasi réel » ; avis APD n° 123/2025, point 29 : la facture électronique structurée (Peppol) comme base technique. Aucun texte publié ne fixe le canal ni la fréquence ; le mode batch dit seulement que les données partent en messages, hors de la facture","source":"e-reporting-faq"},"events":null,"reported":[{"what":"invoices_between_taxable_persons","by":["supplier","customer"],"legal_reference":"Annoncé : les données obligatoires de la facture (arrêté royal n° 1, art. 5) des opérations en Belgique entre assujettis soumis à l''obligation de facturation électronique (Code de la TVA, art. 53, § 2bis), rapportées par le fournisseur et par le client, en remplacement du listing annuel des clients (Code de la TVA, art. 53quinquies) ; avis APD n° 123/2025, point 29","source":"apd-avis-123-2025"}],"tax_attributes":{},"legal_reference":"Annoncé, aucun texte en vigueur au 18 octobre 2026 : avant-projet de loi modifiant le Code de la TVA approuvé en Conseil des ministres le 18 juillet 2026, sur proposition du ministre des Finances (communiqué non lu : la page répond 403 ; date et contenu connus par des reprises d''organisations professionnelles) ; réponse du ministre citée par l''avis de l''Autorité de protection des données n° 123/2025 du 21 novembre 2025, point 29 — rapportage électronique dès le 1er janvier 2028, sous réserve d''une dérogation du Conseil de l''UE (directive TVA, art. 395). La FAQ e-facture précise qu''il « doit encore être transposé en droit belge ». Aucun hash, aucun QR code, aucune mention : ni la loi du 6 février 2024 ni l''arrêté royal n° 1, art. 5, n''en exigent","source":"apd-avis-123-2025"}'::jsonb,
   party_scheme                  = '0208',
-  vat_scheme                    = '9925',
+  tax_number_scheme             = '9925',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['coda', 'camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

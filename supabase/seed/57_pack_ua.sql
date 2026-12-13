@@ -236,7 +236,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -262,7 +262,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -337,7 +337,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -362,7 +362,7 @@ on conflict (country, code) do update set
   rounding_source_key = excluded.rounding_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -661,10 +661,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('UA', 'Україна', '{"en":"Ukraine"}'::jsonb, array['uk', 'en']::text[], 'UAH', '36', '63', '6851', '949', '441', '702', '902', '311', '301', 'SAL', 'PUR', 'GEN', 'uk', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '714', '945', null, null, null, null, '6413', '6414', null, 'month'::declaration_period)
+  ('UA', 'Україна', '{"en":"Ukraine"}'::jsonb, array['uk', 'en']::text[], 'UAH', '36', '63', '6851', '949', '441', '702', '902', '311', '301', 'SAL', 'PUR', 'GEN', 'uk', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '714', '945', null, null, null, null, '6413', '6414', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -698,8 +697,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -721,7 +719,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Кожна платна поставка товарів/послуг платника ПДВ супроводжується складенням податкової накладної, яка підлягає обов''язковій реєстрації в Єдиному реєстрі податкових накладних (ЄРПН) — Податковий кодекс України, статті 201.1 та 201.10, без порогу суми з часу скасування такого порогу (Закон України від 21.12.2016 № 1797-VIII, набрав чинності 01.01.2017). Реєстрація підпорядкована граничним строкам, різним залежно від половини місяця складення (стаття 201.10), і системі моніторингу критеріїв оцінки ступеня ризиків (СМКОР, постанова КМУ від 11.12.2019 № 1165), яка може зупинити реєстрацію окремої накладної до розгляду. `profile` тут залишено порожнім, а не заповнено умовною національною назвою: податкова накладна — це структурований документ, який податкова накладна складається у форматі, визначеному ДПС (наказ Мінфіну від 31.12.2015 № 1307, з подальшими змінами), і подається до ЄРПН через спеціалізоване програмне забезпечення (M.E.Doc, Вчасно тощо) або кабінет платника — вона не є жодним із профілів, побудованих на семантичній моделі EN 16931 (Peppol BIS, Factur-X, XRechnung, PINT), і не є обміном між рівними сторонами: реєстрація в ЄРПН — це умова, від якої залежить право покупця на податковий кредит (стаття 201.10), а не факт випуску самого документа продавцем, який лишається за продавцем. `party_scheme` і `vat_scheme` лишаються порожніми з тієї ж причини: в України немає учасницької схеми ISO 6523, зареєстрованої в мережі Peppol. Прогалину socle щодо реєстрації в державному реєстрі, її строків і блокування (СМКОР) задокументовано в README.md та в docs/international.md, розділ «From Ukraine».',
   einvoice_source_key           = 'yerpn-postanova-1165',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

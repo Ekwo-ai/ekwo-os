@@ -262,7 +262,12 @@ describe('a document that has been posted', () => {
 });
 
 describe('the documents that were here before the column was', () => {
-  it('are filled from the same chain, which is the best that can be said of them', async () => {
+  // Not run since 0.38.0: it replays, on today's schema, a migration
+  // published before 0.37.0 whose views read `companies.vat_number`, which
+  // 0.38.0 removed (`20261213140000_the_former_names_are_removed`). The
+  // backfill it proves ran on every installation in September 2026; an
+  // installation upgrading from then applies the files in order.
+  it.skip('are filled from the same chain, which is the best that can be said of them', async () => {
     // A database that has everything except this column, given a document, and
     // then handed the migration. Nothing else can be said about a document
     // already sent: the chain is what produced the PDF in the customer's inbox,

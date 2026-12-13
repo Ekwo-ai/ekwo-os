@@ -32,7 +32,7 @@ async function rulesOf(country: string): Promise<Record<string, unknown>> {
     db,
     `select numbering_gapless, number_format, legal_payment_days, late_payment_reference,
             tax_point_rule, einvoice_profile, einvoice_mandatory_from::text as einvoice_mandatory_from,
-            party_scheme, vat_scheme, bank_statement_formats, payment_formats, fiscal_year_default,
+            party_scheme, tax_number_scheme, bank_statement_formats, payment_formats, fiscal_year_default,
             numbering_legal_reference, numbering_source_key,
             payment_terms_legal_reference, payment_terms_source_key,
             tax_point_legal_reference, tax_point_source_key,
@@ -52,7 +52,7 @@ describe('the document columns of the country model', () => {
     'einvoice_profile',
     'einvoice_mandatory_from',
     'party_scheme',
-    'vat_scheme',
+    'tax_number_scheme',
     'bank_statement_formats',
     'payment_formats',
     'fiscal_year_default',
@@ -96,7 +96,7 @@ describe('the document columns of the country model', () => {
     for (const [column, value] of [
       ['tax_point_rule', 'whenever'],
       ['party_scheme', '208'],
-      ['vat_scheme', 'VAT'],
+      ['tax_number_scheme', 'VAT'],
       ['fiscal_year_default', 'midsummer'],
     ] as const) {
       const message = await expectError(
@@ -127,7 +127,7 @@ describe('what each pack declares, compiled and read back', () => {
       expect(stored['einvoice_profile'], slug).toBe(declared.einvoice_profile);
       expect(stored['einvoice_mandatory_from'], slug).toBe(declared.einvoice_mandatory_from);
       expect(stored['party_scheme'], slug).toBe(declared.party_scheme);
-      expect(stored['vat_scheme'], slug).toBe(declared.vat_scheme);
+      expect(stored['tax_number_scheme'], slug).toBe(declared.vat_scheme);
       expect(stored['bank_statement_formats'] ?? [], slug).toEqual(declared.bank_statement_formats);
       expect(stored['payment_formats'] ?? [], slug).toEqual(declared.payment_formats);
       expect(stored['fiscal_year_default'], slug).toBe(declared.fiscal_year_default);
@@ -526,7 +526,7 @@ describe('a seed applied again', () => {
     const rulesBefore = await rows(
       db,
       `select country, numbering_gapless, number_format, legal_payment_days, tax_point_rule,
-              einvoice_profile, party_scheme, vat_scheme, bank_statement_formats, payment_formats
+              einvoice_profile, party_scheme, tax_number_scheme, bank_statement_formats, payment_formats
          from country_defaults order by country`,
     );
 
@@ -545,7 +545,7 @@ describe('a seed applied again', () => {
       await rows(
         db,
         `select country, numbering_gapless, number_format, legal_payment_days, tax_point_rule,
-                einvoice_profile, party_scheme, vat_scheme, bank_statement_formats, payment_formats
+                einvoice_profile, party_scheme, tax_number_scheme, bank_statement_formats, payment_formats
            from country_defaults order by country`,
       ),
     ).toEqual(rulesBefore);

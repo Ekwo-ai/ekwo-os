@@ -153,11 +153,11 @@ export const taxPointRules: string[] = (() => {
  */
 export const declarationPeriods: string[] = (() => {
   const defs = (schema['$defs'] ?? {}) as Record<string, Record<string, unknown>>;
-  const properties = (defs['defaults']?.['properties'] ?? {}) as Record<
+  const properties = (defs['tax_report']?.['properties'] ?? {}) as Record<
     string,
     Record<string, unknown>
   >;
-  const values = properties['vat_period']?.['enum'];
+  const values = properties['period_default']?.['enum'];
   if (!Array.isArray(values) || values.length === 0) {
     throw new Error('packs/schema/pack.1.json defines no declaration period');
   }

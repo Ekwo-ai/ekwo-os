@@ -126,7 +126,7 @@ async function payment(options: {
 async function vatBox(box: string, from: string, to: string): Promise<Record<string, string>> {
   const found = await rows<{ box: string; kind: string; amount: string }>(
     db,
-    `select box, kind, amount::text from vat_return($1, $2::date, $3::date) where box = $4`,
+    `select box, kind, amount::text from tax_return($1, $2::date, $3::date) where box = $4`,
     [fr.companyId, from, to, box],
   );
   return Object.fromEntries(found.map((r) => [r.kind, r.amount]));

@@ -267,7 +267,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -301,7 +301,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -402,7 +402,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -427,7 +427,7 @@ on conflict (country, code) do update set
   rounding_source_key = excluded.rounding_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -785,10 +785,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('SE', 'Sverige', '{}'::jsonb, array['sv']::text[], 'SEK', '1410', '2410', '2890', '3960', '2020', '3010', '4010', '1920', '1910', 'FV', 'LV', 'DIV', 'sv', 'result_accounts', '2090', '2090', null, 'IB', 'half_up', default, '8330', '8430', null, null, null, null, '1630', null, null, null)
+  ('SE', 'Sverige', '{}'::jsonb, array['sv']::text[], 'SEK', '1410', '2410', '2890', '3960', '2020', '3010', '4010', '1920', '1910', 'FV', 'LV', 'DIV', 'sv', 'result_accounts', '2090', '2090', null, 'IB', 'half_up', default, '8330', '8430', null, null, null, null, '1630', null, null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -822,8 +821,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -846,7 +844,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Vid released_at ålägger ingen författning svenska företag att sinsemellan utväxla e-fakturor — obligation är none för fakturering mellan näringsidkare. Lag (2018:1277) om elektroniska fakturor till följd av offentlig upphandling ålägger sedan den 1 april 2019 den som fakturerar en upphandlande myndighet eller enhet till följd av en offentlig upphandling enligt LOU, LUF, LUFS eller LUK att göra det med en elektronisk faktura i det format som avses i genomförandeförordning (EU) 2017/1870, det vill säga den europeiska standarden EN 16931; den skyldigheten träffar bara den delmängd av fakturor som riktas mot den offentliga sektorn efter en sådan upphandling, inte fakturering i allmänhet. SFTI och Upphandlingsmyndigheten rekommenderar Peppol BIS Billing 3 som tekniskt format. party_scheme 0007 är det svenska organisationsnumret i EAS-listan; vat_scheme 9955 är det svenska momsregistreringsnumret.',
   einvoice_source_key           = 'lag-2018-1277',
   party_scheme                  = '0007',
-  vat_scheme                    = '9955',
+  tax_number_scheme             = '9955',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053']::text[],
   payment_formats               = array['pain.001']::text[],

@@ -355,7 +355,7 @@ describe('the administration', () => {
          returning id`,
         [fx.companyId, bankAccountId, sequence, to, -amount],
       );
-      await db.query(`select settle_from_statement($1, $2::uuid[])`, [line.id, [debt.line_id]]);
+      await db.query(`select settle_from_bank_statement($1, $2::uuid[])`, [line.id, [debt.line_id]]);
       return line.id;
     };
     const owed = Number(debt.amount_open);

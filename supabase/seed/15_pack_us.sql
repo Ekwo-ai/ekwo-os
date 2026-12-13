@@ -366,7 +366,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -395,7 +395,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -490,7 +490,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format,
@@ -516,7 +516,7 @@ on conflict (country, code) do update set
   territory_code      = excluded.territory_code,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -575,7 +575,7 @@ on conflict (country, report_code, box, kind) do update set
   legal_reference = excluded.legal_reference,
   source_key      = excluded.source_key;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format, territory_code, period_anchor_month, role, reads_postings_of)
@@ -600,7 +600,7 @@ on conflict (country, code) do update set
   reads_postings_of   = excluded.reads_postings_of,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -830,10 +830,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('US', 'United States', '{}'::jsonb, array['en']::text[], 'USD', '1100', '2000', '2390', '6990', '3400', '4000', '5000', '1000', '1010', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '7010', '7210', '7020', '7200', null, null, '2208', '1185', null, 'quarter'::declaration_period)
+  ('US', 'United States', '{}'::jsonb, array['en']::text[], 'USD', '1100', '2000', '2390', '6990', '3400', '4000', '5000', '1000', '1010', 'SAL', 'PUR', 'GEN', 'en', 'retained_earnings', null, null, null, 'OPN', 'half_up', default, '7010', '7210', '7020', '7200', null, null, '2208', '1185', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -867,8 +866,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -891,7 +889,7 @@ update country_defaults set
   einvoice_legal_reference      = 'No statute of the United States, federal or of any state, obliges anybody to issue or to receive an electronic invoice, and no date has been set for one. There is therefore no national profile to declare: the Digital Business Networks Alliance runs an open exchange network for business documents that its members join voluntarily, and a pack that named it as this country''s profile would be reporting an industry initiative as a legal requirement. Both `profile` and `mandatory_from` are empty for that reason, and `obligation` says `none`: the absence is the answer, not a value nobody looked up, and no other country''s profile stands in for it. `party_scheme` and `vat_scheme` are empty too: the United States levies no value added tax, so no party here carries a VAT identifier, and nothing prescribes which of the several registration identifiers an American party is addressed by.',
   einvoice_source_key           = 'dbn-alliance',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'aba-routing-account',
   bank_statement_formats        = array['bai2', 'ofx', 'csv', 'camt.053']::text[],
   payment_formats               = array['ach', 'csv']::text[],

@@ -1444,7 +1444,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -1473,7 +1473,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -1548,7 +1548,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -1569,7 +1569,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -2055,10 +2055,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('BJ', 'Bénin', '{}'::jsonb, array['fr']::text[], 'XOF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null, 'month'::declaration_period)
+  ('BJ', 'Bénin', '{}'::jsonb, array['fr']::text[], 'XOF', '4111', '4011', '4711', '6588', '121', '7011', '6011', '5211', '5711', 'VT', 'AC', 'OD', 'fr', 'result_accounts', '131', '139', '1291', 'AN', 'half_up', default, '756', '656', null, null, '822', '812', '4441', '4449', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -2092,8 +2091,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -2115,7 +2113,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Code général des impôts, art. 481-1 — sauf dérogation du directeur général des Impôts, toute opération d''une personne soumise à l''impôt sur les sociétés, à l''impôt sur les bénéfices d''affaires, à la taxe professionnelle synthétique ou assujettie à la TVA doit faire l''objet d''une facture normalisée ; art. 482-1 — elle est émise et transmise par une machine électronique certifiée de facturation (MECeF), en version matérielle ou dématérialisée (e-MECeF), homologuée par la DGI ; art. 244-1-d — la TVA n''est déductible que si elle figure sur une facture normalisée. C''est un modèle de clearance : la machine certifiante attribue son numéro d''identification (art. 481-2-k) et un code électronique (art. 481-2-l) sans lesquels la facture n''est pas valable. `einvoicing.profile` ne nomme qu''un profil EN 16931 et aucune brique de ce dépôt ne génère, ne certifie ni ne transmet à une MECeF/e-MECeF : le profil, la date d''obligation et le schéma de parties restent vides plutôt que de prétendre couvrir un mécanisme que rien ici n''exécute.',
   einvoice_source_key           = 'cgi',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

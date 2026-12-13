@@ -310,7 +310,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -339,7 +339,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -418,7 +418,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -439,7 +439,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -660,10 +660,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('CV', 'Cabo Verde', '{}'::jsonb, array['pt']::text[], 'CVE', '21111', '22111', '268', '68881', '591', '711', '6298', '12', '11', 'VEN', 'COM', 'DIV', 'pt', 'retained_earnings', null, null, null, 'ABE', 'half_up', default, '7863', '6928', null, null, null, null, '24461', '2447', null, 'month'::declaration_period)
+  ('CV', 'Cabo Verde', '{}'::jsonb, array['pt']::text[], 'CVE', '21111', '22111', '268', '68881', '591', '711', '6298', '12', '11', 'VEN', 'COM', 'DIV', 'pt', 'retained_earnings', null, null, null, 'ABE', 'half_up', default, '7863', '6928', null, null, null, null, '24461', '2447', null)
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -697,8 +696,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -721,7 +719,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Cabo Verde has no Peppol authority, no EN 16931 profile and no ISO 6523 scheme a party is addressed by, so `profile`, `party_scheme` and `vat_scheme` are null and `obligation` is `none`. What the country has is a clearance-style platform run by the tax administration: the e-Fatura issues electronic invoices and other tax-relevant documents (DFE) as XML with a digital signature and an authorisation of use granted by the tax administration in real time, and says taxpayers previously accredited by it must issue them. The accreditation schedule by taxpayer was not found on the pages read. Ekwo does not connect to the platform; the gap is in the README and in docs/international.md.',
   einvoice_source_key           = 'efatura',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_account_scheme           = 'iban',
   bank_statement_formats        = null,
   payment_formats               = null,

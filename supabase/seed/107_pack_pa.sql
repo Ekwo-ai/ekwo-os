@@ -248,7 +248,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -278,7 +278,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -365,7 +365,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -386,7 +386,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -597,10 +597,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('PA', 'Panamá', '{}'::jsonb, array['es']::text[], 'USD', '130501', '220501', '280501', '629905', '330501', '410501', '510501', '111001', '110501', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '340501', '341001', '331001', 'APE', 'half_up', default, '421501', '631501', null, null, null, null, '241501', '139502', 'Asiento de apertura', 'month'::declaration_period)
+  ('PA', 'Panamá', '{}'::jsonb, array['es']::text[], 'USD', '130501', '220501', '280501', '629905', '330501', '410501', '510501', '111001', '110501', 'VEN', 'COM', 'DIA', 'es', 'result_accounts', '340501', '341001', '331001', 'APE', 'half_up', default, '421501', '631501', null, null, null, null, '241501', '139502', 'Asiento de apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -634,8 +633,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = false,
@@ -657,7 +655,7 @@ update country_defaults set
   einvoice_legal_reference      = 'Panamá exige la factura electrónica del Sistema de Facturación Electrónica de Panamá (SFEP) por fases desde 2022: todos los nuevos Registros Únicos de Contribuyente (RUC) desde 2023, los proveedores del Estado desde octubre de 2023, y los profesionales independientes y prestadores de servicios desde 2024; desde el 1 de enero de 2026, la Resolución N.° 201-6299 de 29 de julio de 2025 exige el uso exclusivo de un Proveedor Autorizado Calificado (PAC) a todo contribuyente cuyos ingresos brutos anuales superen los treinta y seis mil balboas (B/.36,000.00) o que emita más de cien documentos electrónicos al mes. Es un régimen de validación previa (clearance): antes de su expedición, el documento se transmite a un PAC o a la herramienta gratuita de la DGI para su validación, que le asigna un Código Único de Factura Electrónica (CUFE) — no un intercambio par a par entre el emisor y el comprador construido sobre el modelo semántico de EN 16931. EKWO NO GENERA, NO CALCULA EL CUFE Y NO TRANSMITE NINGÚN DOCUMENTO AL SFEP: ningún componente de packages/formats escribe el XML de la factura electrónica panameña ni dialoga con un PAC o con la DGI. Por eso profile, mandatory_from, party_scheme y vat_scheme quedan vacíos aunque la obligación exista: profile nombra un perfil construido sobre EN 16931 (peppol-bis-3, factur-x-en16931, xrechnung, un PINT), y la factura electrónica panameña no es ninguno de ellos; el formato tampoco tiene una palabra para «válida sólo tras la validación previa de un tercero» — véase docs/international.md. El Registro Único de Contribuyente (RUC) identifica al emisor y al receptor y no tiene un código ISO 6523 registrado: party_scheme y vat_scheme quedan vacíos por la misma razón que en México y Colombia',
   einvoice_source_key           = 'dgi-facturacion-legal',
   party_scheme                  = null,
-  vat_scheme                    = null,
+  tax_number_scheme             = null,
   bank_statement_formats        = array['csv']::text[],
   payment_formats               = null,
   fiscal_year_default           = 'calendar'

@@ -121,7 +121,7 @@ describe('the Belgian return, from a year of Belgian books', () => {
     // and check the file against it: the freeze, the file and the books agree.
     const live = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text from vat_return($1,
+      `select box, kind, amount::text from tax_return($1,
           (select period_start from tax_filings where id = $2),
           (select period_end from tax_filings where id = $2))
         where not hidden order by box, kind`,
@@ -146,7 +146,7 @@ describe('the Belgian return, from a year of Belgian books', () => {
   it('is the file the pack says this form is deposited as', async () => {
     const form = await one<{ file_format: string | null }>(
       db,
-      `select file_format from tax_report_templates t
+      `select file_format from tax_return_forms t
          join tax_filings f on f.report_code = t.code
         where f.id = $1`,
       [filingId],

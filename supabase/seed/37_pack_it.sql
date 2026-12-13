@@ -230,7 +230,7 @@ on conflict (country, code) do update set
 
 insert into tax_templates
   (country, code, name, name_i18n, description, amount_type, amount, applies_to, treatment,
-   valid_from, valid_to, legal_reference, vat_category, exemption_code, sequence,
+   valid_from, valid_to, legal_reference, tax_category, exemption_code, sequence,
    tax_kind, recoverable, conditions, jurisdiction, price_include, cash_basis,
    cash_basis_transition_account_code, source_key,
    applies_seller_territory, applies_buyer_territory, applies_supply_territory,
@@ -263,7 +263,7 @@ on conflict (country, code) do update set
   valid_from      = excluded.valid_from,
   valid_to        = excluded.valid_to,
   legal_reference = excluded.legal_reference,
-  vat_category    = excluded.vat_category,
+  tax_category    = excluded.tax_category,
   exemption_code  = excluded.exemption_code,
   sequence        = excluded.sequence,
   tax_kind        = excluded.tax_kind,
@@ -362,7 +362,7 @@ on conflict (tax_template_id, document_kind, posting_type, sequence) do update s
   box_factor_percent = excluded.box_factor_percent,
   report_code        = excluded.report_code;
 
-insert into tax_report_templates
+insert into tax_return_forms
   (country, code, name, periods, period_default, valid_from, valid_to, legal_reference,
    is_periodic_return, deadline_rule, deadline_day, deadline_plus_days,
    deadline_reference, deadline_source_key, file_format)
@@ -383,7 +383,7 @@ on conflict (country, code) do update set
   deadline_source_key = excluded.deadline_source_key,
   file_format         = excluded.file_format;
 
-insert into tax_report_box_templates
+insert into tax_return_form_boxes
   (country, report_code, box, kind, name, name_i18n, sequence, print_sequence,
    plus_boxes, minus_boxes, rate, rate_of_box, floor_zero, hidden, xml_element,
    legal_reference, source_key)
@@ -622,10 +622,9 @@ insert into country_defaults
    rounding_method, cash_rounding_unit, fx_gain_code, fx_loss_code,
    asset_disposal_gain_code, asset_disposal_loss_code,
    asset_disposal_proceeds_code, asset_disposal_value_code,
-   tax_payable_code, tax_receivable_code, opening_entry_label,
-   vat_period_default)
+   tax_payable_code, tax_receivable_code, opening_entry_label)
 values
-  ('IT', 'Italia', '{"en":"Italy"}'::jsonb, array['it', 'en']::text[], 'EUR', '1100', '2100', '2900', '5460', '3100', '4000', '5000', '1300', '1310', 'VEN', 'ACQ', 'VAR', 'it', 'result_accounts', '3200', '3200', null, 'APE', 'half_up', default, '4340', '8010', null, null, null, null, '2201', '1111', 'Scrittura di apertura', 'year'::declaration_period)
+  ('IT', 'Italia', '{"en":"Italy"}'::jsonb, array['it', 'en']::text[], 'EUR', '1100', '2100', '2900', '5460', '3100', '4000', '5000', '1300', '1310', 'VEN', 'ACQ', 'VAR', 'it', 'result_accounts', '3200', '3200', null, 'APE', 'half_up', default, '4340', '8010', null, null, null, null, '2201', '1111', 'Scrittura di apertura')
 on conflict (country) do update set
   name                   = excluded.name,
   name_i18n              = excluded.name_i18n,
@@ -659,8 +658,7 @@ on conflict (country) do update set
   asset_disposal_value_code       = excluded.asset_disposal_value_code,
   tax_payable_code                = excluded.tax_payable_code,
   tax_receivable_code             = excluded.tax_receivable_code,
-  opening_entry_label             = excluded.opening_entry_label,
-  vat_period_default              = excluded.vat_period_default;
+  opening_entry_label             = excluded.opening_entry_label;
 
 update country_defaults set
   numbering_gapless             = true,
@@ -684,7 +682,7 @@ update country_defaults set
   einvoice_source_key           = 'legge-205-2017',
   einvoice_fiscalisation        = '{"kind":"clearance","mandatory_from":[{"who":null,"from":"2019-01-01"}],"clearance":{"verification":"none","cancellation_window":null,"rejection_window":null,"legal_reference":"Specifiche tecniche relative al Sistema di Interscambio, versione 1.8.5 del 20 novembre 2026, par. 4.5: lo SdI, ricevuto il file, gli assegna un identificativo proprio (IdentificativoSdI) ed effettua i controlli dell''Elenco dei controlli, versione 2.1; se un controllo non è superato invia una notifica di scarto al trasmittente, altrimenti recapita la fattura al destinatario e invia al trasmittente una ricevuta di consegna, o una notifica di mancata consegna. La fattura non porta alcun collegamento né codice QR verso lo SdI (verification none). Una fattura recapitata non si annulla presso lo SdI: si rettifica con una nota di credito (TD04). La notifica di esito committente con cui una pubblica amministrazione accetta o rifiuta entro 15 giorni una fattura FPA12 non è modellata qui","source":"sdi-specifiche-tecniche"},"announced_from":null,"announced_by":null,"announced_on":null,"format":"fatturapa","hash":null,"qr":null,"mention":[],"submission":{"mode":"realtime","modes":["realtime"],"batch_max":null,"interval_seconds":null,"retry_seconds":null,"channel":"authority_service","cadence":[],"legal_reference":"Specifiche tecniche relative al Sistema di Interscambio, versione 1.8.5, par. 2.2 e 3: ogni file (una fattura o un lotto) è trasmesso allo SdI attraverso un canale — PEC, SDICoop (servizio web), SDIFTP, o i servizi web del portale Fatture e Corrispettivi — con un nome IT, identificativo fiscale del trasmittente, «_», progressivo univoco di al più cinque caratteri alfanumerici, «.xml» o «.xml.p7m»","source":"sdi-specifiche-tecniche"},"events":null,"reported":[],"tax_attributes":{"IT-S-22":{"fatturapa_regime_fiscale":"RF01"},"IT-S-10":{"fatturapa_regime_fiscale":"RF01"},"IT-S-5":{"fatturapa_regime_fiscale":"RF01"},"IT-S-4":{"fatturapa_regime_fiscale":"RF01"},"IT-S-EXP":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N3.1"},"IT-S-ICG":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N3.2"},"IT-S-ICS":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N2.1"},"IT-S-EXE":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N4"},"IT-S-RC-EDIL":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N6.3"},"IT-S-RC-PULIZIE":{"fatturapa_regime_fiscale":"RF01","fatturapa_natura":"N6.7"}},"legal_reference":"Legge 27 dicembre 2017, n. 205, art. 1, commi 909-910, e decreto legislativo 5 agosto 2015, n. 127, art. 1, comma 3: fattura elettronica obbligatoria tramite lo SdI dal 1° gennaio 2019. Ogni aliquota zero di vendita porta la sua Natura (elemento 2.2.1.14 e 2.2.2.2 delle specifiche tecniche del formato, versione 1.5): N3.1 esportazioni, N3.2 cessioni intraunionali, N2.1 servizi non soggetti resi a soggetto passivo UE, N4 esenti, N6.3 subappalto nel settore edile, N6.7 prestazioni del comparto edile e settori connessi; i codici generici N2, N3 e N6 non sono più ammessi dal 1° gennaio 2021 (Elenco dei controlli, versione 2.1, codice 00445). Specifiche tecniche operative del formato della fattura del Sistema di Interscambio, versione 1.5 del 20 novembre 2026, elemento 1.2.1.8 <RegimeFiscale>: RF01, regime ordinario, il solo regime che le aliquote e le nature di questo pack descrivono (il regime forfetario, i contribuenti minimi e gli altri regimi speciali non sono modellati, si veda il README)","source":"fatturapa-formato"}'::jsonb,
   party_scheme                  = null,
-  vat_scheme                    = '0211',
+  tax_number_scheme             = '0211',
   bank_account_scheme           = 'iban',
   bank_statement_formats        = array['camt.053', 'mt940']::text[],
   payment_formats               = array['pain.001', 'pain.008']::text[],

@@ -249,7 +249,7 @@ describe('post_document — a Belgian company car', () => {
   it('reports grid 83 as the base plus the non-deductible VAT, and grid 59 as the deductible half', async () => {
     const boxes = await rows<{ box: string; kind: string; amount: string }>(
       db,
-      `select box, kind, amount::text from vat_return($1, date '2026-06-01', date '2026-06-30')
+      `select box, kind, amount::text from tax_return($1, date '2026-06-01', date '2026-06-30')
         where box in ('59', '83') order by box`,
       [be.companyId],
     );
