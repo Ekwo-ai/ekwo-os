@@ -37,7 +37,9 @@ it, and `supports(installed, feature)` answers for it: the core leaves a
 column out of a read below its version, takes the older route, or refuses the
 call by name (`schema_too_old_for`). The floor rises only for a migration that
 renames, drops, changes a contract or takes back a right a call relied on, and
-only to that migration's version.
+only to that migration's version — and not for a rename the packages can read
+under either name, which the feature that brings it lists under `formerly`
+(0.38.0).
 
 **Tag first, publish after**, so a published version is always one whose
 source can be read. `docs/releasing.md` is the procedure.

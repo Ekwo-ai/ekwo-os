@@ -247,7 +247,10 @@ status` prints it beside the version installed. The floor is not the release
 number: it rises only for a migration that is breaking for an older database
 — a table or a column renamed or dropped, a function whose contract changed —
 and a release that only adds leaves it where it is
-([`releasing.md`](releasing.md), step 3).
+([`releasing.md`](releasing.md), step 3). A rename the packages read under
+either name leaves it too: they name each object as the installed schema
+does, the way the packages of 0.38.0 still read a project at 0.19.0 whose
+`tax_number` is `vat_number`.
 
 - **Between the floor and the latest release**, the command line, the MCP
   server and Ekwo Cloud open the installation in full. What a newer release

@@ -1159,8 +1159,8 @@ its own exact figure, and `filing_drift()` compares at the same unit, so the
 cents a ledger holds are not a drift. A frozen box has no scale of its own: a
 return in a currency without decimals freezes `1000000`, not `1000000.00`.
 
-`defaults.vat_period`, the former place for this, is still read; a pack that
-says both and says two different things is refused.
+`defaults.vat_period`, the former place for this in `manifest.json`, is
+refused since 0.38.0: the proposal is the form's own.
 
 **How the accountants of the country name the form** is `short_name`, a few
 words in the language of the country — `"short_name": "TVA CA3"` beside
@@ -1178,8 +1178,9 @@ about the cadence of another. `ekwo init` asks once per form the pack declares
 and preselects nothing but the form's own `period_default`; `--return-period`
 answers for the periodic return outside a terminal and `--filing-period
 <report_code>=<cadence>`, repeatable, for any of them. A company that has not
-decided is recorded as not having decided. `companies.vat_period` is still
-published and is the mirror of the row for the country's periodic return.
+decided is recorded as not having decided. The cadence of the country's
+periodic return is `filing_period(company, periodic_return_code(company))`;
+`companies.vat_period`, which mirrored it, was removed in 0.38.0.
 `tax_return()` then refuses a period the company does not file **that form** on
 — and only when the refusal is certain: a cadence is recorded for this
 declaration, the form is filed on it, the dates are themselves a whole cadence

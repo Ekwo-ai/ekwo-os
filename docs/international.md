@@ -128,8 +128,7 @@ mod 97-10 for an IBAN, the 3-7-1 weighted sum for an ABA routing number; a
 scheme with no check digit is stored as written, and nothing is refused for not
 being an IBAN.
 
-The old columns stay readable and writable, held in step by a trigger the way
-`companies.vat_period` is held to `company_filing_periods`: a write to `iban`
+The old columns stay readable and writable, held in step by a trigger: a write to `iban`
 writes the pair in the scheme `iban`, a write to the pair writes `iban` when its
 scheme is `iban` and clears it otherwise. A client that knows only the old
 names keeps working; a newer client reading a database without the pair reads

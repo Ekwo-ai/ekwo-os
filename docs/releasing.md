@@ -52,6 +52,10 @@ that reaches the tag is complete.
      call relied on — is the only reason to raise it, and then to the version
      of that migration, never further. Say so in the changelog under
      **Changed**, naming the migration (see below).
+   - **A rename the packages can read under either name leaves the floor
+     where it is**: the feature that brings the new name says the former one
+     under `formerly`, and `onSocle()` names the object as each schema does
+     (`nameOnSchema()`).
 
    `tests/schema_floor.test.ts` is the proof: it builds a database from the
    tag `v<floor>` — its migrations, modules and seeds — and runs the reads of
@@ -291,21 +295,37 @@ KEY=$(grep -v -- "-----" ~/.config/ekwo/ekwo-mcp-registry.pem | tr -d "\n" | bas
 published migration is never edited, not even a comment: it has run on
 databases nobody here controls, and a correction is a new file.
 
-## Names that change before 1.0
+## Names that changed before 1.0
 
 Ekwo keeps books in every country its packs cover — value added tax, goods and
 services tax, sales tax, or none. A few names in the schema, the MCP server and
 the command line still carry the vocabulary of value added tax, which is one
-régime among several. They are renamed before 1.0 so that a name says what a
-thing does in every country. This section announces the renames ahead of time:
-every name below still works as it is today, and each row says what to call
-once the rename ships.
+régime among several. They were renamed before 1.0 so that a name says what a
+thing does in every country, announced here ahead of time, and shipped in two
+releases:
+
+- **0.37.0** brought every new name below beside the former one, which kept
+  answering what it did — a SQL function as a wrapper over its successor, a
+  table as a view of the same rows, a column kept in step by a trigger, an
+  MCP tool and a command-line flag under both names — and the changelog
+  listed the new names under *Added* and the former ones under *Deprecated*.
+- **0.38.0** removed the former names and the three legacy fields of the
+  periodic return below (*Removed*) from the schema and from the surface of
+  the packages (`20261213140000_the_former_names_are_removed`). The floor of
+  the packages stayed at 0.19.0: they read every name under either spelling,
+  so they send a project the names its schema has — the former ones below
+  0.37.0 (`SCHEMA_FEATURES.tax_names`, under `formerly`) — and a project that
+  has not migrated keeps working.
+
+From 0.38.0 the names in the second column of each table are the only ones,
+and `1.0.0-rc.1` carries them.
 
 ### The policy
 
 - **Breaking changes stop before the release candidate.** Every rename on this
-  list ships, alias included, in a minor release of 0.x; `1.0.0-rc.1` carries
-  the new names only, and from there the names are stable.
+  list shipped, alias included, in a minor release of 0.x (0.37.0, then
+  0.38.0); `1.0.0-rc.1` carries the new names only, and from there the names
+  are stable.
 - **A renamed name keeps answering for at least one minor release.** The new
   name arrives in a release whose changelog lists the old one under
   *Deprecated*; the old one does the same thing until it is listed under
@@ -316,15 +336,16 @@ once the rename ships.
   command-line flag is accepted under both spellings.
 - **The fixed assets module set the pattern.** Its tools were `assets_*` until
   0.10.0, answered under both names in 0.10.0, and are `fixed_assets_*` only
-  from 0.11.0.
+  from 0.11.0. The renames below followed it: both names in 0.37.0, the new
+  ones only from 0.38.0.
 
 ### The periodic tax return
 
-`vat_return` computes the periodic return of every country — a VAT return, a
-GST return, a sales tax return — from the boxes of the country's form. Its name
-becomes `tax_return`.
+`tax_return` computes the periodic return of every country — a VAT return, a
+GST return, a sales tax return — from the boxes of the country's form. It was
+`vat_return` until 0.36.0.
 
-| Today | Becomes | Where |
+| Until 0.36.0 (removed in 0.38.0) | From 0.37.0 | Where |
 |---|---|---|
 | `vat_return(company, from, to, …)` | `tax_return(company, from, to, …)` | SQL function, and the REST call `/rpc/vat_return` |
 | `vat_return` | `tax_return` | MCP tool |
@@ -337,11 +358,11 @@ becomes `tax_return`.
 | `vatPeriod`, `vatScheme` of each company | `returnPeriod`, `taxScheme` | `ekwo status --json` |
 | `EKWO_E2E_VAT_PERIOD` | `EKWO_E2E_RETURN_PERIOD` | environment of `scripts/e2e-supabase.mjs` |
 
-The arguments, the result and what the function computes stay as they are.
+The arguments, the result and what the function computes stayed as they were.
 
 ### Tax numbers and tax categories
 
-| Today | Becomes | Where |
+| Until 0.36.0 (removed in 0.38.0) | From 0.37.0 | Where |
 |---|---|---|
 | `companies.vat_number`, `contacts.vat_number` | `tax_number` | columns, and the `vat_number` field of `create_contact`, `search_contacts`, `update_company_profile`, `get_company` and `list_companies` |
 | `--vat <number>` | `--tax-number <number>` | `ekwo contact add`, `ekwo contact list` |
@@ -353,11 +374,11 @@ The arguments, the result and what the function computes stay as they are.
 ### Words with one meaning
 
 "Statement" names three things, and the periodic tax return goes by four
-names ([`glossary.md`](glossary.md)). Each name below takes the word the
+names ([`glossary.md`](glossary.md)). Each name below took the word the
 glossary gives the thing; the arguments, the results and what each computes
-stay as they are.
+stayed as they were.
 
-| Today | Becomes | Where |
+| Until 0.36.0 (removed in 0.38.0) | From 0.37.0 | Where |
 |---|---|---|
 | `list_statements` | `list_financial_statements` | MCP tool |
 | `ekwo statement` | `ekwo financial-statement` | command line |
@@ -369,19 +390,19 @@ stay as they are.
 | `settleFromStatement()`, type `SettleFromStatementArgs` | `settleFromBankStatement()`, `SettleFromBankStatementArgs` | `@ekwo-ai/core` |
 | `tax_report_templates`, `tax_report_box_templates` | `tax_return_forms`, `tax_return_form_boxes` | tables: the forms of a tax return a pack declares |
 
-`vat_return` becomes `tax_return`, above. `bank_statements`,
+`vat_return` became `tax_return`, above. `bank_statements`,
 `import_bank_statement`, `financial_statement` and `tax_filings` already say
 which thing they are, and stay.
 
 ### Former names already superseded
 
-Two columns and one pack field have had a successor since 0.4.0 and are still
-kept for older readers. They are removed before `1.0.0-rc.1`.
+Two columns and one pack field had a successor since 0.4.0 and were kept for
+older readers until 0.38.0, which removed them.
 
-| Today | Read instead |
+| Removed in 0.38.0 | Read instead |
 |---|---|
 | `companies.vat_period` | `company_filing_periods`, one cadence per declaration of the company |
-| `country_defaults.vat_period_default` | `tax_report_templates.period_default`, the cadence each form proposes |
+| `country_defaults.vat_period_default` | `tax_return_forms.period_default`, the cadence each form proposes |
 | `defaults.vat_period` in a pack's `manifest.json` | `period_default` in the pack's `tax_report.json` |
 
 ### Names that stay
