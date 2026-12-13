@@ -51,7 +51,7 @@ export interface SettlementExtraLine {
   description?: string | undefined;
 }
 
-export interface SettleFromStatementArgs {
+export interface SettleFromBankStatementArgs {
   transaction_id: string;
   /** The document the statement line pays: its open items are the lines settled. */
   document_id?: string | undefined;
@@ -68,6 +68,9 @@ export interface SettleFromStatementArgs {
   /** Lines booked in the same entry beside the settlement. Alone, they settle a line that pays no item. */
   extra_lines?: SettlementExtraLine[] | undefined;
 }
+
+/** @deprecated The former name of `SettleFromBankStatementArgs`, removed in 0.38.0. */
+export type SettleFromStatementArgs = SettleFromBankStatementArgs;
 
 interface OpenItem {
   line_id: string;
@@ -367,15 +370,15 @@ export async function unreconcile(
 }
 
 /**
- * A statement line pays a document: `settle_from_statement()` books the
+ * A bank statement line pays a document: `settle_from_bank_statement()` books the
  * payment the line is and matches it against the open items named, with the
  * extra lines it is net of in the same entry. Naming a document names what is
  * open on it; nothing here chooses between candidates, and nothing here adds
  * up an amount: whether the line balances is the schema's answer.
  */
-export async function settleFromStatement(
+export async function settleFromBankStatement(
   backend: Backend,
-  args: SettleFromStatementArgs,
+  args: SettleFromBankStatementArgs,
 ): Promise<unknown> {
   const extras = args.extra_lines ?? [];
   const documents = args.document_ids ?? (args.document_id === undefined ? [] : [args.document_id]);
@@ -422,3 +425,6 @@ export async function settleFromStatement(
   });
   return { transaction: settled[0] ?? null, settled_lines: lineIds };
 }
+
+/** @deprecated The former name of `settleFromBankStatement()`, removed in 0.38.0. */
+export const settleFromStatement = settleFromBankStatement;

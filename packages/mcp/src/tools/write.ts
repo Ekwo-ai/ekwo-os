@@ -67,6 +67,7 @@ export {
   setLineContact,
   setLineProduct,
   setLineProducts,
+  settleFromBankStatement,
   settleFromStatement,
   undoDocument,
   undoDocumentAnswer,

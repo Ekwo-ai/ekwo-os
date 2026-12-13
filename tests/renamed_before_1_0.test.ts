@@ -7,11 +7,14 @@
  * over the new one and answers the same rows; a table under its former name
  * is a view of the same rows, written through; a column under its former name
  * holds the value of its successor whichever of the two was written. And an
- * archive written before the rename is read under the names of today.
+ * archive written before the rename is read under the names of today. A
+ * function, a command or a field of the packages under its former name is the
+ * same thing as under the new one.
  */
 
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as core from '../packages/core/src/index.js';
 import { freshDatabase, one, rows } from './helpers/db.js';
 import { newCompany, newContact, newDocument, type Fixture } from './helpers/factory.js';
 import { plainSale } from './helpers/integrity.js';
@@ -228,5 +231,11 @@ describe('an archive written before the rename', () => {
     const renamed = body.src.indexOf('archive_columns_under_current_names(v_tables)');
     expect(renamed).toBeGreaterThan(body.src.indexOf('values_sha256'));
     expect(renamed).toBeLessThan(body.src.indexOf('First pass: the rows'));
+  });
+});
+
+describe('a name of the packages under its former name', () => {
+  it('is the same function of @ekwo-ai/core, settling from a bank statement', () => {
+    expect(core.settleFromStatement).toBe(core.settleFromBankStatement);
   });
 });

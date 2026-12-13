@@ -3,7 +3,7 @@
  *
  * `recordPayment()` of the core is the MCP server's `record_payment`: it
  * inserts the payment, has `post_payment()` book it and `reconcile()` match
- * it. `settleFromStatement()` is `settle_from_statement()` of the schema: the
+ * it. `settleFromBankStatement()` is `settle_from_bank_statement()` of the schema: the
  * statement line is booked as the payment it is and matched to what is open
  * on the document — for the amount given with `--amount`, one per document,
  * and with the fees and charges it is net of as `--extra` lines in the same
@@ -15,7 +15,7 @@ import {
   recordPayment,
   resolveContact,
   resolveDocument,
-  settleFromStatement,
+  settleFromBankStatement,
   type RecordPaymentArgs,
   type SettlementExtraLine,
 } from '@ekwo-ai/core';
@@ -133,7 +133,7 @@ export async function matchCommand(args: ParsedArgs, deps: BooksDeps = {}): Prom
   const documentIds: string[] = [];
   for (const document of named) documentIds.push(await resolveDocument(backend, company.id, document));
 
-  const result = (await settleFromStatement(backend, {
+  const result = (await settleFromBankStatement(backend, {
     transaction_id: transactionId,
     document_ids: documentIds,
     ...(amounts.length === 0 ? {} : { amounts }),

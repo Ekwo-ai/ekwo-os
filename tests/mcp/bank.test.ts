@@ -300,7 +300,7 @@ describe('settle_from_statement', () => {
     );
 
     await expect(
-      writeTools.settleFromStatement(accountant, {
+      writeTools.settleFromBankStatement(accountant, {
         transaction_id: payout,
         document_id: documentId,
         extra_lines: [{ account: feeCode, amount: '2.99' }],
@@ -308,7 +308,7 @@ describe('settle_from_statement', () => {
     ).rejects.toThrow(/settlement_unbalanced/);
 
     const settled = record(
-      await writeTools.settleFromStatement(accountant, {
+      await writeTools.settleFromBankStatement(accountant, {
         transaction_id: payout,
         document_id: documentId,
         amounts: ['100.00'],

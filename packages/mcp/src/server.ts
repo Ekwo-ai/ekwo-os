@@ -1185,7 +1185,7 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
       inputSchema: write.SettleFromStatementInput.shape,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
-    async (args) => guard(() => write.settleFromStatement(backend, args)),
+    async (args) => guard(() => write.settleFromBankStatement(backend, args)),
   );
 
   register(
