@@ -45,7 +45,7 @@ Everything a person reads off the screen because a country said so:
 | The charts a country offers | `chart_templates.name` / `name_i18n` |
 | Journals | `journals.name` / `name_i18n` |
 | Taxes | `taxes.name` / `name_i18n` |
-| Boxes of a declaration | `tax_report_box_templates.name` / `name_i18n` |
+| Boxes of a declaration | `tax_return_form_boxes.name` / `name_i18n` |
 | Lines of a financial statement | `statement_line_templates.name` / `name_i18n` |
 | Sentences an invoice must print | `legal_mention_templates.text` / `text_i18n` |
 | Fixed-asset categories | `fixed_assets.category_templates.name` / `name_i18n` |
@@ -112,7 +112,7 @@ language.
 between a language and a preference. It is filled when the document is created,
 from the customer's language, then the company's, then the pack's — the same
 chain, walked once — and it is frozen the moment the document is posted, the
-way `document_lines.vat_category` and `vat_rate` are frozen against a later
+way `document_lines.tax_category` and `tax_rate` are frozen against a later
 rate change.
 
 While a document is a draft it keeps following the chain: it carries no number

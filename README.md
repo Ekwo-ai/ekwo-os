@@ -389,7 +389,7 @@ user_preferences                         one row per person, null everywhere
 ```
 
 `post_document()` records a document as a transaction (a row of `entries`).
-`trial_balance`, `general_ledger`, `aged_balance`, `contact_statement`, `vat_return`,
+`trial_balance`, `general_ledger`, `aged_balance`, `statement_of_account`, `tax_return`,
 `ec_sales_list`, `financial_statement` and `fec_lines` read the accounts back.
 `opening_balance()` takes over the balances of whatever kept the accounts before,
 and `close_fiscal_year()` closes a year the way the country pack says;
@@ -451,7 +451,7 @@ const ekwo = new EkwoClient(supabase);
 
 await ekwo.postDocument(documentId);
 const balance = await ekwo.trialBalance({ companyId, from: '2026-01-01', to: '2026-12-31' });
-const boxes   = await ekwo.vatReturn({ companyId, from: '2026-07-01', to: '2026-09-30' });
+const boxes   = await ekwo.taxReturn({ companyId, from: '2026-07-01', to: '2026-09-30' });
 ```
 
 The client finds the books in their own schema, `ekwo`, by itself — the

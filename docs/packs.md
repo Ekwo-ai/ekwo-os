@@ -115,7 +115,7 @@ income line.
 ### A chart reports on its own statements
 
 `statements` on a chart names the schemes it reports on, and they are the
-ones `list_statements` marks `is_default` for a company on that chart. A chart
+ones `list_financial_statements` marks `is_default` for a company on that chart. A chart
 for associations needs schemes of its own because its accounts are not a
 company's: its funds take the place of capital and reserves, and some codes
 mean something else — French account 755 is the financial contributions an
@@ -633,7 +633,7 @@ refuses two packs claiming the same one.
 
 The compiler writes `chart_templates`, `account_templates`,
 `journal_templates`, `tax_templates`, `tax_posting_templates`,
-`tax_report_templates`, `tax_report_box_templates`, `statement_templates`,
+`tax_return_forms`, `tax_return_form_boxes`, `statement_templates`,
 `statement_line_templates`, `statement_line_rules`, `analysis_templates`,
 `analysis_rules`, `legal_mention_templates`, `country_defaults`, `country_packs` and — for a module section —
 `fixed_assets.country_rules` and `fixed_assets.category_templates`, or the
@@ -1057,7 +1057,7 @@ There is **no expression language**: a list to add, a list to subtract and a
 floor at zero. That covers the Belgian 71/72, the French 16, 23, 25 and 28, and
 the British box 5; the one other shape a form writes out, a rate applied to
 another box, is below. `hidden` marks an intermediate total the form does not
-print — `vat_return()` returns it with the flag rather than dropping it.
+print — `tax_return()` returns it with the flag rather than dropping it.
 
 **How often the form is filed is part of the form.** `period` is the list of
 cadences it accepts — `["month", "quarter"]` in Belgium, France and Luxembourg,
@@ -1077,7 +1077,7 @@ every filer (Tax Bulletin ST-275). Leave it out where the periods start on
 form — Zimbabwe's Category A, a French CA12E on a financial year that is not
 the calendar year — which the company records on its cadence
 (`company_filing_periods.anchor_month`) and which wins over the form's. The
-seed writes `tax_report_templates.period_anchor_month` only for a form that
+seed writes `tax_return_forms.period_anchor_month` only for a form that
 names one; a pack that does declares `schema_min` of `20261130073112` or
 later.
 
@@ -1153,7 +1153,7 @@ coarser units says so, with the text that sets it —
 
 `unit` is a power of ten (1, 10, 1000); `ekwo pack check` and the database both
 refuse anything else, because a unit of 0.05 is a coin and belongs to
-`defaults.cash_rounding_unit`. The ledger keeps its cents and `vat_return()`
+`defaults.cash_rounding_unit`. The ledger keeps its cents and `tax_return()`
 answers the exact figures; `prepare_filing()` freezes each box at the unit, from
 its own exact figure, and `filing_drift()` compares at the same unit, so the
 cents a ledger holds are not a drift. A frozen box has no scale of its own: a
@@ -1175,12 +1175,12 @@ Which cadence a given company files a given declaration on is a row of
 `company_filing_periods`, settled at install — one row per form, because a
 company is subject to several declarations and the cadence of one says nothing
 about the cadence of another. `ekwo init` asks once per form the pack declares
-and preselects nothing but the form's own `period_default`; `--vat-period`
+and preselects nothing but the form's own `period_default`; `--return-period`
 answers for the periodic return outside a terminal and `--filing-period
 <report_code>=<cadence>`, repeatable, for any of them. A company that has not
 decided is recorded as not having decided. `companies.vat_period` is still
 published and is the mirror of the row for the country's periodic return.
-`vat_return()` then refuses a period the company does not file **that form** on
+`tax_return()` then refuses a period the company does not file **that form** on
 — and only when the refusal is certain: a cadence is recorded for this
 declaration, the form is filed on it, the dates are themselves a whole cadence
 of that form, and the two differ. A fortnight, a half-year asked of a form not
@@ -1209,7 +1209,7 @@ does. `ekwo pack check` refuses:
 The form is reference data and is never copied into a company: a chart of
 accounts is customisable, a form is not. A new version of a form is a **new
 code** with its own `valid_from`, like a new VAT rate is a new tax code, and
-`vat_return()` takes the one in force at the end of the period.
+`tax_return()` takes the one in force at the end of the period.
 
 ### A total is a list of boxes, or a rate of one box
 
@@ -1251,7 +1251,7 @@ the pack says both orders instead of choosing one:
 ```
 
 `print_sequence` is optional and means `sequence` when it is left out, which is
-what every pack written before it says. `vat_return()` answers the resolved
+what every pack written before it says. `tax_return()` answers the resolved
 value beside `sequence`, so a renderer orders by one column. A cycle — a box
 worked out from itself, or two worked out from each other — is refused by
 `ekwo pack check`, by name; at runtime it is `formula_cycle`, and never a loop.
@@ -1587,7 +1587,7 @@ date. `post_document()` writes that date onto `documents.tax_point_date` — EN
 16931's BT-7, which a document may also state itself, and a stated fact
 outranks a rule — and onto every ledger line a tax posting writes. Each line
 keeps the day it counts for a return in `entry_lines.declared_on` — its tax
-point, or its entry's date where it has none — and `vat_return()` reads the
+point, or its entry's date where it has none — and `tax_return()` reads the
 period on that column, so a figure lands in the period its tax fell due in
 rather than the period its entry was booked in. A document that says nothing new answers
 exactly as it did: null means the entry's own date. The payment branch of a rule is honoured
@@ -2248,7 +2248,7 @@ form says which territory inside the pack's country it is filed in:
 
 - **A form that names a territory is the periodic return of a company
   established inside it, and of nobody else.** `periodic_return_code()`,
-  `vat_return()` with no form named and the calendar of `upcoming_filings()`
+  `tax_return()` with no form named and the calendar of `upcoming_filings()`
   give a company of `XX-A` that form, and a company of another territory none
   of it. A company with no territory recorded is held to every periodic form
   of its country, which is what it was held to before the field.
@@ -2265,7 +2265,7 @@ form says which territory inside the pack's country it is filed in:
   first periodic form of the list, and one that names a form the pack does not
   carry is refused.
 
-The seed writes `tax_report_templates.territory_code` only for a form that
+The seed writes `tax_return_forms.territory_code` only for a form that
 names one, so a pack whose forms are the whole country's loads on a schema from
 before `20261129064500`. A pack that names one declares `schema_min` of
 `20261129064500` or later.
@@ -2305,7 +2305,7 @@ listing of customers — is a form whose `role` is `obligation`. Every company
 of the country files it: it needs no row of `company_filing_periods` and no
 VAT scheme, and the calendar (`upcoming_filings()`, and the portfolio over it)
 lists it beside the returns, on its `period_default`. It may have no `boxes`:
-it is filed elsewhere, and `vat_return()` answers no line for it. Its periods
+it is filed elsewhere, and `tax_return()` answers no line for it. Its periods
 start in the month `period_anchor_month` names — `1` for a listing of the
 calendar year — or, where it names none, in the month the company's financial
 year starts, read from `fiscal_years`; a company with no financial year yet
@@ -2315,7 +2315,7 @@ keeps it.
 **Who files it** is `filed_by`, from a closed vocabulary of what a company
 records, never an expression. Absent, every company of the country files it.
 `vat_identified` is a company that records a VAT number
-(`companies.vat_number`): a yearly listing of customers is filed by those and
+(`companies.tax_number`): a yearly listing of customers is filed by those and
 no other, and a company without one does not see it on its calendar. Only an
 obligation says it; every other form already follows `company_filing_periods`
 and the VAT schemes. A legal form or a size is not in the vocabulary, because
@@ -2334,7 +2334,7 @@ README says who really files it.
 
 All three arrived with `20261207160000`, after many packs' `schema_min`. The seed
 writes an obligation, and any form whose deadline names `months`, inside a
-block that runs only where `tax_report_templates.deadline_months` exists: an
+block that runs only where `tax_return_forms.deadline_months` exists: an
 installation on an older schema loads the rest of the pack and its calendar
 stays the one it had, without these rows and without an error.
 
@@ -2924,7 +2924,7 @@ need.
 
 The register compiles into `country_packs.sources`, and the key travels with
 each rule in `tax_templates.source_key` and
-`tax_report_box_templates.source_key`, so an application can answer "where do
+`tax_return_form_boxes.source_key`, so an application can answer "where do
 these rules come from" without reading the pack. The MCP tool `describe_pack`
 returns all of it.
 
@@ -3007,7 +3007,7 @@ that could not be tested included:
       "checked_on": "2026-10-10"
     },
     {
-      "scope": "vat_return",
+      "scope": "tax_return",
       "result": "not_tested",
       "fiscal_year": 2025,
       "filing": "French CA3 VAT return",
@@ -3021,7 +3021,7 @@ that could not be tested included:
 
 | Field | What it holds |
 |---|---|
-| `scope` | what was compared, in snake_case: `income_statement`, `balance_sheet`, `financial_statements`, `vat_return`… |
+| `scope` | what was compared, in snake_case: `income_statement`, `balance_sheet`, `financial_statements`, `tax_return`… |
 | `result` | `reproduced` (every line compared matches), `partly_reproduced` (the summary says which lines do not, and why) or `not_tested` (the summary says why) |
 | `fiscal_year` | the financial year, by the calendar year it ends in |
 | `filing` | the kind of filing, as the country names it |

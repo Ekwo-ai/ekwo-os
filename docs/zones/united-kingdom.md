@@ -28,7 +28,7 @@ tax.
 entertainment (`GB-P-20-ENT`), which is a block and not a self-charge.
 
 **The nine-box VAT Return**, `GB-VAT-RETURN`, quarterly by default, computed by
-`vat_return()` from the posted ledger. Boxes 2, 8 and 9 — acquisitions from
+`tax_return()` from the posted ledger. Boxes 2, 8 and 9 — acquisitions from
 Northern Ireland and supplies of goods to it — stay declared and empty: one
 British registration covers Great Britain and Northern Ireland, and the pack is
 keyed on a country, not on what is below it.

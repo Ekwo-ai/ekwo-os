@@ -13,9 +13,9 @@ Three different things carry the word. Always say which one.
 
 | Say | What it is | Where |
 |---|---|---|
-| **bank statement** | The file a bank sends for one account and one period — CAMT.053, CODA, CFONB 120, CSV — and its lines, before and after they are booked. | `bank_statements`, `bank_statement_lines`; MCP `import_bank_statement`, `settle_from_statement`; `ekwo import camt.053 …`, `ekwo match` |
-| **financial statement** | A balance sheet or an income statement of a period, on a scheme of the country pack or of the generic framework. | `financial_statement()`, `statement_templates`; MCP `list_statements`, `financial_statement`; `ekwo statement` |
-| **statement of account** | Every posted line of one customer or supplier over a period, the balance carried forward and the balance it runs to. | `contact_statement()`; MCP `contact_statement`; `ekwo contact statement` |
+| **bank statement** | The file a bank sends for one account and one period — CAMT.053, CODA, CFONB 120, CSV — and its lines, before and after they are booked. | `bank_statements`, `bank_statement_lines`; MCP `import_bank_statement`, `settle_from_bank_statement`; `ekwo import camt.053 …`, `ekwo match` |
+| **financial statement** | A balance sheet or an income statement of a period, on a scheme of the country pack or of the generic framework. | `financial_statement()`, `statement_templates`; MCP `list_financial_statements`, `financial_statement`; `ekwo financial-statement` |
+| **statement of account** | Every posted line of one customer or supplier over a period, the balance carried forward and the balance it runs to. | `statement_of_account()`; MCP `statement_of_account`; `ekwo contact statement` |
 
 ## The periodic tax declaration
 
@@ -26,8 +26,8 @@ parts around it, never the return itself.
 
 | Say | What it is | Where |
 |---|---|---|
-| **tax return** | The boxes of a period, computed from what was posted. Recomputed at every call. | `vat_return()`; MCP `vat_return`; `ekwo vat` |
-| **form** | The layout of a return a pack declares: its boxes, its cadence, the territory it is filed in. | `tax_report_templates`, `tax_report_box_templates`; `tax_report.json` in a pack |
+| **tax return** | The boxes of a period, computed from what was posted. Recomputed at every call. | `tax_return()`; MCP `tax_return`; `ekwo vat` |
+| **form** | The layout of a return a pack declares: its boxes, its cadence, the territory it is filed in. | `tax_return_forms`, `tax_return_form_boxes`; `tax_report.json` in a pack |
 | **filing** | One return of one period as it was prepared and then filed: its frozen boxes, its state, its reference, its deposits. | `tax_filings`, `tax_filing_boxes`, `prepare_filing()` |
 
 "Declaration" is the plain-language word for a tax return in prose addressed

@@ -19,7 +19,7 @@ An empty cell tells you the standard has no counterpart for that column.
 |---|---|---|
 | `companies.name` | BT-27 seller name | |
 | `companies.legal_name` | BT-27 | |
-| `companies.vat_number` | BT-31 seller VAT identifier | left out of a document wholly in category O (BR-O-02) |
+| `companies.tax_number` | BT-31 seller VAT identifier | left out of a document wholly in category O (BR-O-02) |
 | `companies.registration_number` | BT-30 seller legal registration | |
 | `companies.country` | BT-40 seller country | |
 | `companies.peppol_scheme`, `.peppol_identifier` | BT-34 seller electronic address, with its scheme (BT-34-1) | |
@@ -45,7 +45,7 @@ An empty cell tells you the standard has no counterpart for that column.
 | Ekwo | EN 16931 | FEC |
 |---|---|---|
 | `contacts.name` | BT-44 buyer name / BT-27 seller name | `CompAuxLib` |
-| `contacts.vat_number` | BT-48 buyer VAT identifier | left out of a document wholly in category O (BR-O-02) |
+| `contacts.tax_number` | BT-48 buyer VAT identifier | left out of a document wholly in category O (BR-O-02) |
 | `contacts.registration_number` | BT-47 buyer legal registration | |
 | `contacts.auxiliary_code` | | `CompAuxNum` |
 | `contacts.email` | BT-43 buyer contact email | |
@@ -59,7 +59,7 @@ An empty cell tells you the standard has no counterpart for that column.
 | Ekwo | EN 16931 | FEC |
 |---|---|---|
 | `taxes.amount` | BT-119 category rate, through the snapshot the line keeps | |
-| `taxes.vat_category` | BT-118 category code, through the snapshot the line keeps | |
+| `taxes.tax_category` | BT-118 category code, through the snapshot the line keeps | |
 | `taxes.exemption_code` | BT-121 exemption reason code | |
 | `taxes.legal_reference` | *(the article the tax rests on, written for a reviewer; BT-120 is `document_tax_summary.exemption_reason`)* | |
 
@@ -145,8 +145,8 @@ no counterpart here.
 | `document_lines.discount_percent` | BT-138 document level allowance percentage | |
 | `document_lines.amount_untaxed` | BT-131 line net amount | |
 | `document_lines.account_id` | | `CompteNum` |
-| `document_lines.vat_category` | BT-151 line VAT category code | |
-| `document_lines.vat_rate` | BT-152 line VAT rate | |
+| `document_lines.tax_category` | BT-151 line VAT category code | |
+| `document_lines.tax_rate` | BT-152 line VAT rate | |
 | `document_lines.stated_tax_amount` | *(the tax the source states for the line, where it rounds line by line; decision 0099)* | |
 | `document_tax_summary` (view) | BG-23 VAT breakdown, one row per tax: two taxes of one category and rate are one group of the standard | |
 | `document_tax_summary.vat_category` | BT-118 category code, as the lines carry it | |

@@ -19,7 +19,7 @@ should be a filter of.
 
 - `snake_case`, at most 64 characters, starting with a letter (checked).
 - A read starts with what it does: `list_`, `get_`, `search_`, `suggest_`,
-  or is the name of the report it returns (`trial_balance`, `vat_return`).
+  or is the name of the report it returns (`trial_balance`, `tax_return`).
 - A write is a verb on its object: `create_contact`, `post_document`.
 - A module's tools are `<prefix>_<verb>`, the prefix of its `module.json`
   (checked by `tests/mcp/modules.test.ts`).

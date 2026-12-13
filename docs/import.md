@@ -160,7 +160,7 @@ columns.
   company and carries no tax, so its entry puts the amount on the receivable
   or payable of its party against the suspense account: nothing is booked to
   revenue, expense or tax a second time. A statement line that quotes the
-  reference finds it (`suggest_matches()`), and `settle_from_statement()` and
+  reference finds it (`suggest_matches()`), and `settle_from_bank_statement()` and
   `reconcile()` settle it, as they would an invoice issued here.
 - **The items of an account are its whole balance.** The lines of the balance
   on a receivable or payable account the items fall on are written on the

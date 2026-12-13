@@ -24,7 +24,7 @@ Each package here:
 ## What is here
 
 **Written from the ledger.** They read the rows the core's reports return —
-`financial_statement()`, `vat_return()`, `ec_sales_list()`, `fec_lines()`, the
+`financial_statement()`, `tax_return()`, `ec_sales_list()`, `fec_lines()`, the
 `document_*` views — and produce the bytes and the file name an administration
 expects:
 

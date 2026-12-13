@@ -47,7 +47,7 @@ deterministic and contains no real names; the pack is a parameter,
 | General ledger of one account over a year | `general_ledger()` | 500 ms |
 | Trial balance of a year | `trial_balance()` | 1 s |
 | Aged receivables at year end | `aged_balance()` | 1 s |
-| Tax return of one period | `vat_return()` | 1 s |
+| Tax return of one period | `tax_return()` | 1 s |
 | Entries file of a whole year | `fec_lines()` | 5 s |
 | Contact suggestions over a month of statement | `suggest_contacts()` | 5 s |
 
@@ -88,7 +88,7 @@ includes the round trip to the region.
 | `general_ledger()` | 500 ms | 318 ms | 367 ms | **3,172 ms** | **2,741 ms** |
 | `trial_balance()` | 1 s | 196 ms | 298 ms | **1,488 ms** | **3,450 ms** |
 | `aged_balance()` | 1 s | 174 ms | 176 ms | 761 ms | 787 ms |
-| `vat_return()` | 1 s | 79 ms | 179 ms | 204 ms | 183 ms |
+| `tax_return()` | 1 s | 79 ms | 179 ms | 204 ms | 183 ms |
 | `fec_lines()` | 5 s | 431 ms | 542 ms | **6,814 ms** | **7,300 ms** |
 | `suggest_contacts()` | 5 s | 469 ms | **14,985 ms** | 3,139 ms | **78,517 ms** |
 

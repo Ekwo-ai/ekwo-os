@@ -27,7 +27,7 @@ self-assessed: no exempt supply stands behind it, and nothing is recoverable at
 the other end.
 
 **One return per state**: the California sales and use tax return (`CDTFA-401-A`),
-thirty-nine lines, computed by `vat_return()` from the posted ledger. There is
+thirty-nine lines, computed by `tax_return()` from the posted ledger. There is
 no national return and none is invented. The form names its territory,
 `US-CA`: it is the periodic return of a company established in California, and
 a company of another state is not handed it. A pack carries one return per

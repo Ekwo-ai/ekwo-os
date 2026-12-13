@@ -80,10 +80,10 @@ a repeated call return what the first one made. When the money moves,
 
 | MCP | Command line |
 |---|---|
-| `vat_return`, the prompt `prepare_vat_return` | — |
+| `tax_return`, the prompt `prepare_vat_return` | — |
 | `cancel_document`, `reverse_entry` | `ekwo cancel <doc>`, `ekwo reverse <entry>` |
 
-`vat_return` gives the boxes of a period with their names and amounts, summed
+`tax_return` gives the boxes of a period with their names and amounts, summed
 from what was posted; a draft is in no box. Where a declaration of the period
 was already prepared or filed, its `filing` field gives the figures that were
 filed beside what the ledger says now. It prepares figures, and filing

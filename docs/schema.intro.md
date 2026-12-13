@@ -112,7 +112,7 @@ shows one figure in boxes that are not sums of one another.
 
 - the base amount goes to the account of the document line, and picks up the
   box of the base posting — one line and one box, whatever the form does with
-  the figure afterwards: `vat_return()` is what reads the list and sums the
+  the figure afterwards: `tax_return()` is what reads the list and sums the
   line into each box of it;
 - for each tax posting, `round(tax x |factor| / 100, 2)` goes to that
   posting's account — on the same side as the base when `factor_percent` is
@@ -151,7 +151,7 @@ the return say the same thing, because they are the same rows.
 
 ## Settling a statement line
 
-`settle_from_statement(transaction, line_ids, amounts, extra_lines)` books a
+`settle_from_bank_statement(transaction, line_ids, amounts, extra_lines)` books a
 bank statement line as the payment it is and matches it against the open
 items named, in one entry. `amounts` says how much settles each item, in the
 order named; left out, the items are settled oldest first — in full when

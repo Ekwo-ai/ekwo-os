@@ -75,7 +75,7 @@ pack that carries them, its rows of the two reference tables of the framework,
 `chart_templates`, `account_templates`, `journal_templates`, `tax_templates`,
 `tax_posting_templates`, `country_defaults`, `country_packs` and
 `legal_mention_templates`; the two declaration-form tables,
-`tax_report_templates` and `tax_report_box_templates`; and the three statement
+`tax_return_forms` and `tax_return_form_boxes`; and the three statement
 tables, `statement_templates`, `statement_line_templates` and
 `statement_line_rules`.
 

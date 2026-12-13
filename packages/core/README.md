@@ -11,7 +11,7 @@ one database you own.
 - **The French FEC lives in [`@ekwo-ai/fec`](../formats/fec/)**, which is MIT
   and depends on nothing. Import it from there.
 - **A thin client** over the functions that carry the accounting rules —
-  `post_document`, `reconcile`, `trial_balance`, `vat_return`, `fec_lines`.
+  `post_document`, `reconcile`, `trial_balance`, `tax_return`, `fec_lines`.
   Everything else is a table, and Supabase already exposes those as REST.
 - **The functions the command line and the MCP server share** — keeping the
   books, issuing an electronic invoice, proving a filing by its hash — so a
@@ -43,7 +43,7 @@ const entry = await ekwo.postDocument(documentId);
 await ekwo.reconcile(receivableLineId, bankLineId);
 
 const balance = await ekwo.trialBalance({ companyId, from: '2026-01-01', to: '2026-12-31' });
-const boxes   = await ekwo.vatReturn({ companyId, from: '2026-07-01', to: '2026-09-30' });
+const boxes   = await ekwo.taxReturn({ companyId, from: '2026-07-01', to: '2026-09-30' });
 const aged    = await ekwo.agedBalance(companyId, '2026-09-30', 'receivable');
 
 const fec = await ekwo.generateFec({ companyId, from: '2026-01-01', to: '2026-12-31' });

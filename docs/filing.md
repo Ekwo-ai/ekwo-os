@@ -19,7 +19,7 @@ only one this cycle needs.
 
 | # | Step | The function | Free | Operated |
 |---|---|---|---|---|
-| 1 | Compute | `vat_return()` | ✅ | |
+| 1 | Compute | `tax_return()` | ✅ | |
 | 2 | Freeze | `prepare_filing()` | ✅ | |
 | 3 | Produce the file | a brick of `packages/formats/` | ✅ | |
 | 4 | Send | — | ✅ by hand on the portal | the credentials and the deadline |
@@ -30,7 +30,7 @@ only one this cycle needs.
 
 ### 1. Compute
 
-`vat_return(company, from, to, report_code)` reads the ledger and answers box by
+`tax_return(company, from, to, report_code)` reads the ledger and answers box by
 box. Which boxes there are, what each of them sums and which are computed from
 others is **pack data** (`tax_report.json`); the function contains no country
 rule. A figure belongs to the period its tax fell due in — `tax_point_of()` —
@@ -39,7 +39,7 @@ and not to the date of the entry, where a country says the two differ.
 The answer is live: asked twice, it answers twice, and after an entry lands in
 the period it answers with the new figures. That is what you want while you
 prepare; once you file, step 2 keeps the figures you sent. The MCP tool
-`vat_return` and `vatReturn()` of the core answer both: the live boxes, and,
+`tax_return` and `taxReturn()` of the core answer both: the live boxes, and,
 where a declaration of the period exists, a `filing` field with its state, its
 dates, its reference and, box by box, what was filed, what the ledger says now
 and the difference, as `filing_drift()` computes it.
@@ -64,7 +64,7 @@ declares no rule answers null, so every date you see comes from the pack.
 
 A brick of [`packages/formats/`](../packages/formats/) turns the **frozen**
 figures into the file one administration takes. The form says which brick
-writes it, in `tax_report_templates.file_format`, named after the format and
+writes it, in `tax_return_forms.file_format`, named after the format and
 never after the country. Bricks exist today for a periodic VAT return
 (`vat-consignment`) and for recapitulative statements of supplies within the
 European Union (`intra-consignment`, `des`, `ecdf`, `vd`), fed by
@@ -208,7 +208,7 @@ into `company_filing_periods` — the scheme's default for each form, or the
 only cadence it allows — and removes the cadences of the forms it does not
 file. The table remains the one place a cadence is written; the scheme checks
 it, and a cadence it does not allow is refused (`wrong_declaration_period`).
-`vat_return()` and `prepare_filing()` refuse, by name, a form the scheme does
+`tax_return()` and `prepare_filing()` refuse, by name, a form the scheme does
 not file (`form_not_in_vat_scheme`), and with no form named they take the one
 the scheme files — or say that it files none (`vat_scheme_files_no_return`).
 
