@@ -201,7 +201,14 @@ describe('every command answers --json with one document of the published shape'
   it('status', async () => {
     const document = await json(['status']);
     expect(document.exitCode).toBe(0);
-    expect((document.data as { companies: unknown[] }).companies).toHaveLength(1);
+    const companies = (document.data as { companies: Record<string, unknown>[] }).companies;
+    expect(companies).toHaveLength(1);
+    // vatPeriod and vatScheme are the former names of returnPeriod and
+    // taxScheme, until 0.38.0: both keys are there, with the same values.
+    expect(companies[0]).toHaveProperty('returnPeriod');
+    expect(companies[0]).toHaveProperty('taxScheme');
+    expect(companies[0]?.['vatPeriod']).toEqual(companies[0]?.['returnPeriod']);
+    expect(companies[0]?.['vatScheme']).toEqual(companies[0]?.['taxScheme']);
   });
 
   it('doctor', async () => {
@@ -550,7 +557,7 @@ describe('every command answers --json with one document of the published shape'
     expect((await asPerson(['aged', '--payable', '--at', '2026-12-31'])).data).toMatchObject({ group: 'payable' });
     expect((await asPerson(['aged', '--payable', '--receivable'])).error).toMatchObject({ kind: 'usage' });
 
-    // The declarations of a period the company files on: the VAT return in
+    // The declarations of a period the company files on: the tax return in
     // the order its form is printed, and the statement of supplies to other
     // Member States. Both days are asked for.
     const declared = await root.query<{ from: string; to: string }>(
@@ -563,11 +570,13 @@ describe('every command answers --json with one document of the published shape'
       [keyed.rows[0]?.company_id],
     );
     const vatPeriod = declared.rows[0] as { from: string; to: string };
-    const vat = await asPerson(['vat', '--from', vatPeriod.from, '--to', vatPeriod.to]);
+    const vat = await asPerson(['tax-return', '--from', vatPeriod.from, '--to', vatPeriod.to]);
     expect(vat.exitCode).toBe(0);
     expect(vat.data).toMatchObject({ period: vatPeriod, boxes: expect.any(Array) });
     expect((vat.data as { boxes: { amount: string }[] }).boxes.every((b) => /^-?\d+\.\d{2}$/.test(b.amount))).toBe(true);
-    expect((await asPerson(['vat', '--from', vatPeriod.from])).error).toMatchObject({ kind: 'usage' });
+    expect((await asPerson(['tax-return', '--from', vatPeriod.from])).error).toMatchObject({ kind: 'usage' });
+    // `ekwo vat` is the former name of the command, until 0.38.0.
+    expect((await asPerson(['vat', '--from', vatPeriod.from, '--to', vatPeriod.to])).data).toEqual(vat.data);
     const ecsl = await asPerson(['ecsl', '--from', vatPeriod.from, '--to', vatPeriod.to]);
     expect(ecsl.exitCode).toBe(0);
     expect(ecsl.data).toMatchObject({ period: vatPeriod, lines: expect.any(Array), undeclarable_lines: expect.any(Number) });

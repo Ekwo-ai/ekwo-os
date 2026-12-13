@@ -82,10 +82,12 @@ export interface BootstrapOptions {
    * the pack proposes; left out by the pack too, the column stays null and
    * nothing here invents one.
    */
+  returnPeriod?: string | undefined;
+  /** @deprecated The former name of `returnPeriod`, read when it is left out; removed in 0.38.0. */
   vatPeriod?: string | undefined;
   /**
    * How often the company files each declaration it is subject to, keyed on
-   * the code of the form. `vatPeriod` above is the same fact for the country's
+   * the code of the form. `returnPeriod` above is the same fact for the country's
    * periodic return and is folded into this; a form named here and nowhere
    * recorded simply gets no row, because a cadence nobody chose is not one.
    */
@@ -109,7 +111,9 @@ export interface BootstrapResult {
   packVersion?: string | undefined;
   /** Chart of accounts the company was installed on. */
   chartCode?: string | undefined;
-  /** The cadence recorded on the company, when one was settled. */
+  /** The cadence of the periodic return recorded on the company, when one was settled. */
+  returnPeriod?: string | undefined;
+  /** @deprecated The former name of `returnPeriod`, the same value; removed in 0.38.0. */
   vatPeriod?: string | undefined;
   /** Every cadence recorded, by the code of the form it was recorded for. */
   filingPeriods: Record<string, string>;
@@ -561,14 +565,15 @@ export async function bootstrap(
   const forms = await countryFilingForms(db, country);
   const asked: Record<string, string> = { ...(options.filingPeriods ?? {}) };
   const periodicReturn = forms.find((form) => form.isPeriodicReturn);
-  if (options.vatPeriod !== undefined) {
+  const askedReturnPeriod = options.returnPeriod ?? options.vatPeriod;
+  if (askedReturnPeriod !== undefined) {
     if (periodicReturn === undefined) {
       throw new Error(
         `no_periodic_return: this installation carries no periodic return for ${country}, ` +
-          'so there is no declaration a VAT filing cadence could be about.',
+          'so there is no declaration a filing cadence could be about.',
       );
     }
-    asked[periodicReturn.code] = options.vatPeriod;
+    asked[periodicReturn.code] = askedReturnPeriod;
   }
   for (const code of Object.keys(asked)) {
     if (forms.some((form) => form.code === code)) continue;
@@ -587,7 +592,7 @@ export async function bootstrap(
     }
     filingPeriods[form.code] = chosen;
   }
-  const vatPeriod =
+  const returnPeriod =
     periodicReturn === undefined ? undefined : filingPeriods[periodicReturn.code];
 
   // Where the company is established below its country. The database refuses
@@ -747,7 +752,8 @@ export async function bootstrap(
     fiscalYearEnd: end,
     currencyCode,
     language,
-    vatPeriod,
+    returnPeriod,
+    vatPeriod: returnPeriod,
     filingPeriods,
     packVersion: copied?.version,
     chartCode: copied?.chart_code,

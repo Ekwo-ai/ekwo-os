@@ -12,10 +12,13 @@
  * same thing as under the new one.
  */
 
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { COMMANDS } from '../packages/cli/src/cli.js';
 import * as core from '../packages/core/src/index.js';
-import { freshDatabase, one, rows } from './helpers/db.js';
+import { freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { newCompany, newContact, newDocument, type Fixture } from './helpers/factory.js';
 import { plainSale } from './helpers/integrity.js';
 import { somePack } from './helpers/packs.js';
@@ -237,5 +240,20 @@ describe('an archive written before the rename', () => {
 describe('a name of the packages under its former name', () => {
   it('is the same function of @ekwo-ai/core, settling from a bank statement', () => {
     expect(core.settleFromStatement).toBe(core.settleFromBankStatement);
+  });
+
+  it('is a command of the line, answered with the document of the new one', async () => {
+    expect(COMMANDS).toEqual(expect.arrayContaining(['tax-return', 'vat', 'financial-statement', 'statement']));
+    const schema = JSON.parse(await readFile(join(repoRoot, 'packages', 'cli', 'schema', 'output.1.json'), 'utf8')) as {
+      $defs: { data: Record<string, { $ref?: string; $comment?: string }> };
+    };
+    for (const [former, current] of [
+      ['vat', 'tax-return'],
+      ['statement', 'financial-statement'],
+    ] as const) {
+      expect(schema.$defs.data[current]).toBeDefined();
+      expect(schema.$defs.data[former]?.$ref).toBe(`#/$defs/data/${current}`);
+      expect(schema.$defs.data[former]?.$comment).toMatch(/^Deprecated: the former name of /);
+    }
   });
 });

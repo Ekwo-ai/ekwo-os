@@ -132,7 +132,7 @@ export async function statusCommand(args: ParsedArgs, deps: CommandDeps = {}): P
                     .map((f) => `${f.reportName ?? f.reportCode} every ${f.period}`)
                     .join(', ')
             } · ` +
-            `VAT scheme ${c.vatScheme === null ? 'not recorded' : `${c.vatScheme.name} since ${c.vatScheme.since}`}` +
+            `VAT scheme ${c.taxScheme === null ? 'not recorded' : `${c.taxScheme.name} since ${c.taxScheme.since}`}` +
             c.instalments
               .map((i) => ` · instalment ${i.sequence} on account of ${i.reportCode} due ${i.dueDate ?? `in ${i.month}`}`)
               .join('') +

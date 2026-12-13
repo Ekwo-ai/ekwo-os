@@ -33,12 +33,14 @@ export interface CompanySummary {
    * in with a plausible one: this is the answer a reminder and a client that
    * offers "file the current period" read.
    */
+  returnPeriod: string | null;
+  /** @deprecated The former name of `returnPeriod`, the same value; removed in 0.38.0. */
   vatPeriod: string | null;
   /**
    * How often this company files each declaration it is subject to, by the
    * code of the form, with the name the pack gives it.
    *
-   * `vatPeriod` above is one entry of this — the periodic return — kept because
+   * `returnPeriod` above is one entry of this — the periodic return — kept because
    * it is published. A company files its return and its recapitulative
    * statement on cadences of their own, and printing only the first is how a
    * lawful monthly statement from a quarterly filer looks like a mistake.
@@ -49,6 +51,8 @@ export interface CompanySummary {
    * recorded none — which is not an error, and is printed as "not recorded"
    * rather than guessed. The scheme is what decides which forms it files.
    */
+  taxScheme: { code: string; name: string; since: string } | null;
+  /** @deprecated The former name of `taxScheme`, the same value; removed in 0.38.0. */
   vatScheme: { code: string; name: string; since: string } | null;
   /**
    * The payments on account its scheme asks for in the next three months,
@@ -242,12 +246,14 @@ export async function status(db: SqlClient, migrations: Migration[]): Promise<St
       closedFiscalYears: Number(c.closed_fiscal_years),
       packVersion: c.pack_version,
       chartCode: c.chart_code,
+      returnPeriod: c.vat_period,
       vatPeriod: c.vat_period,
       filingPeriods: (c.filing_periods ?? []).map((row) => ({
         reportCode: row.report_code,
         reportName: row.report_name,
         period: row.period,
       })),
+      taxScheme: schemes.get(c.id) ?? null,
       vatScheme: schemes.get(c.id) ?? null,
       instalments: instalments.get(c.id) ?? [],
       liveShares: Number(c.live_shares),

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { UsageError, boolFlag, parseArgs, type ParsedArgs } from './args.js';
 import { analyticCommand } from './commands/analytic.js';
 import { agedCommand, balanceCommand, journalCommand, ledgerCommand } from './commands/reports.js';
-import { ecslCommand, vatCommand } from './commands/declarations.js';
+import { ecslCommand, taxReturnCommand } from './commands/declarations.js';
 import { statementCommand } from './commands/statement.js';
 import { closeCommand, reopenCommand } from './commands/close.js';
 import { ratesCommand } from './commands/rates.js';
@@ -91,6 +91,7 @@ export const COMMANDS = [
   'ledger',
   'journal',
   'aged',
+  'tax-return',
   'vat',
   'ecsl',
   'financial-statement',
@@ -267,9 +268,10 @@ ${bold('Connecting')} ${dim('(every command)')}
               --to and --at are today (UTC) when they are not given, and --from
               the first day of the financial year that holds --to. Posted
               entries only; the figures are the database's.
-  ${cyan('vat')}         --from <date> --to <date> [--form <code>] — the VAT return of the
-              period, box by box in the order the form is printed, summed from
-              posted entries; a period the company does not file on is refused.
+  ${cyan('tax-return')}  --from <date> --to <date> [--form <code>] — the periodic tax return
+              of the period, box by box in the order the form is printed, summed
+              from posted entries; a period the company does not file on is
+              refused. ekwo vat is the old spelling, accepted until 0.38.0.
   ${cyan('ecsl')}        --from <date> --to <date> [--form <code>] — the recapitulative
               statement of supplies to other Member States, per customer VAT
               number and nature, and the lines that cannot be filed as they
@@ -741,8 +743,10 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
         return await journalCommand(args, deps);
       case 'aged':
         return await agedCommand(args, deps);
+      case 'tax-return':
+      // The former name of the command, accepted until 0.38.0.
       case 'vat':
-        return await vatCommand(args, deps);
+        return await taxReturnCommand(args, deps);
       case 'ecsl':
         return await ecslCommand(args, deps);
       case 'financial-statement':

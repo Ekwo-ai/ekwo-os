@@ -1,7 +1,8 @@
 /**
- * `ekwo vat` and `ekwo ecsl` — the declarations of a period read in a
+ * `ekwo tax-return` and `ekwo ecsl` — the declarations of a period read in a
  * terminal: `taxReturn()` and `ecSalesList()` of the core, which are the MCP
- * server's `tax_return` and `ec_sales_list`.
+ * server's `tax_return` and `ec_sales_list`. `ekwo vat` is the former name of
+ * `ekwo tax-return`, accepted until 0.38.0.
  *
  * The form, its boxes, the order its administration prints them in and the
  * cadence a company files it on are country pack data the database reads; a
@@ -43,11 +44,11 @@ const onPaper = (box: Row): number => (box['print_sequence'] as number | null | 
 const printOrder = (a: Row, b: Row): number =>
   onPaper(a) - onPaper(b) || position(a, 'sequence') - position(b, 'sequence');
 
-const VAT_USAGE = 'usage: ekwo vat --from <YYYY-MM-DD> --to <YYYY-MM-DD> [--form <report code>]';
+const TAX_RETURN_USAGE = 'usage: ekwo tax-return --from <YYYY-MM-DD> --to <YYYY-MM-DD> [--form <report code>]';
 
-export async function vatCommand(args: ParsedArgs, deps: BooksDeps = {}): Promise<number> {
+export async function taxReturnCommand(args: ParsedArgs, deps: BooksDeps = {}): Promise<number> {
   rejectUnknownFlags(args, DECLARATION_FLAGS);
-  const { from, to, form } = declaration(args, VAT_USAGE);
+  const { from, to, form } = declaration(args, TAX_RETURN_USAGE);
   const { backend, company } = await openBooks(args, deps);
 
   const result = (await taxReturn(backend, {
@@ -58,7 +59,7 @@ export async function vatCommand(args: ParsedArgs, deps: BooksDeps = {}): Promis
   })) as { report_code: string | null; boxes: Row[] };
   setResult(result);
 
-  heading(`VAT return of ${company.name}${result.report_code === null ? '' : `, ${result.report_code}`}, ${from} to ${to}`);
+  heading(`Tax return of ${company.name}${result.report_code === null ? '' : `, ${result.report_code}`}, ${from} to ${to}`);
   const printed = result.boxes.filter((box) => box['hidden'] !== true).sort(printOrder);
   if (printed.length === 0) note(dim('The form has no box to print for this period.'));
   else {

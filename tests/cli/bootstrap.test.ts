@@ -404,7 +404,7 @@ describe('bootstrap', () => {
       fiscalYear: 2026,
       adminUserId: userId,
     });
-    expect(silent.vatPeriod).toBe(choice.report!.period_default ?? undefined);
+    expect(silent.returnPeriod).toBe(choice.report!.period_default ?? undefined);
     const unrecorded = await db.query<{ vat_period: string | null }>(
       'select vat_period from companies where id = $1',
       [silent.companyId],
@@ -424,7 +424,7 @@ describe('bootstrap', () => {
       fiscalYear: 2026,
       adminUserId: userId,
     });
-    expect(nothing.vatPeriod).toBeUndefined();
+    expect(nothing.returnPeriod).toBeUndefined();
     expect(nothing.filingPeriods).toEqual({});
 
     const chosen = await bootstrap(db, {
@@ -433,8 +433,10 @@ describe('bootstrap', () => {
       company: 'Example Two',
       fiscalYear: 2026,
       adminUserId: userId,
-      vatPeriod: files,
+      returnPeriod: files,
     });
+    expect(chosen.returnPeriod).toBe(files);
+    // vatPeriod is the former name of returnPeriod, until 0.38.0: the same value.
     expect(chosen.vatPeriod).toBe(files);
     const recorded = await db.query<{ vat_period: string | null }>(
       'select vat_period from companies where id = $1',
@@ -452,7 +454,9 @@ describe('bootstrap', () => {
     expect(chosen.filingPeriods).toEqual({ [choice.report!.code]: files });
 
     // A cadence the form is not filed on. The refusal names what the form does
-    // accept, so the operator can see the answer rather than guess again.
+    // accept, so the operator can see the answer rather than guess again. It is
+    // asked under vatPeriod, the former name of returnPeriod, which is still
+    // read until 0.38.0.
     await expect(
       bootstrap(db, {
         organization: 'Example Group',
