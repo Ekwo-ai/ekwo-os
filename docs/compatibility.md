@@ -33,6 +33,16 @@ nothing else about the software, the networks or the banks named.
 | Sage 50 (France) | `ekwo import sage-50` = `fec` | The FEC, exported under *Échanges > Exporter des écritures*, format FEC — for a closed year, *Traitements > Vérification comptable DGFIP > Export des écritures FEC*. A file that is not in UTF-8 is read with `--encoding iso-8859-15` | [Exporter un fichier FEC](https://fr-kb.sage.com/portal/app/portlets/results/viewsolution.jsp?solutionid=211010150055907) | available |
 | Xero | `ekwo import xero` = `journal-report` | The Journal Report or the General Ledger Detail with its Journal ID and Account Code columns, exported to a spreadsheet and saved as CSV; optionally the chart of accounts and the contacts, exported as CSV | [General Ledger Detail report](https://central.xero.com/0/article/General-Ledger-Detail-report), [Journal report](https://central.xero.com/0/article/Journal-report), [Export or print your chart of accounts](https://central.xero.com/0/article/Export-or-print-your-chart-of-accounts), [Export contacts out of Xero](https://central.xero.com/0/article/Export-contacts-out-of-Xero) | available |
 
+## Books, written for another application
+
+The books kept in Ekwo, written into the file another application imports, so
+that a firm keeps its own production software. Written from the rows of
+`fec_lines()`, in the accounts of the receiving company.
+
+| Destination | What it does | Brick | Official page | State |
+|---|---|---|---|---|
+| a3ASESOR \| eco \| con | Writes SUENLACE.DAT, imported under *Utilidades > Importar/Exportar > Enlace Contable*: the accounts as records `C`, every entry as records `0`, and what the application would refuse named line by line. Invoices with their VAT books (records `1`, `2`, `9`) are not written yet | [`suenlace`](../packages/formats/suenlace/README.md) | [Enlace contable de entrada: descripción de registros](https://a3responde.wolterskluwer.com/es/s/article/enlace-contable-de-entrada-suenlace-dat-descripcion-de-registros) | available |
+
 ## Bank statements
 
 | Source | Command | State |

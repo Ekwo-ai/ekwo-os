@@ -31,6 +31,7 @@ expects:
 | Package | Format |
 |---|---|
 | [`fec`](fec/) | The French *fichier des écritures comptables* |
+| [`suenlace`](suenlace/) | SUENLACE.DAT, the input link file of an accounting application: accounts and entries as records of 256 bytes |
 | [`xbrl-cbso`](xbrl-cbso/) | XBRL annual accounts, NBB / CBSO taxonomy |
 | [`vat-consignment`](vat-consignment/) | A periodic VAT return, written from the figures it was filed with |
 | [`intra-consignment`](intra-consignment/), [`des`](des/), [`ecdf`](ecdf/), [`vd`](vd/) | Four recapitulative statements of European Union supplies, from the same rows of `ec_sales_list()` |

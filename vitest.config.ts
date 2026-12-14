@@ -47,6 +47,9 @@ export default defineConfig({
       '@ekwo-ai/fatturapa': fileURLToPath(
         new URL('./packages/formats/fatturapa/src/index.ts', import.meta.url),
       ),
+      '@ekwo-ai/suenlace': fileURLToPath(
+        new URL('./packages/formats/suenlace/src/index.ts', import.meta.url),
+      ),
       // Before the package itself: an alias matches a prefix, and the first that matches wins.
       '@ekwo-ai/factur-x/pdf': fileURLToPath(
         new URL('./packages/formats/factur-x/src/pdf.ts', import.meta.url),

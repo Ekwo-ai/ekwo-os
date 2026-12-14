@@ -9,6 +9,16 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **`@ekwo-ai/suenlace`**, a new brick: the SUENLACE.DAT input link file an
+  accounting application imports through its *enlace contable*, written from
+  the rows of `fec_lines()` — accounts as records `C`, every entry as records
+  `0` opened by `I` and closed by `U`, amounts to the cent — with what the
+  receiving application would refuse named in `violations[]`. A firm keeps its
+  own production software while the books are kept in Ekwo. Invoices with
+  their VAT books (records `1`, `2`, `9`) come later, from the packs.
+
 ## [0.37.0] — 2026-12-13
 
 ### Added
