@@ -9,7 +9,7 @@ somewhere has already run it.
 
 ## [Unreleased]
 
-## [0.38.0] — 2026-12-13
+## [0.38.0] — 2026-12-15
 
 ### Added
 

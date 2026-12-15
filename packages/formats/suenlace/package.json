@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/suenlace",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "description": "The SUENLACE.DAT input link file in TypeScript: journal entries and accounts as the fixed-width records of 256 bytes a desktop accounting application reads through its accounting link. Zero dependencies.",
   "keywords": [
     "suenlace",
