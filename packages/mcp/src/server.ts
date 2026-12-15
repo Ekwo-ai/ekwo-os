@@ -798,6 +798,18 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
   );
 
   register(
+    'generate_suenlace',
+    {
+      title: 'Generate SUENLACE.DAT',
+      description:
+        "SUENLACE.DAT for a period: the input link file an accounting application imports through its enlace contable, so that a firm keeps its own production software while the books are kept here. Every entry of the period on the accounts of the books, as records of 256 bytes, to the cent, with what the receiving application would refuse or misread in violations (an account of the wrong length, two accounts written the same, an entry that does not balance). company_code and account_digits belong to the receiving application: ask the user, never guess. Refused by name: suenlace_currency (the file carries euros only) and suenlace_refused (a value the file cannot hold). The file comes back in the answer; writing it to disk is the caller's business.",
+      inputSchema: read.GenerateSuenlaceInput.shape,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => guard(() => read.generateSuenlace(backend, args)),
+  );
+
+  register(
     'describe_pack',
     {
       title: 'Where a country pack comes from',

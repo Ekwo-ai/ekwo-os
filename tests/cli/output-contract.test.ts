@@ -36,6 +36,7 @@ import {
   type SqlClient,
 } from '../../packages/cli/src/index.js';
 import { runStdio } from '../../packages/mcp/src/index.js';
+import { SUENLACE_CURRENCY } from '@ekwo-ai/suenlace';
 import { ask, askSecret, confirm } from '../../packages/cli/src/prompt.js';
 import { table } from '../../packages/cli/src/ui.js';
 import { ECB_DAILY, ecb } from '../../packages/cli/src/fx-sources/ecb.js';
@@ -582,6 +583,34 @@ describe('every command answers --json with one document of the published shape'
     const ecsl = await asPerson(['ecsl', '--from', vatPeriod.from, '--to', vatPeriod.to]);
     expect(ecsl.exitCode).toBe(0);
     expect(ecsl.data).toMatchObject({ period: vatPeriod, lines: expect.any(Array), undeclarable_lines: expect.any(Number) });
+
+    // The entries of the year written to a file another program reads. The
+    // file is on disk, never in the document; a broken rule ends on 1.
+    const books = { from: '2026-01-01', to: '2026-12-31' };
+    const fecOut = join(cwd, 'entries.fec.txt');
+    const fec = await asPerson(['export', 'fec', '--from', books.from, '--to', books.to, '--out', fecOut]);
+    expect(fec.data).toMatchObject({ period: books, written_to: fecOut });
+    expect(fec.exitCode).toBe((fec.data as { violations: unknown[] }).violations.length === 0 ? 0 : 1);
+    expect((fec.data as { lines: number }).lines).toBeGreaterThan(0);
+    expect(await readFile(fecOut, 'utf8')).not.toBe('');
+    expect((await asPerson(['export', 'fec', '--from', books.from])).error).toMatchObject({ kind: 'usage' });
+    expect((await asPerson(['export', 'sie', '--from', books.from, '--to', books.to])).error).toMatchObject({ kind: 'usage' });
+
+    const kept = await root.query<{ currency_code: string }>(`select currency_code from companies where id = $1`, [keyed.rows[0]?.company_id]);
+    const suenlaceOut = join(cwd, 'SUENLACE.DAT');
+    const suenlaceArgs = ['export', 'suenlace', '--from', books.from, '--to', books.to, '--account-digits', '8', '--out', suenlaceOut];
+    // The company there is the user's to name: never guessed.
+    expect((await asPerson(suenlaceArgs)).error).toMatchObject({ kind: 'usage', message: expect.stringContaining('--company-code') });
+    const suenlace = await asPerson([...suenlaceArgs, '--company-code', '1']);
+    if (kept.rows[0]?.currency_code === SUENLACE_CURRENCY) {
+      expect(suenlace.exitCode).toBe(0);
+      expect(suenlace.data).toMatchObject({ period: books, violations: [], filename: 'SUENLACE.DAT', written_to: suenlaceOut });
+      const records = (await readFile(suenlaceOut, 'latin1')).split('\r\n').slice(0, -1);
+      expect(records).toHaveLength((suenlace.data as { lines: number }).lines);
+      expect(records.every((r) => r.length === 254)).toBe(true);
+    } else {
+      expect(suenlace.error).toMatchObject({ kind: 'usage', message: expect.stringContaining('suenlace_currency') });
+    }
 
     // The financial statements: the schemes the company can be presented
     // on, then one of them for the year, every line in the order it prints.

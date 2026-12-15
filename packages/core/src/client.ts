@@ -23,6 +23,7 @@ import { BooksError, type Backend, type Row } from './books/backend.js';
 import { contactStatementAnswer, contactStatementRows } from './books/contacts.js';
 import { taxReturn } from './books/declarations.js';
 import { generateFec } from './books/fec.js';
+import { generateSuenlace, type SuenlaceExport } from './books/suenlace.js';
 import { financialAnalysis } from './books/financial-statements.js';
 import { postDocument } from './books/documents.js';
 import { reconcile } from './books/payments.js';
@@ -278,6 +279,25 @@ export class EkwoClient {
   async fec(range: PeriodRange, options?: FecOptions): Promise<FecExport> {
     return this.answer('fec_lines', async () =>
       (await generateFec(this.backend, { company_id: range.companyId, from: range.from, to: range.to, format: options })) as FecExport,
+    );
+  }
+
+  /**
+   * SUENLACE.DAT for a period, the input link file of an accounting
+   * application: every entry on the accounts of the books, and what the
+   * receiving application would refuse (`violations`). `companyCode` is the
+   * number of the company there; `accountDigits`, how many digits its
+   * accounts have.
+   */
+  async suenlace(range: PeriodRange, target: { companyCode: number; accountDigits?: number }): Promise<SuenlaceExport> {
+    return this.answer('fec_lines', async () =>
+      generateSuenlace(this.backend, {
+        company_id: range.companyId,
+        from: range.from,
+        to: range.to,
+        company_code: target.companyCode,
+        account_digits: target.accountDigits,
+      }),
     );
   }
 

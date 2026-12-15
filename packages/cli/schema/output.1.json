@@ -899,6 +899,31 @@
           "note": { "type": "string" }
         }
       },
+      "export fec": {
+        "$comment": "generateFec() of @ekwo-ai/core — the MCP server's generate_fec — written to `written_to`; the file itself is never in the document. `violations` are the rules of the format the file breaks, which end on exit code 1; `filename` is null where the company has no nine-digit SIREN, and --out is then required. Nothing was recorded.",
+        "type": "object",
+        "required": ["period", "lines", "violations", "filename", "filename_note", "written_to"],
+        "properties": {
+          "period": { "type": "object", "required": ["from", "to"] },
+          "lines": { "type": "integer" },
+          "violations": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+          "filename": { "type": ["string", "null"] },
+          "filename_note": { "type": ["string", "null"] },
+          "written_to": { "type": "string" }
+        }
+      },
+      "export suenlace": {
+        "$comment": "generateSuenlace() of @ekwo-ai/core — the MCP server's generate_suenlace — written to `written_to`; the file itself is never in the document. `violations` are what the receiving application would refuse or misread, with line, rule and message, and end on exit code 1. Nothing was recorded.",
+        "type": "object",
+        "required": ["period", "lines", "violations", "filename", "written_to"],
+        "properties": {
+          "period": { "type": "object", "required": ["from", "to"] },
+          "lines": { "type": "integer" },
+          "violations": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+          "filename": { "type": "string" },
+          "written_to": { "type": "string" }
+        }
+      },
       "close month": {
         "$comment": "lockPeriod() of @ekwo-ai/core — the MCP server's lock_period — with the lock date moved to the last day of the month. previous_lock_date is what it was, null when the company was not locked.",
         "type": "object",

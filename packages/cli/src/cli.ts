@@ -9,6 +9,7 @@ import { UsageError, boolFlag, parseArgs, type ParsedArgs } from './args.js';
 import { analyticCommand } from './commands/analytic.js';
 import { agedCommand, balanceCommand, journalCommand, ledgerCommand } from './commands/reports.js';
 import { ecslCommand, taxReturnCommand } from './commands/declarations.js';
+import { exportCommand } from './commands/export.js';
 import { statementCommand } from './commands/statement.js';
 import { closeCommand, reopenCommand } from './commands/close.js';
 import { ratesCommand } from './commands/rates.js';
@@ -94,6 +95,7 @@ export const COMMANDS = [
   'tax-return',
   'ecsl',
   'financial-statement',
+  'export',
   'close',
   'reopen',
   'import',
@@ -278,6 +280,12 @@ ${bold('Connecting')} ${dim('(every command)')}
               balance sheets and income statements the company can be presented
               on; with one, that statement line by line in the order the scheme
               prints it, and every account no line catches. It files nothing.
+  ${cyan('export')}      fec | suenlace --from <date> --to <date> [--out <file>] — every
+              entry of the period written to a file another program reads: the
+              FEC, or SUENLACE.DAT for the enlace contable of an accounting
+              application, which also takes --company-code <n>, the company
+              there, and [--account-digits <n>], the length of its accounts.
+              The rules the file breaks are listed, and end on exit code 1.
   ${cyan('close')}       month <YYYY-MM> | year <name|id> [--final] — a month closed by
               moving the lock date to its last day; a financial year closed by
               close_fiscal_year(), the way the country pack says, and with
@@ -745,6 +753,8 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
         return await ecslCommand(args, deps);
       case 'financial-statement':
         return await statementCommand(args, deps);
+      case 'export':
+        return await exportCommand(args, deps);
       case 'close':
         return await closeCommand(args, deps);
       case 'reopen':

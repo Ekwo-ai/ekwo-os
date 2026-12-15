@@ -61,6 +61,7 @@ const READ_TOOLS = [
   'list_analytic_axes',
   'analytic_report',
   'generate_fec',
+  'generate_suenlace',
   'read_audit_log',
   'describe_pack',
   'status',

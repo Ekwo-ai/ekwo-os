@@ -51,6 +51,9 @@ From Ekwo's ledger, the rows of `fec_lines(company, from, to)` give every
 field: `ecriture_num` is the entry, `ecriture_date` the date, `compte_num` and
 `compte_lib` the account, `piece_ref` the document, `ecriture_lib` the
 description, `debit` and `credit` the amounts.
+That join is `generateSuenlace()` of `@ekwo-ai/core`, which is
+`ekwo export suenlace` on the command line and `generate_suenlace` in the MCP
+server.
 
 Options:
 

@@ -9,6 +9,20 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **`ekwo export fec` and `ekwo export suenlace`**, and the MCP tool
+  **`generate_suenlace`**: the entries of a period written to a file the
+  software an accountant already uses reads. `generateSuenlace()` of
+  `@ekwo-ai/core` (and `EkwoClient.suenlace()`) writes every entry of
+  `fec_lines()` as SUENLACE.DAT through `@ekwo-ai/suenlace`; the number of the
+  company in the receiving application and the length of its accounts are
+  asked for, never guessed, and a company that does not keep its books in
+  euros is refused by name (`suenlace_currency`). The FEC, until now an MCP
+  tool and a method of the client only, is written from the command line too.
+  Both list the rules the file breaks and end on exit code 1, the file written
+  all the same.
+
 ## [0.38.0] — 2026-12-15
 
 ### Added
