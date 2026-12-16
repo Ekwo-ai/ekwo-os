@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Invoices with VAT, in `options.invoices`: the head of an invoice as a record
+  `1` (a corrective invoice as a record `2`, the invoice it corrects in a
+  record `4`), each of its lines as a record `9` with its sub-type, base, VAT,
+  surcharge and withholding, so that the receiving application fills its VAT
+  books. `formatSuenlaceRate()`, `SUENLACE_INVOICE_KIND` and
+  `SUENLACE_SUBTYPES` are exported, and four rules join `violations[]`:
+  `invoice_unbalanced`, `invoice_no_lines`, `invoice_subtype`,
+  `subject_to_vat`.
 - First version: the SUENLACE.DAT input link file, records of 256 bytes as
   « Enlace contable de entrada. Descripción de registros » describes them —
   accounts as records `C`, entries without VAT as records `0`, opened by `I`,

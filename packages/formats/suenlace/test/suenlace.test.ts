@@ -4,8 +4,10 @@ import {
   SUENLACE_FILE_NAME,
   SuenlaceError,
   formatSuenlaceAmount,
+  formatSuenlaceRate,
   suenlaceText,
   writeSuenlace,
+  type SuenlaceInvoice,
   type SuenlaceLine,
 } from '../src/index.js';
 
@@ -190,5 +192,199 @@ describe('writeSuenlace', () => {
       content: '',
       violations: [],
     });
+  });
+});
+
+const invoice: SuenlaceInvoice = {
+  date: '2026-02-01',
+  kind: 'sale',
+  account: '43000001',
+  accountName: 'Cliente Ejemplo SL',
+  document: 'F2026-0001',
+  description: 'Factura F2026-0001',
+  total: '1720.00',
+  lines: [
+    { account: '70000000', accountName: 'Ventas', subtype: '01', base: '1000.00', vatRate: '21', vat: '210.00', vatAccount: '47700000' },
+    { account: '70500000', accountName: 'Servicios', subtype: '01', base: '500.00', vatRate: 10, vat: '50.00', withholdingRate: '8', withholding: '40.00' },
+  ],
+};
+
+describe('writeSuenlace, invoices with VAT', () => {
+  it('lays the head of an invoice, a record 1, at the positions the document gives it', () => {
+    const file = writeSuenlace([], { companyCode: 7, currency: 'EUR', invoices: [invoice] });
+    expect(file.violations).toEqual([]);
+    const lines = records(file.content);
+    expect(lines).toHaveLength(3);
+    for (const record of lines) expect(record).toHaveLength(RECORD_LENGTH);
+    const r = lines[0] as string;
+    expect(field(r, 1, 6)).toBe('400007');
+    expect(field(r, 7, 14)).toBe('20260201');
+    expect(field(r, 15, 15)).toBe('1');
+    expect(field(r, 16, 27)).toBe('43000001    ');
+    expect(field(r, 28, 57)).toBe('Cliente Ejemplo SL'.padEnd(30));
+    expect(field(r, 58, 58)).toBe('1');
+    expect(field(r, 59, 68)).toBe('F2026-0001');
+    expect(field(r, 69, 69)).toBe('I');
+    expect(field(r, 70, 99)).toBe('Factura F2026-0001'.padEnd(30));
+    expect(field(r, 100, 113)).toBe('+0000001720.00');
+    expect(field(r, 114, 252).trim()).toBe('');
+    expect(field(r, 253, 254)).toBe('EN');
+  });
+
+  it('lays every line of the invoice as a record 9, the last one closing the entry', () => {
+    const [, first, last] = records(writeSuenlace([], { companyCode: 7, currency: 'EUR', invoices: [invoice] }).content) as [string, string, string];
+    expect(field(first, 15, 15)).toBe('9');
+    expect(field(first, 16, 27)).toBe('70000000    ');
+    expect(field(first, 28, 57)).toBe('Ventas'.padEnd(30));
+    expect(field(first, 58, 58)).toBe('C');
+    expect(field(first, 59, 68)).toBe('F2026-0001');
+    expect(field(first, 69, 69)).toBe('M');
+    expect(field(first, 70, 99)).toBe('Factura F2026-0001'.padEnd(30));
+    expect(field(first, 100, 101)).toBe('01');
+    expect(field(first, 102, 115)).toBe('+0000001000.00');
+    expect(field(first, 116, 120)).toBe('21.00');
+    expect(field(first, 121, 134)).toBe('+0000000210.00');
+    expect(field(first, 135, 139)).toBe('00.00');
+    expect(field(first, 140, 153)).toBe('+0000000000.00');
+    expect(field(first, 154, 158)).toBe('00.00');
+    expect(field(first, 159, 172)).toBe('+0000000000.00');
+    expect(field(first, 173, 174)).toBe('  ');
+    expect(field(first, 175, 175)).toBe('S');
+    expect(field(first, 176, 191).trim()).toBe('');
+    expect(field(first, 192, 203)).toBe('47700000    ');
+    expect(field(first, 204, 252).trim()).toBe('');
+    expect(field(first, 253, 254)).toBe('EN');
+
+    expect(field(last, 69, 69)).toBe('U');
+    expect(field(last, 116, 120)).toBe('10.00');
+    expect(field(last, 154, 158)).toBe('08.00');
+    expect(field(last, 159, 172)).toBe('+0000000040.00');
+  });
+
+  it('writes the other party, the dates and the form when they are given', () => {
+    const file = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      invoices: [
+        {
+          ...invoice,
+          kind: 'purchase',
+          account: '41000000',
+          accountName: 'Proveedores varios',
+          total: '121.00',
+          taxNumber: 'B00000000',
+          partyName: 'Proveedor Ejemplo SL',
+          postalCode: '28001',
+          operationDate: '2026-01-28',
+          invoiceDate: '2026-01-30',
+          lines: [{ account: '62900000', accountName: 'Otros servicios', subtype: '01', base: '100', vatRate: '21', vat: '21', form: '01', cashBasis: true }],
+        },
+      ],
+    });
+    expect(file.violations).toEqual([]);
+    const [r, line] = records(file.content) as [string, string];
+    expect(field(r, 58, 58)).toBe('2');
+    expect(field(r, 176, 189)).toBe('B00000000     ');
+    expect(field(r, 190, 229)).toBe('Proveedor Ejemplo SL'.padEnd(40));
+    expect(field(r, 230, 234)).toBe('28001');
+    expect(field(r, 237, 244)).toBe('20260128');
+    expect(field(r, 245, 252)).toBe('20260130');
+    expect(field(line, 173, 174)).toBe('01');
+    expect(field(line, 177, 177)).toBe('S');
+  });
+
+  it('writes a corrective invoice as a record 2, the corrected invoice in its record 4', () => {
+    const file = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      invoices: [
+        {
+          ...invoice,
+          document: 'R2026-0001',
+          total: '121.00',
+          corrects: { document: 'F2026-0001', date: '2026-02-01' },
+          lines: [{ account: '70000000', accountName: 'Ventas', subtype: '01', base: '100.00', vatRate: '21', vat: '21.00' }],
+        },
+      ],
+    });
+    expect(file.violations).toEqual([]);
+    const [r, , extension] = records(file.content) as [string, string, string];
+    expect(field(r, 15, 15)).toBe('2');
+    expect(field(r, 237, 244)).toBe('20260201');
+    expect(extension).toHaveLength(RECORD_LENGTH);
+    expect(field(extension, 1, 15)).toBe('400001202602014');
+    expect(field(extension, 16, 58).trim()).toBe('');
+    expect(field(extension, 59, 66)).toBe('20260201');
+    expect(field(extension, 67, 76)).toBe('F2026-0001');
+    expect(field(extension, 77, 253).trim()).toBe('');
+    expect(field(extension, 254, 254)).toBe('N');
+  });
+
+  it('turns the side of an allowance, and counts it against the total', () => {
+    const file = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      invoices: [
+        {
+          ...invoice,
+          total: '90.00',
+          lines: [
+            { account: '70000000', accountName: 'Ventas', subtype: '02', base: '100.00' },
+            { account: '70600000', accountName: 'Descuentos', subtype: '02', base: '10.00', side: 'allowance' },
+          ],
+        },
+      ],
+    });
+    expect(file.violations).toEqual([]);
+    expect(records(file.content).slice(1).map((r) => field(r, 58, 58))).toEqual(['C', 'A']);
+  });
+
+  it('reports an invoice that does not add up, has no line, a sub-type of another kind, or a tax said not subject', () => {
+    const file = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      invoices: [
+        { ...invoice, total: '1719.99' },
+        { ...invoice, lines: [] },
+        {
+          ...invoice,
+          kind: 'purchase',
+          total: '121.00',
+          lines: [{ account: '60000000', accountName: 'Compras', subtype: '05', base: '100', vat: '21', subjectToVat: false }],
+        },
+      ],
+    });
+    expect(file.violations.map((v) => [v.invoice, v.rule])).toEqual([
+      [0, 'invoice_unbalanced'],
+      [1, 'invoice_no_lines'],
+      [2, 'invoice_subtype'],
+      [2, 'subject_to_vat'],
+    ]);
+    expect(file.violations[0]?.message).toContain('+0000001720.00');
+  });
+
+  it('writes the invoices after the entries, and dates the accounts by the first invoice when there is no line', () => {
+    const both = records(writeSuenlace(sale, { companyCode: 1, currency: 'EUR', invoices: [invoice] }).content);
+    expect(both.map((r) => field(r, 15, 15))).toEqual(['0', '0', '0', '1', '9', '9']);
+    const accounts = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      accounts: [{ code: '43000001', name: 'Cliente Ejemplo SL' }],
+      invoices: [invoice],
+    });
+    expect(accounts.violations).toEqual([]);
+    expect(field(records(accounts.content)[0] as string, 7, 15)).toBe('20260201C');
+  });
+
+  it('writes a rate on five characters, and refuses one the field cannot hold', () => {
+    expect(formatSuenlaceRate('5.2')).toBe('05.20');
+    expect(formatSuenlaceRate(0.5)).toBe('00.50');
+    expect(formatSuenlaceRate(null)).toBe('00.00');
+    expect(() => formatSuenlaceRate('100')).toThrow(SuenlaceError);
+    expect(() => formatSuenlaceRate('-1')).toThrow(SuenlaceError);
+    expect(() => formatSuenlaceRate('5.255')).toThrow(SuenlaceError);
+    expect(() =>
+      writeSuenlace([], { companyCode: 1, currency: 'EUR', invoices: [{ ...invoice, lines: [{ ...invoice.lines[0]!, form: '1' }] }] }),
+    ).toThrow(/form is two digits/);
   });
 });

@@ -23,6 +23,15 @@ somewhere has already run it.
   Both list the rules the file breaks and end on exit code 1, the file written
   all the same.
 
+- **`@ekwo-ai/suenlace` writes invoices with their VAT**: the head of an
+  invoice as a record `1`, a corrective invoice as a record `2` with the
+  invoice it corrects in a record `4`, and each line as a record `9` — sub-type,
+  base, VAT, surcharge and withholding — so that the receiving application
+  fills its VAT books. The sub-type of an operation is given by the caller,
+  where the tax rules of the country live; four rules join `violations[]`
+  (`invoice_unbalanced`, `invoice_no_lines`, `invoice_subtype`,
+  `subject_to_vat`).
+
 ## [0.38.0] — 2026-12-15
 
 ### Added

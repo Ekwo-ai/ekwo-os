@@ -3,11 +3,16 @@
  *
  * A sequential file of records of 256 bytes: 254 characters and a carriage
  * return with its line feed. Each record says what it is at position 15. This
- * package writes two of them, which carry a set of books:
+ * package writes the ones that carry a set of books and its VAT books:
  *
  * - `C`, an account created or updated, with its name and tax number;
  * - `0`, a line of an entry without VAT, the entry opened by a line marked
- *   `I`, continued by lines marked `M` and closed by a line marked `U`.
+ *   `I`, continued by lines marked `M` and closed by a line marked `U`;
+ * - `1` or `2`, the head of an invoice or of a corrective invoice: the
+ *   customer or supplier and the total, which opens its entry;
+ * - `9`, a line of that invoice — its base, its VAT, surcharge and
+ *   withholding — which fills the VAT books of the receiving application;
+ * - `4`, the invoice a corrective invoice corrects, after its entry.
  *
  * The layout is the one the publisher describes in « Enlace contable de
  * entrada. Descripción de registros » (Wolters Kluwer): positions are written
@@ -68,6 +73,103 @@ export interface SuenlaceAccount {
   date?: IsoDate | Date | null;
 }
 
+/** What an invoice records: position 58 of its head. */
+export type SuenlaceInvoiceKind = 'sale' | 'purchase' | 'investment';
+
+/** The digit position 58 writes for each kind. */
+export const SUENLACE_INVOICE_KIND: Readonly<Record<SuenlaceInvoiceKind, string>> = {
+  sale: '1',
+  purchase: '2',
+  investment: '3',
+};
+
+/**
+ * The sub-types the document lists for each kind, position 100 of a record 9.
+ * Which one an operation is belongs to the rules of the country, and comes
+ * from the caller; the file only knows the codes it accepts.
+ */
+export const SUENLACE_SUBTYPES: Readonly<Record<SuenlaceInvoiceKind, readonly string[]>> = {
+  sale: ['01', '02', '03', '04', '05', '06', '07', '08', '09'],
+  purchase: ['01', '02', '03', '04', '06', '07'],
+  investment: ['01', '02', '03', '04', '06', '07'],
+};
+
+/** One line of an invoice, a record `9`: a base and the taxes on it. */
+export interface SuenlaceInvoiceLine {
+  /** The sales or purchases account the base goes to. */
+  account: string;
+  /** Used when the account does not exist yet; an existing name is kept. */
+  accountName: string;
+  description?: string | null;
+  /**
+   * `charge` puts the base on the side an invoice of its kind puts it —
+   * credit for a sale, debit for a purchase — and `allowance` on the other
+   * side. Defaults to `charge`.
+   */
+  side?: 'charge' | 'allowance';
+  /** The sub-type of the operation, two digits: {@link SUENLACE_SUBTYPES}. */
+  subtype: string;
+  base: number | Decimal;
+  /** Percentages, `21` or `5.2`; amounts, in the currency of the file. */
+  vatRate?: number | Decimal | null;
+  vat?: number | Decimal | null;
+  surchargeRate?: number | Decimal | null;
+  surcharge?: number | Decimal | null;
+  withholdingRate?: number | Decimal | null;
+  withholding?: number | Decimal | null;
+  /** The return the line goes to, two digits of the document's list (`01` is the 347). */
+  form?: string | null;
+  /**
+   * Whether the base is shown with VAT, position 175. A line with VAT,
+   * surcharge or withholding must say yes; defaults to yes, so that the base
+   * appears in the VAT books.
+   */
+  subjectToVat?: boolean;
+  /** A received invoice whose VAT follows the cash basis. */
+  cashBasis?: boolean;
+  /** The accounts of the VAT, the surcharge and the withholding, when not the application's own. */
+  vatAccount?: string | null;
+  surchargeAccount?: string | null;
+  withholdingAccount?: string | null;
+}
+
+/** An invoice with VAT: a record `1` (or `2` for a corrective invoice), its records `9`. */
+export interface SuenlaceInvoice {
+  /** The date of the entry. */
+  date: IsoDate | Date;
+  kind: SuenlaceInvoiceKind;
+  /** The customer or supplier account. */
+  account: string;
+  accountName: string;
+  /** The number of the invoice, ten characters at most. */
+  document: string;
+  description?: string | null;
+  /**
+   * The total of the invoice: the bases, plus VAT and surcharge, less the
+   * withholding. A corrective invoice that lowers the original carries
+   * positive amounts, one that raises it negative ones.
+   */
+  total: number | Decimal;
+  /**
+   * The tax number of the other party, when it differs from the one on its
+   * account — an invoice on a generic account; its name and postal code are
+   * written with it.
+   */
+  taxNumber?: string | null;
+  partyName?: string | null;
+  postalCode?: string | null;
+  /** The date of the operation, when it is not the date of the entry. */
+  operationDate?: IsoDate | Date | null;
+  /** The date of the invoice, when it is not the date of the entry. */
+  invoiceDate?: IsoDate | Date | null;
+  /**
+   * The invoice a corrective invoice corrects: it makes the head a record
+   * `2`, its date is the date of the operation, and a record `4` carries it.
+   */
+  corrects?: { document: string; date: IsoDate | Date } | null;
+  lines: readonly SuenlaceInvoiceLine[];
+}
+
 export interface SuenlaceOptions {
   /** The company in the receiving application, 1 to 99999. */
   companyCode: number | string;
@@ -82,11 +184,15 @@ export interface SuenlaceOptions {
   accountDigits?: number;
   /** Accounts written as records `C`, before the entries. */
   accounts?: readonly SuenlaceAccount[];
+  /** Invoices with VAT, written after the entries. */
+  invoices?: readonly SuenlaceInvoice[];
 }
 
 export interface SuenlaceViolation {
-  /** Zero-based index in the lines, or `null` for an account or the file. */
+  /** Zero-based index in the lines, or `null` for an account, an invoice or the file. */
   line: number | null;
+  /** Zero-based index in the invoices, when the rule is about one. */
+  invoice?: number;
   rule:
     | 'account_digits'
     | 'account_collision'
@@ -95,7 +201,11 @@ export interface SuenlaceViolation {
     | 'entry_split'
     | 'both_sides'
     | 'amount_scale'
-    | 'no_date';
+    | 'no_date'
+    | 'invoice_no_lines'
+    | 'invoice_unbalanced'
+    | 'invoice_subtype'
+    | 'subject_to_vat';
   message: string;
 }
 
@@ -147,6 +257,17 @@ export function formatSuenlaceAmount(value: bigint): string {
   return `${negative ? '-' : '+'}${whole.padStart(10, '0')}.${digits.slice(-2)}`;
 }
 
+/** A percentage as the file holds it, `xx.xx`: `21` is `21.00`, `5.2` is `05.20`. */
+export function formatSuenlaceRate(value: number | Decimal | null | undefined): string {
+  if (value === null || value === undefined) return '00.00';
+  const { cents: hundredths, rounded } = cents(value, 'a rate');
+  if (rounded || hundredths < 0n || hundredths > 9999n) {
+    throw new SuenlaceError(`a rate is 0 to 99.99 with two decimals at most, got ${String(value)}`);
+  }
+  const digits = hundredths.toString().padStart(4, '0');
+  return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+}
+
 /**
  * Text as the file holds it: ASCII, accents taken off (`ñ` is `n`), any other
  * character a space, cut or padded to its width.
@@ -160,7 +281,7 @@ export function suenlaceText(value: string | null | undefined, width: number): s
 }
 
 /** One record: the fields laid at their positions, then CR LF. */
-class Record {
+class Fields {
   private readonly chars: string[] = Array.from({ length: RECORD_LENGTH }, () => ' ');
 
   /** Writes `text` from position `from` (counted from 1, as the document does). */
@@ -183,8 +304,8 @@ function companyField(code: number | string): string {
 }
 
 /** The head every record shares: format, company, date, type. */
-function head(company: string, date: string, type: string): Record {
-  return new Record().put(1, '4').put(2, company).put(7, date).put(15, type).put(253, 'E').put(254, 'N');
+function head(company: string, date: string, type: string): Fields {
+  return new Fields().put(1, '4').put(2, company).put(7, date).put(15, type).put(253, 'E').put(254, 'N');
 }
 
 /**
@@ -234,7 +355,8 @@ export function writeSuenlace(lines: readonly SuenlaceLine[], options: SuenlaceO
 
   let out = '';
 
-  const firstDate = lines[0] === undefined ? null : formatSuenlaceDate(lines[0].date);
+  const first = lines[0]?.date ?? options.invoices?.[0]?.date;
+  const firstDate = first === undefined ? null : formatSuenlaceDate(first);
   for (const acc of options.accounts ?? []) {
     const date = acc.date === null || acc.date === undefined ? firstDate : formatSuenlaceDate(acc.date);
     if (date === null) {
@@ -305,5 +427,129 @@ export function writeSuenlace(lines: readonly SuenlaceLine[], options: SuenlaceO
     start = end + 1;
   }
 
+  (options.invoices ?? []).forEach((invoice, index) => {
+    out += invoiceRecords(company, invoice, index, account, violations);
+  });
+
   return { fileName: SUENLACE_FILE_NAME, content: out, violations };
+}
+
+/** An optional amount, as cents; what is finer than the cent is reported. */
+function optionalCents(
+  value: number | Decimal | null | undefined,
+  what: string,
+  report: () => void,
+): bigint {
+  if (value === null || value === undefined) return 0n;
+  const amount = cents(value, what);
+  if (amount.rounded) report();
+  return amount.cents;
+}
+
+/**
+ * One invoice: its head, a record `1` or `2` that opens the entry, then a
+ * record `9` per line, the last one closing the entry with `U`; then, for a
+ * corrective invoice, the record `4` that names the invoice it corrects.
+ */
+function invoiceRecords(
+  company: string,
+  invoice: SuenlaceInvoice,
+  index: number,
+  account: (code: string, line: number | null) => string,
+  violations: SuenlaceViolation[],
+): string {
+  const kind = SUENLACE_INVOICE_KIND[invoice.kind];
+  if (kind === undefined) throw new SuenlaceError(`invoice ${index}: kind is sale, purchase or investment, got ${String(invoice.kind)}`);
+  const report = (rule: SuenlaceViolation['rule'], message: string): void => {
+    violations.push({ line: null, invoice: index, rule, message });
+  };
+  const scale = (): void => report('amount_scale', `invoice ${invoice.document} has an amount finer than the cent`);
+  const date = formatSuenlaceDate(invoice.date);
+  const optionalDate = (value: IsoDate | Date | null | undefined): string =>
+    value === null || value === undefined ? '' : formatSuenlaceDate(value);
+  const corrects = invoice.corrects ?? null;
+  const total = optionalCents(invoice.total, `invoice ${index} total`, scale);
+
+  const withParty = invoice.taxNumber !== null && invoice.taxNumber !== undefined && invoice.taxNumber.trim() !== '';
+  let out = head(company, date, corrects === null ? '1' : '2')
+    .put(16, suenlaceText(account(invoice.account, null), 12))
+    .put(28, suenlaceText(invoice.accountName, 30))
+    .put(58, kind)
+    .put(59, suenlaceText(invoice.document, 10))
+    .put(69, 'I')
+    .put(70, suenlaceText(invoice.description, 30))
+    .put(100, formatSuenlaceAmount(total))
+    .put(176, suenlaceText(withParty ? invoice.taxNumber : '', 14))
+    .put(190, suenlaceText(withParty ? invoice.partyName : '', 40))
+    .put(230, suenlaceText(withParty ? invoice.postalCode : '', 5))
+    .put(237, suenlaceText(corrects === null ? optionalDate(invoice.operationDate) : formatSuenlaceDate(corrects.date), 8))
+    .put(245, suenlaceText(optionalDate(invoice.invoiceDate), 8))
+    .toString();
+
+  if (invoice.lines.length === 0) {
+    report('invoice_no_lines', `invoice ${invoice.document} has no line, and its entry cannot close with U`);
+  }
+
+  let sum = 0n;
+  invoice.lines.forEach((line, i) => {
+    const what = `invoice ${index} line ${i}`;
+    if (!/^\d{2}$/.test(line.subtype) || !SUENLACE_SUBTYPES[invoice.kind].includes(line.subtype)) {
+      report('invoice_subtype', `${what}: sub-type ${line.subtype} is not one of a ${invoice.kind} invoice`);
+    }
+    const form = line.form ?? '';
+    if (form !== '' && !/^\d{2}$/.test(form)) throw new SuenlaceError(`${what}: form is two digits, got ${form}`);
+    const base = optionalCents(line.base, `${what} base`, scale);
+    const vat = optionalCents(line.vat, `${what} vat`, scale);
+    const surcharge = optionalCents(line.surcharge, `${what} surcharge`, scale);
+    const withholding = optionalCents(line.withholding, `${what} withholding`, scale);
+    const taxed = vat !== 0n || surcharge !== 0n || withholding !== 0n;
+    const subject = line.subjectToVat ?? true;
+    if (taxed && !subject) {
+      report('subject_to_vat', `${what} carries a tax and is said not subject to VAT`);
+    }
+    const allowance = line.side === 'allowance';
+    const net = base + vat + surcharge - withholding;
+    sum += allowance ? -net : net;
+    const optionalAccount = (code: string | null | undefined): string =>
+      code === null || code === undefined || code.trim() === '' ? '' : account(code, null);
+    out += head(company, date, '9')
+      .put(16, suenlaceText(account(line.account, null), 12))
+      .put(28, suenlaceText(line.accountName, 30))
+      .put(58, allowance ? 'A' : 'C')
+      .put(59, suenlaceText(invoice.document, 10))
+      .put(69, i === invoice.lines.length - 1 ? 'U' : 'M')
+      .put(70, suenlaceText(line.description ?? invoice.description, 30))
+      .put(100, suenlaceText(line.subtype, 2))
+      .put(102, formatSuenlaceAmount(base))
+      .put(116, formatSuenlaceRate(line.vatRate))
+      .put(121, formatSuenlaceAmount(vat))
+      .put(135, formatSuenlaceRate(line.surchargeRate))
+      .put(140, formatSuenlaceAmount(surcharge))
+      .put(154, formatSuenlaceRate(line.withholdingRate))
+      .put(159, formatSuenlaceAmount(withholding))
+      .put(173, suenlaceText(form, 2))
+      .put(175, subject ? 'S' : 'N')
+      .put(177, line.cashBasis === true ? 'S' : ' ')
+      .put(192, suenlaceText(optionalAccount(line.vatAccount), 12))
+      .put(204, suenlaceText(optionalAccount(line.surchargeAccount), 12))
+      .put(216, suenlaceText(optionalAccount(line.withholdingAccount), 12))
+      .toString();
+  });
+
+  if (invoice.lines.length > 0 && sum !== total) {
+    report(
+      'invoice_unbalanced',
+      `invoice ${invoice.document}: its lines come to ${formatSuenlaceAmount(sum)}, its total is ${formatSuenlaceAmount(total)}`,
+    );
+  }
+
+  if (corrects !== null) {
+    // Positions 162 to 253 are reserved in a record 4: no currency there.
+    out += head(company, date, '4')
+      .put(59, formatSuenlaceDate(corrects.date))
+      .put(67, suenlaceText(corrects.document, 10))
+      .put(253, ' ')
+      .toString();
+  }
+  return out;
 }
