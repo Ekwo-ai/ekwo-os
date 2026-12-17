@@ -913,12 +913,14 @@
         }
       },
       "export suenlace": {
-        "$comment": "generateSuenlace() of @ekwo-ai/core — the MCP server's generate_suenlace — written to `written_to`; the file itself is never in the document. `violations` are what the receiving application would refuse or misread, with line, rule and message, and end on exit code 1. Nothing was recorded.",
+        "$comment": "generateSuenlace() of @ekwo-ai/core — the MCP server's generate_suenlace — written to `written_to`; the file itself is never in the document. `invoices` is how many posted invoices and credit notes are written with their VAT; `invoices_as_entries` the ones written as plain entries instead, each with its document, its entry and the reason. `violations` are what the receiving application would refuse or misread, with line, rule and message, and end on exit code 1. Nothing was recorded.",
         "type": "object",
-        "required": ["period", "lines", "violations", "filename", "written_to"],
+        "required": ["period", "lines", "invoices", "invoices_as_entries", "violations", "filename", "written_to"],
         "properties": {
           "period": { "type": "object", "required": ["from", "to"] },
           "lines": { "type": "integer" },
+          "invoices": { "type": "integer" },
+          "invoices_as_entries": { "type": "array", "items": { "type": "object", "required": ["document", "entry", "reason"] } },
           "violations": { "type": "array", "items": { "$ref": "#/$defs/row" } },
           "filename": { "type": "string" },
           "written_to": { "type": "string" }

@@ -41,7 +41,7 @@ that a firm keeps its own production software. Written from the rows of
 
 | Destination | What it does | Brick | Official page | State |
 |---|---|---|---|---|
-| a3ASESOR \| eco \| con | Writes SUENLACE.DAT, imported under *Utilidades > Importar/Exportar > Enlace Contable*: the accounts as records `C`, every entry as records `0`, invoices with their VAT books as records `1`, `2`, `4` and `9`, and what the application would refuse named line by line. `ekwo export suenlace` writes the entries; the invoices are given by the caller | [`suenlace`](../packages/formats/suenlace/README.md) | [Enlace contable de entrada: descripción de registros](https://a3responde.wolterskluwer.com/es/s/article/enlace-contable-de-entrada-suenlace-dat-descripcion-de-registros) | available |
+| a3ASESOR \| eco \| con | Writes SUENLACE.DAT, imported under *Utilidades > Importar/Exportar > Enlace Contable*: the accounts as records `C`, every entry as records `0`, invoices with their VAT books as records `1`, `2`, `4` and `9`, and what the application would refuse named line by line. `ekwo export suenlace` writes the entries, and the posted invoices with their VAT where the treatment of each tax names its sub-type beyond doubt | [`suenlace`](../packages/formats/suenlace/README.md) | [Enlace contable de entrada: descripción de registros](https://a3responde.wolterskluwer.com/es/s/article/enlace-contable-de-entrada-suenlace-dat-descripcion-de-registros) | available |
 
 ## Bank statements
 

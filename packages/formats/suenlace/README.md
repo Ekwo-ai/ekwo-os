@@ -62,7 +62,14 @@ field: `ecriture_num` is the entry, `ecriture_date` the date, `compte_num` and
 description, `debit` and `credit` the amounts.
 That join is `generateSuenlace()` of `@ekwo-ai/core`, which is
 `ekwo export suenlace` on the command line and `generate_suenlace` in the MCP
-server.
+server. It writes each posted invoice and credit note as an invoice, read from
+its own entry — the counterpart is the total, each base on an account under a
+tax is a record `9`, the tax of a rate spread over its bases to the cent — and
+takes the sub-type from the treatment of the tax where the document's code
+says the same thing in so many words; any other invoice stays its plain entry,
+and `invoices_as_entries` says why. A purchase is written as kind `2`: the
+books do not tell investment goods (`3`) apart, which the firm sets in the
+receiving application.
 
 Options:
 
@@ -101,6 +108,10 @@ writeSuenlace([], {
 });
 ```
 
+The **number** of an invoice holds ten characters: a longer one keeps its
+last ten, where the sequence that tells two invoices apart is, and two
+invoices of one kind that come out the same are reported.
+
 The **sub-type** of a line (`01` to `09`, position 100) and the **return** it
 goes to (`form`, position 173) are the codes the document lists. Which one an
 operation is belongs to the tax rules of the country, so the caller gives it;
@@ -135,6 +146,7 @@ written all the same:
 | `invoice_unbalanced` | An invoice whose lines — bases, VAT and surcharge, less withholding — do not come to its total |
 | `invoice_no_lines` | An invoice without a line, whose entry cannot close with `U` |
 | `invoice_subtype` | A sub-type the document does not list for the kind of invoice |
+| `invoice_number_collision` | Two invoices of one kind whose numbers come out the same in ten characters |
 | `subject_to_vat` | A line with a tax, said not subject to VAT |
 
 A rule about an invoice carries `invoice`, the zero-based index of the invoice,
@@ -151,6 +163,8 @@ know.
 - **The rest of the extension of an invoice** (record `4` beyond the corrected
   invoice: customs document, invoice key of the 340, legal representative,
   self-billed number, cash and real-estate amounts of the 347).
+- **The extended format** of records of 512 bytes, which carries an invoice
+  number of sixty characters for the immediate supply of VAT information.
 - **Due dates, analytic distribution, comments** (records `V`, `B`, `A`, `D`,
   `3`).
 

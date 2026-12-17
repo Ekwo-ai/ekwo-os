@@ -141,7 +141,11 @@ export interface SuenlaceInvoice {
   /** The customer or supplier account. */
   account: string;
   accountName: string;
-  /** The number of the invoice, ten characters at most. */
+  /**
+   * The number of the invoice. The file holds ten characters: a longer number
+   * keeps its last ten, where the sequence that tells two invoices apart is,
+   * and two invoices of one kind that come out the same are reported.
+   */
   document: string;
   description?: string | null;
   /**
@@ -205,6 +209,7 @@ export interface SuenlaceViolation {
     | 'invoice_no_lines'
     | 'invoice_unbalanced'
     | 'invoice_subtype'
+    | 'invoice_number_collision'
     | 'subject_to_vat';
   message: string;
 }
@@ -278,6 +283,12 @@ export function suenlaceText(value: string | null | undefined, width: number): s
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^\x20-\x7e]/g, ' ');
   return ascii.slice(0, width).padEnd(width, ' ');
+}
+
+/** The number of an invoice in its ten characters: the end of a longer one. */
+export function suenlaceInvoiceNumber(value: string): string {
+  const text = value.trim();
+  return text.length > 10 ? text.slice(-10) : text;
 }
 
 /** One record: the fields laid at their positions, then CR LF. */
@@ -427,7 +438,19 @@ export function writeSuenlace(lines: readonly SuenlaceLine[], options: SuenlaceO
     start = end + 1;
   }
 
+  const numbers = new Map<string, string>();
   (options.invoices ?? []).forEach((invoice, index) => {
+    const written = `${invoice.kind} ${suenlaceInvoiceNumber(invoice.document)}`;
+    const before = numbers.get(written);
+    if (before === undefined) numbers.set(written, invoice.document);
+    else if (before !== invoice.document) {
+      violations.push({
+        line: null,
+        invoice: index,
+        rule: 'invoice_number_collision',
+        message: `invoices ${before} and ${invoice.document} are both written ${suenlaceInvoiceNumber(invoice.document)}`,
+      });
+    }
     out += invoiceRecords(company, invoice, index, account, violations);
   });
 
@@ -475,7 +498,7 @@ function invoiceRecords(
     .put(16, suenlaceText(account(invoice.account, null), 12))
     .put(28, suenlaceText(invoice.accountName, 30))
     .put(58, kind)
-    .put(59, suenlaceText(invoice.document, 10))
+    .put(59, suenlaceText(suenlaceInvoiceNumber(invoice.document), 10))
     .put(69, 'I')
     .put(70, suenlaceText(invoice.description, 30))
     .put(100, formatSuenlaceAmount(total))
@@ -516,7 +539,7 @@ function invoiceRecords(
       .put(16, suenlaceText(account(line.account, null), 12))
       .put(28, suenlaceText(line.accountName, 30))
       .put(58, allowance ? 'A' : 'C')
-      .put(59, suenlaceText(invoice.document, 10))
+      .put(59, suenlaceText(suenlaceInvoiceNumber(invoice.document), 10))
       .put(69, i === invoice.lines.length - 1 ? 'U' : 'M')
       .put(70, suenlaceText(line.description ?? invoice.description, 30))
       .put(100, suenlaceText(line.subtype, 2))
@@ -547,7 +570,7 @@ function invoiceRecords(
     // Positions 162 to 253 are reserved in a record 4: no currency there.
     out += head(company, date, '4')
       .put(59, formatSuenlaceDate(corrects.date))
-      .put(67, suenlaceText(corrects.document, 10))
+      .put(67, suenlaceText(suenlaceInvoiceNumber(corrects.document), 10))
       .put(253, ' ')
       .toString();
   }

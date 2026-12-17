@@ -32,6 +32,25 @@ somewhere has already run it.
   (`invoice_unbalanced`, `invoice_no_lines`, `invoice_subtype`,
   `subject_to_vat`).
 
+- **`ekwo export suenlace` writes the posted invoices with their VAT**:
+  each posted invoice and credit note of the period is read from its own
+  entry — the customer or supplier, each base on its account under its tax,
+  the tax spread over the bases of one rate to the cent — and written as an
+  invoice, a credit note as a record `2` naming the invoice it corrects, so
+  that the receiving application fills its VAT books; its entry leaves the
+  plain records `0`. The sub-type of a line follows the treatment of its tax
+  where the code of the publisher's document says the same thing in so many
+  words (a sale: `01` domestic, `02` exempt without deduction, `03` and `04`
+  intra-Community supplies, `06` exports, `08` reverse charge; a purchase:
+  `01` domestic, `06` imports). Any other invoice stays its plain entry and is
+  listed with its reason in `invoices_as_entries`, so the books are whole
+  either way. The same in `generate_suenlace`.
+
+- **`@ekwo-ai/suenlace` keeps the end of a long invoice number**: the file
+  holds ten characters, and a longer number keeps its last ten, where the
+  sequence that tells two invoices apart is; two invoices of one kind that
+  come out the same are reported (`invoice_number_collision`).
+
 ## [0.38.0] — 2026-12-15
 
 ### Added

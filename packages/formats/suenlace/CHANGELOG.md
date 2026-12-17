@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- An invoice number longer than the ten characters of the file keeps its last
+  ten, in the head, the lines and the record `4` of a credit note;
+  `suenlaceInvoiceNumber()` is exported, and two invoices of one kind written
+  the same are reported as `invoice_number_collision`.
 - Invoices with VAT, in `options.invoices`: the head of an invoice as a record
   `1` (a corrective invoice as a record `2`, the invoice it corrects in a
   record `4`), each of its lines as a record `9` with its sub-type, base, VAT,

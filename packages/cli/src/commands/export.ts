@@ -39,9 +39,20 @@ function period(args: ParsedArgs): { from: string; to: string } {
 }
 
 /** What every export prints, then its exit code: 1 when the file breaks a rule of its format. */
-function written(title: string, out: string, lines: number, violations: Violation[], said: string): number {
+function written(
+  title: string,
+  out: string,
+  lines: number,
+  violations: Violation[],
+  said: string,
+  more: { pairs?: Array<[string, string]>; lines?: string[] } = {},
+): number {
   heading(title);
-  pairs([['file', `${out}  ${dim(`${lines} line(s)`)}`]]);
+  pairs([['file', `${out}  ${dim(`${lines} line(s)`)}`], ...(more.pairs ?? [])]);
+  if ((more.lines ?? []).length > 0) {
+    line();
+    for (const text of more.lines ?? []) line(text);
+  }
   if (violations.length > 0) {
     line();
     warn(`The file breaks ${violations.length} rule(s) of its format:`);
@@ -98,12 +109,20 @@ async function suenlace(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   // Records of plain ASCII, each ended by CR LF: one byte a character.
   await writeFile(out, file, 'latin1');
   setResult({ ...result, written_to: out });
+  const kept = result.invoices_as_entries;
   return written(
     `SUENLACE.DAT of ${company.name}, ${from} to ${to}`,
     out,
     result.lines,
     result.violations,
-    'Every entry of the period on the accounts of the books, from fec_lines(), for the enlace contable of the receiving application.',
+    'Every entry of the period on the accounts of the books, from fec_lines(), for the enlace contable of the receiving application: a posted invoice or credit note with its VAT, so that the application fills its VAT books, and every other entry as it stands.',
+    {
+      pairs: [['invoices', `${result.invoices} with their VAT${kept.length > 0 ? dim(`, ${kept.length} as plain entries`) : ''}`]],
+      lines: kept.length === 0 ? [] : [
+        `${kept.length} invoice(s) written as plain entries, the file being unable to carry them as invoices beyond doubt:`,
+        ...kept.map((k) => `  ${k.document} (${k.entry}): ${k.reason}`),
+      ],
+    },
   );
 }
 

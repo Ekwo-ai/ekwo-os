@@ -363,6 +363,24 @@ describe('writeSuenlace, invoices with VAT', () => {
     expect(file.violations[0]?.message).toContain('+0000001720.00');
   });
 
+  it('keeps the last ten characters of a longer number, and says when two invoices of a kind come out the same', () => {
+    const file = writeSuenlace([], {
+      companyCode: 1,
+      currency: 'EUR',
+      invoices: [
+        { ...invoice, document: 'INV/2026/0001' },
+        { ...invoice, document: 'CRN/2026/0001', corrects: { document: 'INV/2026/0001', date: '2026-01-15' } },
+        { ...invoice, kind: 'purchase', document: 'INV/2026/0001' },
+      ],
+    });
+    const lines = records(file.content);
+    expect(lines.filter((r) => field(r, 15, 15) !== '4').map((r) => field(r, 59, 68))).toEqual(Array(9).fill('/2026/0001'));
+    expect(field(lines.find((r) => field(r, 15, 15) === '4') as string, 67, 76)).toBe('/2026/0001');
+    // A purchase of the same number is in another book.
+    expect(file.violations.map((v) => [v.invoice, v.rule])).toEqual([[1, 'invoice_number_collision']]);
+    expect(file.violations[0]?.message).toBe('invoices INV/2026/0001 and CRN/2026/0001 are both written /2026/0001');
+  });
+
   it('writes the invoices after the entries, and dates the accounts by the first invoice when there is no line', () => {
     const both = records(writeSuenlace(sale, { companyCode: 1, currency: 'EUR', invoices: [invoice] }).content);
     expect(both.map((r) => field(r, 15, 15))).toEqual(['0', '0', '0', '1', '9', '9']);

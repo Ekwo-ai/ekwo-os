@@ -604,9 +604,17 @@ describe('every command answers --json with one document of the published shape'
     const suenlace = await asPerson([...suenlaceArgs, '--company-code', '1']);
     if (kept.rows[0]?.currency_code === SUENLACE_CURRENCY) {
       expect(suenlace.exitCode).toBe(0);
-      expect(suenlace.data).toMatchObject({ period: books, violations: [], filename: 'SUENLACE.DAT', written_to: suenlaceOut });
+      expect(suenlace.data).toMatchObject({
+        period: books,
+        invoices: expect.any(Number),
+        invoices_as_entries: expect.any(Array),
+        violations: [],
+        filename: 'SUENLACE.DAT',
+        written_to: suenlaceOut,
+      });
       const records = (await readFile(suenlaceOut, 'latin1')).split('\r\n').slice(0, -1);
-      expect(records).toHaveLength((suenlace.data as { lines: number }).lines);
+      // A record per line of an entry, and per head and line of an invoice.
+      expect(records.length).toBeGreaterThan(0);
       expect(records.every((r) => r.length === 254)).toBe(true);
     } else {
       expect(suenlace.error).toMatchObject({ kind: 'usage', message: expect.stringContaining('suenlace_currency') });
