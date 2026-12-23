@@ -58,7 +58,7 @@ The rate code of a line follows the **treatment** of its tax:
 | `domestic_reverse_charge` | `oo`, reverse charged (`P_18`) | `P_13_10` |
 
 A row without a treatment is read by its UNCL 5305 category, except `K`: an
-intra-Community supply is goods or services, the category does not say which,
+intra-Community supply of the European Union is goods or services, the category does not say which,
 and the file reports it rather than guess.
 
 The annotations the books do not record — cash accounting (`P_16`), split

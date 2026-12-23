@@ -94,7 +94,7 @@ export const TREATMENT_CODES: Readonly<Record<string, string>> = {
 
 /**
  * The rate code by UNCL 5305 category, where the row carries no treatment.
- * `K`, an intra-Community supply, is goods (`0 WDT`) or services (`np II`)
+ * `K`, an intra-Community supply of the European Union, is goods (`0 WDT`) or services (`np II`)
  * and the category does not say which: it has no entry, and is reported.
  */
 export const CATEGORY_CODES: Readonly<Record<string, string>> = {

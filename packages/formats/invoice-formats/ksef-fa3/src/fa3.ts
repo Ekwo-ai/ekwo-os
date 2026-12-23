@@ -151,7 +151,7 @@ function rateCode(tax: Row): { code: string } | { reason: string } {
   return {
     reason:
       category === 'K'
-        ? 'an intra-Community supply is goods (0 WDT) or services (np II), and the row says neither: its treatment is needed'
+        ? 'an intra-Community supply of the European Union is goods (0 WDT) or services (np II), and the row says neither: its treatment is needed'
         : `the tax has neither a treatment nor a category the structure reads (${category ?? 'none'})`,
   };
 }

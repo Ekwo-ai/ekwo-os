@@ -42,9 +42,9 @@ async function validate(xml: string): Promise<{ valid: boolean; errors: string[]
 const CASES: [string, KsefFa3Input][] = [
   ['a domestic invoice at the standard rate', domestic()],
   ['an invoice at the three rates', threeRates()],
-  ['an intra-Community supply of goods', intraCommunityGoods()],
+  ['an intra-Community supply of goods of the European Union', intraCommunityGoods()],
   ['an export of goods', exportOfGoods()],
-  ['intra-Community services', intraCommunityServices()],
+  ['intra-Community services of the European Union', intraCommunityServices()],
   ['services outside the territory', notSubject()],
   ['an exempt supply', exempt()],
   ['a correction of an invoice the system numbered', correction()],

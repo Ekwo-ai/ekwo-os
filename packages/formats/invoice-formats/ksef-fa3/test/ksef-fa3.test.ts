@@ -54,7 +54,7 @@ describe('the file of a posted sale', () => {
     expect(tag(written.content, 'P_8B')).toEqual(['1', '2', '0.5']);
   });
 
-  it('an intra-Community supply of goods is 0 WDT in P_13_6_2, to the VAT number of the customer', () => {
+  it('an intra-Community supply of goods of the European Union is 0 WDT in P_13_6_2, to the VAT number of the customer', () => {
     const written = KSEF_FA3.write(intraCommunityGoods());
     expect(written.violations).toEqual([]);
     expect(tag(written.content, 'KodUE')).toEqual(['DE']);
@@ -134,7 +134,7 @@ describe('what the books do not hold, named', () => {
     expect(codes({ ...input, taxes: input.taxes.map((tax) => ({ ...tax, exemption_reason: null })) })).toEqual(['P_19A']);
   });
 
-  it('an intra-Community supply whose row has a category and no treatment: goods or services, it cannot say', () => {
+  it('an intra-Community supply of the European Union whose row has a category and no treatment: goods or services, it cannot say', () => {
     const input = intraCommunityGoods();
     expect(codes({ ...input, taxes: input.taxes.map((tax) => ({ ...tax, tax_treatment: null })) })).toEqual(['P_12']);
   });

@@ -137,7 +137,7 @@ export function threeRates(): KsefFa3Input {
   };
 }
 
-/** An intra-Community supply of goods, at 0 % WDT, to a German company. */
+/** An intra-Community supply of goods of the European Union, at 0 % WDT, to a German company. */
 export function intraCommunityGoods(): KsefFa3Input {
   return {
     header: head(GERMAN, { number: 'FV/0004/2026', amount_total: '5000.00' }),
@@ -147,7 +147,7 @@ export function intraCommunityGoods(): KsefFa3Input {
   };
 }
 
-/** An export of goods outside the Union, to a customer with no tax identifier. */
+/** An export of goods outside the European Union, to a customer with no tax identifier. */
 export function exportOfGoods(): KsefFa3Input {
   return {
     header: head(AMERICAN, { number: 'FV/0005/2026', amount_total: '2000.00' }),
@@ -167,7 +167,7 @@ export function intraCommunityServices(): KsefFa3Input {
   };
 }
 
-/** Services to a taxable person outside the Union: np I. */
+/** Services to a taxable person outside the European Union: np I. */
 export function notSubject(): KsefFa3Input {
   return {
     header: head(AMERICAN, { number: 'FV/0009/2026', amount_total: '3000.00' }),
