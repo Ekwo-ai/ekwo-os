@@ -30,6 +30,7 @@ import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUb
 import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
 import { FATTURAPA, FatturaPAError } from '@ekwo-ai/invoice-formats/fatturapa';
+import { KSEF_FA3, KsefFa3Error } from '@ekwo-ai/invoice-formats/ksef-fa3';
 import { BooksError, type Row } from '../books/backend.js';
 
 /** One rule of the format a file breaks, named as the brick or the published rule names it. */
@@ -700,6 +701,53 @@ const AEAT_UBL: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// FA(3) — the structured invoice a national system receives, checks and
+// numbers before it is issued, by @ekwo-ai/invoice-formats/ksef-fa3
+//
+// The brick reads the three views as they are, each tax with its treatment
+// (`tax_treatment`), from which it codes the operation of every line, and
+// names every rule of the structure the file breaks. What it asks beyond
+// the views is read from the books, never defaulted here:
+//
+//   * the moment the file is generated is the moment of issue (`issuedAt`);
+//   * a credit note names the invoice it corrects by its number and date,
+//     and by the identifier the system gave it, which the module keeps on its
+//     clearance (`readsRegime`);
+//   * an invoice in another currency carries its tax in the company's
+//     currency, as the entry posted it (`accounting`).
+//
+// The core signs nothing, opens no session and transmits nothing.
+// ---------------------------------------------------------------------------
+
+function writeKsefFa3(source: EinvoiceSource): WrittenEinvoice {
+  const credited = source.preceding;
+  try {
+    const written = KSEF_FA3.write({
+      header: source.header,
+      lines: source.lines,
+      taxes: source.taxes,
+      generatedAt: source.issuedAt ?? '',
+      preceding: credited === null ? null : { number: credited.number, issueDate: credited.issueDate, identifier: credited.identifier ?? null },
+      accounting: source.accounting ?? null,
+    });
+    return { content: written.content, filename: written.filename, violations: written.violations };
+  } catch (error) {
+    if (error instanceof KsefFa3Error) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+    throw error;
+  }
+}
+
+const KSEF_FA3_XML: EinvoiceFormat = {
+  profile: KSEF_FA3.format,
+  brick: KSEF_FA3.brick,
+  syntax: KSEF_FA3.syntax,
+  mediaType: 'application/xml',
+  specification: KSEF_FA3.specification,
+  readsRegime: true,
+  write: writeKsefFa3,
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -707,6 +755,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [MYINVOIS_JSON.profile]: MYINVOIS_JSON,
   [FATTURAPA_XML.profile]: FATTURAPA_XML,
   [AEAT_UBL.profile]: AEAT_UBL,
+  [KSEF_FA3_XML.profile]: KSEF_FA3_XML,
 };
 
 /**

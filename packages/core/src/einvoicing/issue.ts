@@ -70,7 +70,7 @@ const LINES = [
   'amount_untaxed::text', 'vat_category', 'vat_rate::text', 'tax_id', 'tax_exemption_code', 'attributes',
 ];
 
-/** What the bricks read of `document_tax_summary`. */
+/** What the bricks read of `document_tax_summary`; `tax_treatment` is added from `taxes` (`withTreatments`). */
 const TAXES = [
   'tax_id', 'tax_code', 'vat_category', 'tax_rate::text', 'base_amount::text', 'tax_charged::text',
   'exemption_code', 'exemption_reason',
@@ -159,7 +159,26 @@ export async function readEinvoiceSource(backend: Backend, documentId: string): 
     if (original?.number) preceding = { number: original.number, issueDate: original.document_date ?? null, documentId: credited };
   }
   const accounting = documents[0] === undefined ? null : await accountingOf(backend, documents[0], header, taxes);
-  return { header, lines, taxes, preceding, issuedAt: generatedNow(), accounting };
+  return { header, lines, taxes: await withTreatments(backend, taxes), preceding, issuedAt: generatedNow(), accounting };
+}
+
+/**
+ * Each tax row with the treatment of its tax (`taxes.treatment`) as
+ * `tax_treatment`: what kind of operation the tax records — a domestic
+ * supply, a supply to another country, an export, an exemption — which a format
+ * that codes the operation of a line reads where the category of the tax
+ * does not say enough.
+ */
+async function withTreatments(backend: Backend, taxes: Row[]): Promise<Row[]> {
+  const ids = [...new Set(taxes.map((tax) => tax['tax_id']).filter((id): id is string => typeof id === 'string'))];
+  if (ids.length === 0) return taxes;
+  const rows = await backend.select<{ id: string; treatment: string | null }>({
+    table: 'taxes',
+    columns: ['id', 'treatment'],
+    where: [{ column: 'id', op: 'in', value: ids }],
+  });
+  const treatment = new Map(rows.map((row) => [row.id, row.treatment]));
+  return taxes.map((tax) => ({ ...tax, tax_treatment: treatment.get(String(tax['tax_id'])) ?? null }));
 }
 
 /**

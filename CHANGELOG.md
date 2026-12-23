@@ -11,6 +11,23 @@ somewhere has already run it.
 
 ### Added
 
+- **The Polish structured invoice FA(3)** (`@ekwo-ai/invoice-formats/ksef-fa3`,
+  profile `ksef-fa3`). A new format of the invoice family — one more folder,
+  no new package — writes the XML the national system KSeF receives, checks
+  and numbers, for a posted invoice (`VAT`) or credit note (`KOR`, by the
+  difference, naming the invoice it corrects and the KSeF number the module
+  kept for it), under the schema of pattern 2025/06/25/13775 (FA (3), schema
+  version 1-0E, in force from 1 February 2026), and names every rule of the
+  structure the file breaks by its element. The rate code of each line
+  (`23`, `8`, `5`, `0 KR`, `0 WDT`, `0 EX`, `zw`, `oo`, `np I`, `np II`)
+  follows the treatment of its tax, which the einvoicing path now hands
+  every format beside the tax rows (`tax_treatment`). The pack `pl` declared
+  the profile already, and its companies were refused it by
+  `format_without_brick`; every sale of its golden year is now written,
+  validated against the published schema in the tests. No migration, no
+  change to the pack; signing, the session with KSeF and sending are a
+  transport's.
+
 - **`ekwo export fec` and `ekwo export suenlace`**, and the MCP tool
   **`generate_suenlace`**: the entries of a period written to a file the
   software an accountant already uses reads. `generateSuenlace()` of

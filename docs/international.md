@@ -295,7 +295,11 @@ Poland (KSeF), Italy (SdI), Saudi Arabia (ZATCA, phase 2), India (IRN), Mexico
 (CFDI) and Turkey, each a pack that can declare the same block — as the
 Italian pack does since 0.4.0, in format `fatturapa`, written by
 `@ekwo-ai/invoice-formats/fatturapa`, with `verification` `none`: the SdI delivers or rejects
-the file and the invoice carries no link to it.
+the file and the invoice carries no link to it. The Polish pack issues in
+`ksef-fa3`, written by `@ekwo-ai/invoice-formats/ksef-fa3`: the structured
+invoice FA(3), with the rate code of each line read from the treatment of its
+tax. The pack declares no clearance block yet, so the module writes and keeps
+the file and records no submission to KSeF.
 
 **An obligation by size, and a threshold that moves by guideline.** LHDNM
 phased the duty by annual turnover or revenue — above RM100 million from
