@@ -58,6 +58,7 @@ const ALLOWED_IMPORTS: Record<string, readonly string[]> = {
   'fr-ereporting': [],
   myinvois: [],
   fatturapa: [],
+  'ksef-fa3': [],
   suenlace: [],
   camt053: [],
   coda: [],

@@ -74,6 +74,7 @@ administration returns belong to the host:
 |---|---|
 | [`invoice-formats/myinvois`](invoice-formats/myinvois/) | The Malaysian MyInvois e-Invoice of LHDNM (UBL 2.1, JSON or XML): invoices, credit, debit and refund notes, the supplier's or self-billed |
 | [`invoice-formats/fatturapa`](invoice-formats/fatturapa/) | The Italian FatturaPA (schema 1.2.4, specifications 1.5) the Sistema di Interscambio clears: invoices and credit notes, FPR12 or FPA12, named under the SdI convention, with every check of the SdI's list (2.1) the file breaks by its error code |
+| [`invoice-formats/ksef-fa3`](invoice-formats/ksef-fa3/) | The Polish structured invoice in the logical structure FA(3) (schema 1-0E) the national system KSeF receives, checks and numbers: invoices and corrections, the rate code of each line read from the treatment of its tax |
 
 **Invoicing records, written.** An administration that wants every invoice
 recorded as it is issued, chained to the one before, gets the record from the

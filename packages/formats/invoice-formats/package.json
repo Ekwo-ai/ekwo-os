@@ -1,7 +1,7 @@
 {
   "name": "@ekwo-ai/invoice-formats",
   "version": "0.38.0",
-  "description": "Electronic invoices in TypeScript, one module per format: Peppol BIS Billing 3.0, Factur-X / ZUGFeRD, FatturaPA, the AEAT UBL invoice, MyInvois, VERI*FACTU records, e-reporting of a period, and the visual PDF of an invoice. Import only the format you use.",
+  "description": "Electronic invoices in TypeScript, one module per format: Peppol BIS Billing 3.0, Factur-X / ZUGFeRD, FatturaPA, the AEAT UBL invoice, MyInvois, the KSeF structured invoice FA(3), VERI*FACTU records, e-reporting of a period, and the visual PDF of an invoice. Import only the format you use.",
   "keywords": [
     "aeat",
     "agenzia-delle-entrate",
@@ -15,10 +15,12 @@
     "einvoice",
     "en16931",
     "ereporting",
+    "fa3",
     "factur-x",
     "factura-electronica",
     "facturation-electronique",
     "facturx",
+    "faktura-ustrukturyzowana",
     "fattura-elettronica",
     "fatturapa",
     "flux-10",
@@ -30,6 +32,7 @@
     "invoice",
     "invoice-pdf",
     "json",
+    "ksef",
     "lhdn",
     "lhdnm",
     "myinvois",
@@ -102,6 +105,10 @@
     "./invoice-pdf": {
       "types": "./dist/invoice-pdf/src/index.d.ts",
       "import": "./dist/invoice-pdf/src/index.js"
+    },
+    "./ksef-fa3": {
+      "types": "./dist/ksef-fa3/src/index.d.ts",
+      "import": "./dist/ksef-fa3/src/index.js"
     },
     "./myinvois": {
       "types": "./dist/myinvois/src/index.d.ts",
