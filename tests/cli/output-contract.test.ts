@@ -620,6 +620,21 @@ describe('every command answers --json with one document of the published shape'
       expect(suenlace.error).toMatchObject({ kind: 'usage', message: expect.stringContaining('suenlace_currency') });
     }
 
+    const asientosOut = join(cwd, 'asientos.txt');
+    const asientos = await asPerson(['export', 'asientos', '--from', books.from, '--to', books.to, '--account-digits', '8', '--out', asientosOut]);
+    expect(asientos.exitCode).toBe(0);
+    expect(asientos.data).toMatchObject({
+      period: books,
+      currency: kept.rows[0]?.currency_code,
+      invoices: expect.any(Number),
+      invoices_as_entries: expect.any(Array),
+      violations: [],
+      written_to: asientosOut,
+    });
+    const asientosLines = (await readFile(asientosOut, 'latin1')).split('\r\n').slice(0, -1);
+    expect(asientosLines.length).toBeGreaterThan(0);
+    expect(asientosLines.every((l) => l.split('|').length === 17)).toBe(true);
+
     // The financial statements: the schemes the company can be presented
     // on, then one of them for the year, every line in the order it prints.
     const schemes = await asPerson(['financial-statement']);

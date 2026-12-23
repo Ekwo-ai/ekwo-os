@@ -35,6 +35,7 @@ export {
   agedBalance,
   financialAnalysis,
   generateFec,
+  generateAsientos,
   generateSuenlace,
   currencyRevaluation,
   analyticReport,
@@ -1028,6 +1029,19 @@ export const GenerateSuenlaceInput = z.object({
     .max(12)
     .optional()
     .describe('How many digits an account has in the receiving company, 6 to 12; a shorter code is completed with zeros on the right. Left out: every code as the books hold it.'),
+});
+
+export const GenerateAsientosInput = z.object({
+  company_id: companyId,
+  from: isoDate,
+  to: isoDate,
+  account_digits: z
+    .number()
+    .int()
+    .min(1)
+    .max(12)
+    .optional()
+    .describe('How many digits an account has in the receiving company, 1 to 12; a shorter code is completed with zeros on the right. Ask the user. Left out: every code as the books hold it.'),
 });
 
 // ---------------------------------------------------------------------------

@@ -810,6 +810,18 @@ export function buildServer(backend: Backend, options: ServerOptions = {}): McpS
   );
 
   register(
+    'generate_asientos',
+    {
+      title: 'Generate the file of the Importador de Asientos',
+      description:
+        "The text file a Spanish accounting application imports under Herramientas > Procesos > Importador de Asientos, for a period, so that a firm keeps its own production software while the books are kept here. Every entry of the period on the accounts of the books, one line of seventeen fields each, to the cent. A posted invoice whose VAT is all domestic carries its number and its taxable bases on its VAT lines, from which the application fills its VAT books; any other invoice, and every credit note, is the same entry without them and is listed in invoices_as_entries with the reason, so the user completes the VAT book there. What the receiving application would refuse or misread comes back in violations (an account of the wrong length, two accounts written the same, an entry that does not balance). The VAT rates and accounts must already exist there, one financial year is imported at a time, and the file does not name its currency, given in the answer. account_digits belongs to the receiving application: ask the user, never guess. Refused by name: asientos_refused (a value the file cannot hold). The file comes back in the answer; writing it to disk is the caller's business.",
+      inputSchema: read.GenerateAsientosInput.shape,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => guard(() => read.generateAsientos(backend, args)),
+  );
+
+  register(
     'describe_pack',
     {
       title: 'Where a country pack comes from',

@@ -36,3 +36,5 @@ export * from './supabase.js';
 export * from './period.js';
 export * from './fec.js';
 export * from './suenlace.js';
+export * from './asientos.js';
+export type { InvoiceAsEntry } from './posted-invoices.js';

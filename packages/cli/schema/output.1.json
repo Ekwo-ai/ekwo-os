@@ -926,6 +926,21 @@
           "written_to": { "type": "string" }
         }
       },
+      "export asientos": {
+        "$comment": "generateAsientos() of @ekwo-ai/core — the MCP server's generate_asientos — written to `written_to`; the file itself is never in the document. `currency` is the one of the amounts, which the file does not name. `invoices` is how many posted invoices carry their number and bases on their VAT lines; `invoices_as_entries` the ones written as plain entries instead, each with its document, its entry and the reason. `violations` are what the receiving application would refuse or misread, with line, rule and message, and end on exit code 1. Nothing was recorded.",
+        "type": "object",
+        "required": ["period", "currency", "lines", "invoices", "invoices_as_entries", "violations", "filename", "written_to"],
+        "properties": {
+          "period": { "type": "object", "required": ["from", "to"] },
+          "currency": { "type": "string" },
+          "lines": { "type": "integer" },
+          "invoices": { "type": "integer" },
+          "invoices_as_entries": { "type": "array", "items": { "type": "object", "required": ["document", "entry", "reason"] } },
+          "violations": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+          "filename": { "type": "string" },
+          "written_to": { "type": "string" }
+        }
+      },
       "close month": {
         "$comment": "lockPeriod() of @ekwo-ai/core — the MCP server's lock_period — with the lock date moved to the last day of the month. previous_lock_date is what it was, null when the company was not locked.",
         "type": "object",

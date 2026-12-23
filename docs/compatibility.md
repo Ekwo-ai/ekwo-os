@@ -42,6 +42,7 @@ that a firm keeps its own production software. Written from the rows of
 | Destination | What it does | Brick | Official page | State |
 |---|---|---|---|---|
 | a3ASESOR \| eco \| con | Writes SUENLACE.DAT, imported under *Utilidades > Importar/Exportar > Enlace Contable*: the accounts as records `C`, every entry as records `0`, invoices with their VAT books as records `1`, `2`, `4` and `9`, and what the application would refuse named line by line. `ekwo export suenlace` writes the entries, and the posted invoices with their VAT where the treatment of each tax names its sub-type beyond doubt | [`suenlace`](../packages/formats/suenlace/README.md) | [Enlace contable de entrada: descripción de registros](https://a3responde.wolterskluwer.com/es/s/article/enlace-contable-de-entrada-suenlace-dat-descripcion-de-registros) | available |
+| Sage 50 (Spain) | Writes the text file imported under *Herramientas > Procesos > Importador de Asientos*: every entry, with the number and the bases of a domestic invoice on its VAT lines, and what the application would refuse named line by line. `ekwo export asientos` | `@ekwo-ai/core` | [Importador de Asientos Sage50c](https://communityhub.sage.com/cfs-file/__key/communityserver-discussions-components-files/401/Importador_5F00_Asientos_5F00_SAGE50c-_2D00_-opcion-esta-en-contabilidad.pdf) | available |
 
 ## Bank statements
 

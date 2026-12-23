@@ -1,8 +1,9 @@
 /**
- * `ekwo export fec` and `ekwo export suenlace` — the entries of a period,
- * written to a file another piece of software reads: `generateFec()` and
- * `generateSuenlace()` of the core, which are the MCP server's `generate_fec`
- * and `generate_suenlace`.
+ * `ekwo export fec`, `ekwo export suenlace` and `ekwo export asientos` — the
+ * entries of a period, written to a file another piece of software reads:
+ * `generateFec()`, `generateSuenlace()` and `generateAsientos()` of the core,
+ * which are the MCP server's `generate_fec`, `generate_suenlace` and
+ * `generate_asientos`.
  *
  * The file is written all the same when it breaks a rule of its format, so
  * that it can be looked at; the rules it breaks are listed and end on exit
@@ -10,7 +11,7 @@
  */
 
 import { writeFile } from 'node:fs/promises';
-import { generateFec, generateSuenlace } from '@ekwo-ai/core';
+import { generateFec, generateAsientos, generateSuenlace, type InvoiceAsEntry } from '@ekwo-ai/core';
 import { UsageError, numberFlag, rejectUnknownFlags, stringFlag, type ParsedArgs } from '../args.js';
 import { BOOKS_FLAGS, openBooks, required, type BooksDeps } from '../books.js';
 import { EXIT_ERROR, EXIT_OK, setResult } from '../output.js';
@@ -18,10 +19,12 @@ import { dim, heading, line, note, pairs, warn } from '../ui.js';
 
 const USAGE =
   'usage: ekwo export fec --from <YYYY-MM-DD> --to <YYYY-MM-DD> [--out <file>]' +
-  ' | ekwo export suenlace --from <YYYY-MM-DD> --to <YYYY-MM-DD> --company-code <n> [--account-digits <n>] [--out <file>]';
+  ' | ekwo export suenlace --from <YYYY-MM-DD> --to <YYYY-MM-DD> --company-code <n> [--account-digits <n>] [--out <file>]' +
+  ' | ekwo export asientos --from <YYYY-MM-DD> --to <YYYY-MM-DD> [--account-digits <n>] [--out <file>]';
 
 const FEC_FLAGS = [...BOOKS_FLAGS, 'from', 'to', 'out'] as const;
 const SUENLACE_FLAGS = [...FEC_FLAGS, 'company-code', 'account-digits'] as const;
+const ASIENTOS_FLAGS = [...FEC_FLAGS, 'account-digits'] as const;
 
 interface Violation {
   line: number | null;
@@ -63,6 +66,17 @@ function written(
   line();
   note(dim(said));
   return violations.length > 0 ? EXIT_ERROR : EXIT_OK;
+}
+
+/** The invoices written with their VAT, and the ones kept as plain entries, each with its reason. */
+function invoicesSaid(invoices: number, kept: InvoiceAsEntry[]): { pairs: Array<[string, string]>; lines: string[] } {
+  return {
+    pairs: [['invoices', `${invoices} with their VAT${kept.length > 0 ? dim(`, ${kept.length} as plain entries`) : ''}`]],
+    lines: kept.length === 0 ? [] : [
+      `${kept.length} invoice(s) written as plain entries, the file being unable to carry them as invoices beyond doubt:`,
+      ...kept.map((k) => `  ${k.document} (${k.entry}): ${k.reason}`),
+    ],
+  };
 }
 
 async function fec(args: ParsedArgs, deps: BooksDeps): Promise<number> {
@@ -109,20 +123,33 @@ async function suenlace(args: ParsedArgs, deps: BooksDeps): Promise<number> {
   // Records of plain ASCII, each ended by CR LF: one byte a character.
   await writeFile(out, file, 'latin1');
   setResult({ ...result, written_to: out });
-  const kept = result.invoices_as_entries;
   return written(
     `SUENLACE.DAT of ${company.name}, ${from} to ${to}`,
     out,
     result.lines,
     result.violations,
     'Every entry of the period on the accounts of the books, from fec_lines(), for the enlace contable of the receiving application: a posted invoice or credit note with its VAT, so that the application fills its VAT books, and every other entry as it stands.',
-    {
-      pairs: [['invoices', `${result.invoices} with their VAT${kept.length > 0 ? dim(`, ${kept.length} as plain entries`) : ''}`]],
-      lines: kept.length === 0 ? [] : [
-        `${kept.length} invoice(s) written as plain entries, the file being unable to carry them as invoices beyond doubt:`,
-        ...kept.map((k) => `  ${k.document} (${k.entry}): ${k.reason}`),
-      ],
-    },
+    invoicesSaid(result.invoices, result.invoices_as_entries),
+  );
+}
+
+async function asientos(args: ParsedArgs, deps: BooksDeps): Promise<number> {
+  rejectUnknownFlags(args, ASIENTOS_FLAGS);
+  const { from, to } = period(args);
+  const accountDigits = numberFlag(args, 'account-digits');
+  const { backend, company } = await openBooks(args, deps);
+  const { file, ...result } = await generateAsientos(backend, { company_id: company.id, from, to, account_digits: accountDigits });
+  const out = stringFlag(args, 'out') ?? result.filename;
+  await writeFile(out, file, 'latin1');
+  setResult({ ...result, written_to: out });
+  const said = invoicesSaid(result.invoices, result.invoices_as_entries);
+  return written(
+    `Asientos of ${company.name}, ${from} to ${to}`,
+    out,
+    result.lines,
+    result.violations,
+    'Every entry of the period on the accounts of the books, from fec_lines(), for the Importador de Asientos of the receiving application: the number and the bases of an invoice on its VAT lines, so that the application fills its VAT books.',
+    { ...said, pairs: [['currency', result.currency], ...said.pairs] },
   );
 }
 
@@ -130,5 +157,6 @@ export async function exportCommand(args: ParsedArgs, deps: BooksDeps = {}): Pro
   const format = args.positional[0];
   if (format === 'fec') return await fec(args, deps);
   if (format === 'suenlace') return await suenlace(args, deps);
+  if (format === 'asientos') return await asientos(args, deps);
   throw new UsageError(`${format === undefined ? 'missing_argument: the format' : `unknown_format: ${format}`}. ${USAGE}`);
 }

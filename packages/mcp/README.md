@@ -264,6 +264,7 @@ once the list is whole; every row comes on exactly one page.
 | `set_document_analytics` | Writes one analytic split on every ledger line of a posted document that carries one — income, expense, fixed assets — replacing the shares of the axes it names, so `analytic_report` gives the document to those values. Refused by name for a draft (split on its own lines), a value retired or of another company, an axis over 100 %, a locked period or a closed year. The document and its entry do not move |
 | `generate_fec` | The French FEC as text, with its checks and its filename, for a company that keeps French books |
 | `generate_suenlace` | SUENLACE.DAT as text, the input link file an accounting application imports — the posted invoices with their VAT, the other entries as they stand — with what it would refuse; the company number and the digits of an account there are the user's |
+| `generate_asientos` | The entries of a period as the text file a Spanish accounting application imports through its *Importador de Asientos* — the number and the bases of a domestic invoice on its VAT lines, the other entries as they stand — with what it would refuse; the digits of an account there are the user's |
 | `read_audit_log` | Who changed what and when: the configuration of a company, and the acts that change a state. Append-only for every client; only the database writes it |
 | `get_preferences` | What you prefer, and the language chain to read labels with |
 | `list_invitations` | Who has been invited into a company and not yet joined |

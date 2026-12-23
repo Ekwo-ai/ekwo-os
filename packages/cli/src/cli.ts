@@ -280,11 +280,13 @@ ${bold('Connecting')} ${dim('(every command)')}
               balance sheets and income statements the company can be presented
               on; with one, that statement line by line in the order the scheme
               prints it, and every account no line catches. It files nothing.
-  ${cyan('export')}      fec | suenlace --from <date> --to <date> [--out <file>] — every
-              entry of the period written to a file another program reads: the
-              FEC, or SUENLACE.DAT for the enlace contable of an accounting
-              application, which also takes --company-code <n>, the company
-              there, and [--account-digits <n>], the length of its accounts.
+  ${cyan('export')}      fec | suenlace | asientos --from <date> --to <date>
+              [--out <file>] — every entry of the period written to a file
+              another program reads: the FEC, SUENLACE.DAT for the enlace
+              contable of an accounting application, or the text file of the
+              Importador de Asientos of another. suenlace also takes
+              --company-code <n>, the company there; both take
+              [--account-digits <n>], the length of its accounts.
               The rules the file breaks are listed, and end on exit code 1.
   ${cyan('close')}       month <YYYY-MM> | year <name|id> [--final] — a month closed by
               moving the lock date to its last day; a financial year closed by

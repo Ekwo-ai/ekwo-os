@@ -29,7 +29,8 @@ import {
   type SuenlaceLine,
   type SuenlaceViolation,
 } from '@ekwo-ai/suenlace';
-import { BooksError, type Backend, type Filter, type Row } from './backend.js';
+import { BooksError, type Backend, type Row } from './backend.js';
+import { decimal, documentNumber, ledgerCents, readInvoiceLedger, type InvoiceAsEntry, type InvoiceLedger } from './posted-invoices.js';
 import { type PeriodArgs } from './reports.js';
 import { onlyVisible as only } from './shared.js';
 
@@ -40,14 +41,6 @@ export interface GenerateSuenlaceArgs extends PeriodArgs {
   account_digits?: number | undefined;
 }
 
-/** A posted invoice of the period written as a plain entry, and why. */
-export interface SuenlaceInvoiceAsEntry {
-  document: string;
-  /** The number of its entry, whose lines are the records `0` it is written as. */
-  entry: string;
-  reason: string;
-}
-
 export interface SuenlaceExport {
   period: { from: string; to: string };
   /** How many lines of entries the file holds, plain or as invoices. */
@@ -55,7 +48,7 @@ export interface SuenlaceExport {
   /** How many posted invoices and credit notes are written as invoices, with their VAT. */
   invoices: number;
   /** Posted invoices and credit notes written as plain entries instead, each with its reason. */
-  invoices_as_entries: SuenlaceInvoiceAsEntry[];
+  invoices_as_entries: InvoiceAsEntry[];
   /** What the receiving application would refuse or misread; empty when the file is clean. */
   violations: SuenlaceViolation[];
   /** The name the receiving application looks for. */
@@ -112,140 +105,13 @@ const SUBTYPE: Readonly<Record<SuenlaceInvoiceKind, Readonly<Record<string, stri
   investment: {},
 };
 
-const INVOICE_TYPES = ['sale_invoice', 'sale_credit_note', 'purchase_invoice', 'purchase_credit_note'];
-
-/** How many ids go in one `in` filter, so that a year of invoices never makes a request too long. */
-const BATCH = 100;
-
-async function selectIn(
-  backend: Backend,
-  table: string,
-  columns: string[],
-  column: string,
-  ids: readonly string[],
-  where: Filter[] = [],
-): Promise<Row[]> {
-  const out: Row[] = [];
-  for (let i = 0; i < ids.length; i += BATCH) {
-    out.push(
-      ...(await backend.select<Row>({
-        table,
-        columns,
-        where: [...where, { column, op: 'in', value: ids.slice(i, i + BATCH) as string[] }],
-      })),
-    );
-  }
-  return out;
-}
-
 /** A ledger amount as cents. The company keeps its books in euros, two decimals. */
-function cents(value: unknown): bigint {
-  const match = /^(-)?(\d+)(?:\.(\d*))?$/.exec(String(value ?? '0').trim());
-  if (match === null) throw new BooksError(`suenlace_refused: ${String(value)} is not an amount`);
-  const fraction = (match[3] ?? '').padEnd(2, '0');
-  if (/[1-9]/.test(fraction.slice(2))) throw new BooksError(`suenlace_refused: ${String(value)} is finer than the cent`);
-  const magnitude = BigInt(match[2] as string) * 100n + BigInt(fraction.slice(0, 2));
-  return match[1] === '-' ? -magnitude : magnitude;
-}
+const cents = (value: unknown): bigint => ledgerCents(value, 'suenlace_refused');
 
 /** `n / d` to the nearest whole number, half away from zero. */
 function rounded(n: bigint, d: bigint): bigint {
   const [num, den] = d < 0n ? [-n, -d] : [n, d];
   return (2n * num + (num >= 0n ? den : -den)) / (2n * den);
-}
-
-function decimal(value: bigint): string {
-  const negative = value < 0n;
-  const digits = (negative ? -value : value).toString().padStart(3, '0');
-  return `${negative ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
-}
-
-interface Ledger {
-  entries: Map<string, Row>;
-  documents: Map<string, Row>;
-  lines: Map<string, Row[]>;
-  accounts: Map<string, Row>;
-  taxes: Map<string, Row>;
-  contacts: Map<string, Row>;
-  corrected: Map<string, Row>;
-}
-
-/** The posted invoices and credit notes of the period, with all their entries need. */
-async function readLedger(backend: Backend, args: GenerateSuenlaceArgs): Promise<Ledger> {
-  const entries = (
-    await backend.select<Row>({
-      table: 'entries',
-      columns: ['id', 'number', 'entry_date::text', 'description', 'document_id'],
-      where: [
-        { column: 'company_id', op: 'eq', value: args.company_id },
-        { column: 'state', op: 'eq', value: 'posted' },
-        { column: 'entry_date', op: 'gte', value: args.from },
-        { column: 'entry_date', op: 'lte', value: args.to },
-      ],
-    })
-  ).filter((e) => e['document_id'] !== null && e['document_id'] !== undefined);
-  const documents = (
-    await selectIn(
-      backend,
-      'documents',
-      ['id', 'doc_type', 'state', 'number', 'supplier_reference', 'document_date::text', 'contact_id', 'reversed_document_id', 'entry_id'],
-      'id',
-      [...new Set(entries.map((e) => String(e['document_id'])))],
-      [{ column: 'doc_type', op: 'in', value: INVOICE_TYPES }],
-    )
-  ).filter((d) => d['entry_id'] !== null);
-  // An invoice is the entry its document names; a reversal of it is a plain entry.
-  const invoiceEntries = entries.filter((e) => documents.some((d) => d['id'] === e['document_id'] && d['entry_id'] === e['id']));
-  const lines = await selectIn(
-    backend,
-    'entry_lines',
-    ['entry_id', 'sequence', 'account_id', 'debit::text', 'credit::text', 'tax_id', 'tax_line', 'posting_type', 'contact_id'],
-    'entry_id',
-    invoiceEntries.map((e) => String(e['id'])),
-  );
-  const accounts = await selectIn(backend, 'accounts', ['id', 'code', 'name'], 'id', [...new Set(lines.map((l) => String(l['account_id'])))]);
-  const taxes = await backend.select<Row>({
-    table: 'taxes',
-    columns: ['id', 'code', 'amount_type', 'amount::text', 'treatment', 'tax_kind'],
-    where: [{ column: 'company_id', op: 'eq', value: args.company_id }],
-  });
-  const contacts = await selectIn(
-    backend,
-    'contacts',
-    ['id', 'name', 'tax_number', 'postal_code'],
-    'id',
-    [...new Set(documents.map((d) => d['contact_id']).filter((c): c is string => typeof c === 'string'))],
-  );
-  const corrected = await selectIn(
-    backend,
-    'documents',
-    ['id', 'number', 'supplier_reference', 'document_date::text'],
-    'id',
-    [...new Set(documents.map((d) => d['reversed_document_id']).filter((c): c is string => typeof c === 'string'))],
-  );
-
-  const byId = (rows: Row[]): Map<string, Row> => new Map(rows.map((r) => [String(r['id']), r]));
-  const grouped = new Map<string, Row[]>();
-  for (const line of lines.sort((a, b) => Number(a['sequence']) - Number(b['sequence']))) {
-    const key = String(line['entry_id']);
-    grouped.set(key, [...(grouped.get(key) ?? []), line]);
-  }
-  return {
-    entries: byId(invoiceEntries),
-    documents: byId(documents),
-    lines: grouped,
-    accounts: byId(accounts),
-    taxes: byId(taxes),
-    contacts: byId(contacts),
-    corrected: byId(corrected),
-  };
-}
-
-/** The number an invoice is known by: ours on a sale, the supplier's on a purchase. */
-function documentNumber(doc: Row, purchase: boolean): string {
-  const own = doc['number'] === null ? null : String(doc['number']);
-  const theirs = doc['supplier_reference'] === null ? null : String(doc['supplier_reference']);
-  return (purchase ? (theirs ?? own) : (own ?? theirs)) ?? '';
 }
 
 /**
@@ -255,7 +121,7 @@ function documentNumber(doc: Row, purchase: boolean): string {
  * bases in proportion when there are several, the last one taking the cent
  * left over.
  */
-function readInvoice(entry: Row, ledger: Ledger): SuenlaceInvoice | string {
+function readInvoice(entry: Row, ledger: InvoiceLedger): SuenlaceInvoice | string {
   const doc = ledger.documents.get(String(entry['document_id'])) as Row;
   if (doc['state'] !== 'posted') return `the document is ${String(doc['state'])}`;
   const type = String(doc['doc_type']);
@@ -401,9 +267,9 @@ export async function generateSuenlace(backend: Backend, args: GenerateSuenlaceA
     p_from: args.from,
     p_to: args.to,
   });
-  const ledger = await readLedger(backend, args);
+  const ledger = await readInvoiceLedger(backend, args);
   const invoices: SuenlaceInvoice[] = [];
-  const asEntries: SuenlaceInvoiceAsEntry[] = [];
+  const asEntries: InvoiceAsEntry[] = [];
   const asInvoice = new Set<string>();
   for (const entry of ledger.entries.values()) {
     const read = readInvoice(entry, ledger);

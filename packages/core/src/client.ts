@@ -23,6 +23,7 @@ import { BooksError, type Backend, type Row } from './books/backend.js';
 import { contactStatementAnswer, contactStatementRows } from './books/contacts.js';
 import { taxReturn } from './books/declarations.js';
 import { generateFec } from './books/fec.js';
+import { generateAsientos, type AsientosExport } from './books/asientos.js';
 import { generateSuenlace, type SuenlaceExport } from './books/suenlace.js';
 import { financialAnalysis } from './books/financial-statements.js';
 import { postDocument } from './books/documents.js';
@@ -296,6 +297,22 @@ export class EkwoClient {
         from: range.from,
         to: range.to,
         company_code: target.companyCode,
+        account_digits: target.accountDigits,
+      }),
+    );
+  }
+
+  /**
+   * The text file of the *Importador de Asientos* for a period: every entry on the
+   * accounts of the books, and what the receiving application would refuse
+   * (`violations`). `accountDigits` is how many digits its accounts have.
+   */
+  async asientos(range: PeriodRange, target: { accountDigits?: number } = {}): Promise<AsientosExport> {
+    return this.answer('fec_lines', async () =>
+      generateAsientos(this.backend, {
+        company_id: range.companyId,
+        from: range.from,
+        to: range.to,
         account_digits: target.accountDigits,
       }),
     );

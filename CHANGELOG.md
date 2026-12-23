@@ -51,6 +51,17 @@ somewhere has already run it.
   sequence that tells two invoices apart is; two invoices of one kind that
   come out the same are reported (`invoice_number_collision`).
 
+- **`ekwo export asientos`**, and the MCP tool **`generate_asientos`**: the
+  entries of a period as the text file a Spanish accounting application
+  imports under *Importador de Asientos*, written by `generateAsientos()` of
+  `@ekwo-ai/core` (and `EkwoClient.asientos()`) from the publisher's manual. A
+  posted invoice whose VAT is all domestic carries its number and its bases on
+  its VAT lines, so that the application fills its VAT books; any other
+  invoice, and every credit note, stays its plain entry and is listed with its
+  reason in `invoices_as_entries`. Accounts of the wrong length, two accounts
+  written the same and an entry that does not balance are named in
+  `violations`.
+
 ## [0.38.0] — 2026-12-15
 
 ### Added
