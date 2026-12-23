@@ -165,7 +165,7 @@ Since version 0.4.0 the pack says so in the shape the core reads:
 
 - **`einvoicing.profile` is `fatturapa`**, `mandatory_from` 2019-01-01,
   `obligation` `mandatory`. The file is written by
-  [`@ekwo-ai/fatturapa`](../../packages/formats/fatturapa/): FPR12 to a
+  [`@ekwo-ai/fatturapa`](../../packages/formats/invoice-formats/fatturapa/): FPR12 to a
   private party, FPA12 to the office of a public administration, TD01 for
   an invoice and TD04 for a credit note, under schema 1.2.4 and the
   Specifiche tecniche operative del formato 1.5 (20 November 2026), with

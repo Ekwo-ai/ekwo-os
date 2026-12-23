@@ -83,7 +83,7 @@ What this code does **not** say:
   parties on such an invoice: the structured file is written without them and
   names the seller by its registration number, which the published rules of
   Peppol accept (`family-o-vat-numbers` in
-  [`@ekwo-ai/peppol-ubl`](../../packages/formats/peppol-ubl/README.md)). The
+  [`@ekwo-ai/peppol-ubl`](../../packages/formats/invoice-formats/peppol-ubl/README.md)). The
   printed invoice keeps both numbers.
 
 **Supplies for vessels and aircraft** (Code, art. 42) carry no code. The

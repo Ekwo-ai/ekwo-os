@@ -435,7 +435,7 @@ without any operation sends nothing, and the count is per PA.
 
 **What the pack declares.** `einvoicing.fiscalisation` is a reporting
 regime: format `fr-ereporting` (flow 10 of the external specifications,
-written by [`@ekwo-ai/fr-ereporting`](../../packages/formats/fr-ereporting/):
+written by [`@ekwo-ai/fr-ereporting`](../../packages/formats/invoice-formats/fr-ereporting/):
 `ekwo einvoice report`, `einvoicing_report`), `submission.mode` `batch` through the
 `accredited_platform`, with the eight cadences of the table above — `who` is
 `real_normal_monthly`, `real_normal_quarterly`, `real_simplified` or

@@ -146,7 +146,7 @@ writes; the third is a fiscalisation regime the core chains.
 | **SII** — invoice records sent to the Agencia Tributaria within four days | Real Decreto 596/2016; Reglamento del IVA, art. 62.6 | Everyone on a monthly return, since 1 July 2017; optional for others |
 | **VERI*FACTU** — certified invoicing software | Real Decreto 1007/2023, as amended by Real Decreto-ley 15/2025 | Corporate income taxpayers before 1 January 2027, everyone else before 1 July 2027 |
 
-`einvoicing.profile` is `aeat-ubl`, the UBL invoice of the public solution (annex I of Orden HAC/1028/2026), written by [`@ekwo-ai/aeat-ubl`](../../packages/formats/aeat-ubl/) from the annex, the AEAT's business rules of annex I (version 0.1, 19 November 2026) and its list of business errors, published on its developers' portal; the brick's README lists what it checks and what it does not. The identifier scheme is `9920`, the Agencia Tributaria's NIF, for both the party and the VAT number.
+`einvoicing.profile` is `aeat-ubl`, the UBL invoice of the public solution (annex I of Orden HAC/1028/2026), written by [`@ekwo-ai/aeat-ubl`](../../packages/formats/invoice-formats/aeat-ubl/) from the annex, the AEAT's business rules of annex I (version 0.1, 19 November 2026) and its list of business errors, published on its developers' portal; the brick's README lists what it checks and what it does not. The identifier scheme is `9920`, the Agencia Tributaria's NIF, for both the party and the VAT number.
 
 What the books of this pack do not give the file, and the file therefore reports rather than invents:
 
