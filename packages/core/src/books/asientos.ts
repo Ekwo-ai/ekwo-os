@@ -23,7 +23,7 @@
  * receipts (fields 12 to 17), which depend on the records kept there.
  */
 
-import { type FecQueryRow } from '@ekwo-ai/fec';
+import { type FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import { BooksError, type Backend, type Row } from './backend.js';
 import {
   decimal,

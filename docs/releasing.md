@@ -241,6 +241,22 @@ version on npm is a version whose source can be read. The workflow
 (GitHub OIDC, no npm token), with a **provenance** statement linking each
 tarball to the commit and the run that built it.
 
+### The format packages
+
+The formats of `packages/formats/` are published as **three packages**, one
+per family — `@ekwo-ai/invoice-formats`, `@ekwo-ai/bank-statement-formats`
+and `@ekwo-ai/ledger-formats` — each format a subpath of its family
+(`@ekwo-ai/invoice-formats/peppol-ubl`). A new format is a folder of an
+existing family, an export line in its `package.json` and a test
+([`packages/formats/README.md`](../packages/formats/README.md#layout-and-adding-a-format)):
+it ships with the family's next release, and nothing is declared on npmjs.com.
+
+The names each format was published under until 0.38.0 are workspaces under
+`packages/formats/deprecated/`, each a package that only re-exports its
+subpath; they are published with every release like the others until they are
+removed (see *Names that changed before 1.0*). Removing one is deleting its
+folder: the publish list is read from the workspaces.
+
 ### One-time setup, on npmjs.com
 
 For each public package (the list is `npm run release:publish`; `npm run
@@ -395,6 +411,25 @@ stayed as they were.
 `vat_return` became `tax_return`, above. `bank_statements`,
 `import_bank_statement`, `financial_statement` and `tax_filings` already say
 which thing they are, and stay.
+
+### The format packages
+
+Each format was its own package until 0.38.0. From the next release, the
+formats are three family packages and each is imported from its subpath; the
+former names re-export the subpath unchanged, and are listed under
+*Deprecated* in the changelog. They keep answering for at least one minor
+release, and go before `1.0.0-rc.1`.
+
+| Until 0.38.0 | From the next release |
+|---|---|
+| `@ekwo-ai/peppol-ubl`, `@ekwo-ai/aeat-ubl`, `@ekwo-ai/factur-x`, `@ekwo-ai/factur-x/pdf`, `@ekwo-ai/fatturapa`, `@ekwo-ai/myinvois`, `@ekwo-ai/verifactu`, `@ekwo-ai/fr-ereporting`, `@ekwo-ai/invoice-pdf` | `@ekwo-ai/invoice-formats/<format>` — `factur-x/pdf` included |
+| `@ekwo-ai/camt053`, `@ekwo-ai/coda`, `@ekwo-ai/cfonb120`, `@ekwo-ai/csv-statement`, `@ekwo-ai/ponto-transactions`, `@ekwo-ai/qonto-transactions` | `@ekwo-ai/bank-statement-formats/<format>` |
+| `@ekwo-ai/fec`, `@ekwo-ai/xaf`, `@ekwo-ai/xbrl-cbso`, `@ekwo-ai/xbrl-cbso/pcmn`, `@ekwo-ai/ecdf`, `@ekwo-ai/des`, `@ekwo-ai/vd`, `@ekwo-ai/intra-consignment`, `@ekwo-ai/vat-consignment`, `@ekwo-ai/journal-items`, `@ekwo-ai/journal-report`, `@ekwo-ai/transaction-journal`, `@ekwo-ai/trial-balance` | `@ekwo-ai/ledger-formats/<format>` — `xbrl-cbso/pcmn` included |
+
+`suenlace` was never published under a name of its own: it is
+`@ekwo-ai/ledger-formats/suenlace` only. The `brick` a written file is
+recorded with (`einvoicing` documents, fiscal records) names the subpath from
+the next release; a record written before keeps the name it was written with.
 
 ### Former names already superseded
 

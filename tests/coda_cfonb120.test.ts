@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { readCamt053 } from '@ekwo-ai/camt053';
-import { ibanOf, readCfonb120 } from '@ekwo-ai/cfonb120';
-import { readCoda } from '@ekwo-ai/coda';
-import { file as cfonbFile } from '../packages/formats/cfonb120/test/build.js';
-import { file as codaFile, iban, type MovementSpec } from '../packages/formats/coda/test/build.js';
+import { readCamt053 } from '@ekwo-ai/bank-statement-formats/camt053';
+import { ibanOf, readCfonb120 } from '@ekwo-ai/bank-statement-formats/cfonb120';
+import { readCoda } from '@ekwo-ai/bank-statement-formats/coda';
+import { file as cfonbFile } from '../packages/formats/bank-statement-formats/cfonb120/test/build.js';
+import { file as codaFile, iban, type MovementSpec } from '../packages/formats/bank-statement-formats/coda/test/build.js';
 import { freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { newCompany, type Fixture } from './helpers/factory.js';
 
@@ -41,7 +41,7 @@ interface Report {
 }
 
 const fixtures = (brick: string, name: string): string =>
-  readFileSync(join(repoRoot, 'packages', 'formats', brick, 'test', 'fixtures', name), 'utf8');
+  readFileSync(join(repoRoot, 'packages', 'formats', 'bank-statement-formats', brick, 'test', 'fixtures', name), 'utf8');
 
 let db: PGlite;
 let fx: Fixture;

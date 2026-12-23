@@ -41,9 +41,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
  */
 const ALLOWED = [
   // Normative material published by somebody else, kept as it was published.
-  ['packages/formats/peppol-ubl/test/', 'Peppol and CEN test material: the standard\'s own codelists, schematron and fixtures'],
-  ['packages/formats/vat-consignment/test/', 'XSD schemas of a national administration, kept as published'],
-  ['packages/formats/factur-x/test/', 'Factur-X and CII fixtures'],
+  ['packages/formats/invoice-formats/peppol-ubl/test/', 'Peppol and CEN test material: the standard\'s own codelists, schematron and fixtures'],
+  ['packages/formats/ledger-formats/vat-consignment/test/', 'XSD schemas of a national administration, kept as published'],
+  ['packages/formats/invoice-formats/factur-x/test/', 'Factur-X and CII fixtures'],
   ['packages/cli/src/pack/vat-codes.ts', 'checks a pack against the VATEX list of EN 16931, whose codes are named VATEX-EU-*'],
   // Frozen history.
   ['CHANGELOG.md', 'a record of what was said at the time of each release'],

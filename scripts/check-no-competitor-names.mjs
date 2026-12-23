@@ -86,10 +86,10 @@ const COMPATIBILITY = new Set([
   'docs/compatibility.md',
   'packages/cli/src/commands/import.ts',
   'packages/mcp/src/tools/import-books.ts',
-  'packages/formats/journal-items/README.md',
-  'packages/formats/journal-report/README.md',
-  'packages/formats/transaction-journal/README.md',
-  'packages/formats/xaf/README.md',
+  'packages/formats/ledger-formats/journal-items/README.md',
+  'packages/formats/ledger-formats/journal-report/README.md',
+  'packages/formats/ledger-formats/transaction-journal/README.md',
+  'packages/formats/ledger-formats/xaf/README.md',
 ]);
 
 const pattern = new RegExp(

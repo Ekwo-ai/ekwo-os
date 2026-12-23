@@ -19,7 +19,7 @@ import {
   quoteStatusLabel,
   undoDocumentAnswer,
 } from '../packages/core/src/index.js';
-import { INVOICE_LABELS } from '../packages/formats/invoice-pdf/src/index.js';
+import { INVOICE_LABELS } from '../packages/formats/invoice-formats/invoice-pdf/src/index.js';
 import { asUser, EVERY_FEATURE_SINCE, expectError, freshDatabase, one, rows } from './helpers/db.js';
 import { backendFor, record } from './mcp/helpers.js';
 import { newCompany, newContact, newDocument, type Fixture } from './helpers/factory.js';

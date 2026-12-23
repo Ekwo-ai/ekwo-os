@@ -166,7 +166,7 @@ no counterpart here.
 
 ### To the Peppol invoice
 
-[`@ekwo-ai/peppol-ubl`](../packages/formats/peppol-ubl/) reads one row of
+[`@ekwo-ai/invoice-formats/peppol-ubl`](../packages/formats/invoice-formats/peppol-ubl/) reads one row of
 `document_header`, the rows of `document_line_items` and the rows of
 `document_tax_summary`, under the column names above, and only those: a posted
 sale comes out with every rule met, with no join to a table and no option.
@@ -178,7 +178,7 @@ no code (BR-O-10).
 
 ### To the Factur-X invoice object
 
-[`@ekwo-ai/factur-x`](../packages/formats/factur-x/) takes a plain
+[`@ekwo-ai/invoice-formats/factur-x`](../packages/formats/invoice-formats/factur-x/) takes a plain
 invoice object and emits EN 16931 CII XML. It lives in this repository under
 `packages/formats/`, and you add it on top of the ledger when you need it;
 `@ekwo-ai/core` does not depend on it. The mapping is therefore written here
@@ -230,7 +230,7 @@ above says: `number` → `number` (BT-1), `document_date` → `issueDate` (BT-2)
 
 `fec_lines(company_id, from, to)` returns the eighteen columns: the opening
 balances of the financial year first, then its movements in chronological
-order. `generateFec()` in `@ekwo-ai/fec` turns them into the file, and
+order. `generateFec()` in `@ekwo-ai/ledger-formats/fec` turns them into the file, and
 `checkFec()` applies the file-level rules — mandatory fields, one side per
 line, each entry balancing — before you hand it over.
 

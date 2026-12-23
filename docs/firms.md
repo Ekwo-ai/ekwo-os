@@ -109,7 +109,7 @@ In the open core, your clients are free: never counted, licensed or charged for.
 
 Where the format of a country allows it, you deposit the returns of all your
 clients in one file, as their representative. The Belgian periodic VAT return does: the brick
-[`@ekwo-ai/vat-consignment`](../packages/formats/vat-consignment/README.md)
+[`@ekwo-ai/ledger-formats/vat-consignment`](../packages/formats/ledger-formats/vat-consignment/README.md)
 writes one `VATConsignment` holding as many declarations as it is given, under
 the `Representative` who files them — each taken from the figures that company
 froze, never recomputed.

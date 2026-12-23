@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { checkFec, fromQueryRow, generateFec, type FecQueryRow } from '@ekwo-ai/fec';
+import { checkFec, fromQueryRow, generateFec, type FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import { asUser, expectError, freshDatabase, one, repoRoot, rows, withoutTrigger } from './helpers/db.js';
 import {
   DEMO_OWNER,
@@ -13,7 +13,7 @@ import {
   type Fixture,
 } from './helpers/factory.js';
 
-// The format itself is tested where it lives, in `packages/formats/fec`. What
+// The format itself is tested where it lives, in `packages/formats/ledger-formats/fec`. What
 // is tested here is the join: that `fec_lines()` returns the columns the brick
 // reads, under the names it reads them by. Nothing but this file knows both.
 

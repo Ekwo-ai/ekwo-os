@@ -48,25 +48,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ekwo-ai/aeat-ubl": "^0.38.0",
-    "@ekwo-ai/camt053": "^0.38.0",
-    "@ekwo-ai/cfonb120": "^0.38.0",
-    "@ekwo-ai/coda": "^0.38.0",
-    "@ekwo-ai/csv-statement": "^0.38.0",
-    "@ekwo-ai/factur-x": "^0.38.0",
-    "@ekwo-ai/fatturapa": "^0.38.0",
-    "@ekwo-ai/fec": "^0.38.0",
-    "@ekwo-ai/fr-ereporting": "^0.38.0",
-    "@ekwo-ai/invoice-pdf": "^0.38.0",
-    "@ekwo-ai/journal-items": "^0.38.0",
-    "@ekwo-ai/journal-report": "^0.38.0",
-    "@ekwo-ai/myinvois": "^0.38.0",
-    "@ekwo-ai/peppol-ubl": "^0.38.0",
-    "@ekwo-ai/suenlace": "^0.38.0",
-    "@ekwo-ai/transaction-journal": "^0.38.0",
-    "@ekwo-ai/trial-balance": "^0.38.0",
-    "@ekwo-ai/verifactu": "^0.38.0",
-    "@ekwo-ai/xaf": "^0.38.0"
+    "@ekwo-ai/bank-statement-formats": "^0.38.0",
+    "@ekwo-ai/invoice-formats": "^0.38.0",
+    "@ekwo-ai/ledger-formats": "^0.38.0",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "pdf-lib": "^1.17.1"
   },
   "peerDependencies": {
     "@supabase/supabase-js": "^2.0.0"

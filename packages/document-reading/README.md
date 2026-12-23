@@ -59,8 +59,8 @@ the structured outputs of the main providers take it.
 
 Tells a PDF from XML by the first bytes and CII from UBL by the root, and
 reads with `readFacturX()` / `readCii()` of
-[`@ekwo-ai/factur-x`](../formats/factur-x/) or `readUbl()` of
-[`@ekwo-ai/peppol-ubl`](../formats/peppol-ubl/). Returns their
+[`@ekwo-ai/invoice-formats/factur-x`](../formats/invoice-formats/factur-x/) or `readUbl()` of
+[`@ekwo-ai/invoice-formats/peppol-ubl`](../formats/invoice-formats/peppol-ubl/). Returns their
 `{ invoice, violations }`, or `undefined` for a file that holds no
 e-invoice — a photograph, a PDF without XML, an XML that is not an invoice,
 a file over the limits — so the caller reads it the other way. The readers

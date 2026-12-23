@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EINVOICE_FORMATS, type EinvoiceSource } from '@ekwo-ai/core';
-import { CASES } from '../packages/formats/peppol-ubl/test/fixtures/cases.js';
+import { CASES } from '../packages/formats/invoice-formats/peppol-ubl/test/fixtures/cases.js';
 
 /**
  * A sale outside the scope of VAT, as each format of EN 16931 writes it.
@@ -18,7 +18,7 @@ import { CASES } from '../packages/formats/peppol-ubl/test/fixtures/cases.js';
  * three views publish it.
  */
 const given = CASES.find((each) => each.name === 'family-o-vat-numbers');
-if (given === undefined) throw new Error('the case family-o-vat-numbers is gone from the fixtures of @ekwo-ai/peppol-ubl');
+if (given === undefined) throw new Error('the case family-o-vat-numbers is gone from the fixtures of @ekwo-ai/invoice-formats/peppol-ubl');
 
 const source: EinvoiceSource = {
   header: given.input.header as unknown as EinvoiceSource['header'],

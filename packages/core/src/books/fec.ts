@@ -1,12 +1,12 @@
 /**
  * The French FEC — the *Fichier des Écritures Comptables* — of a period: the
  * lines `fec_lines()` returns, checked against the rules of the format
- * (`checkFec()`) and written by `@ekwo-ai/fec`, with the name the file takes
+ * (`checkFec()`) and written by `@ekwo-ai/ledger-formats/fec`, with the name the file takes
  * where the company has a nine-digit SIREN. It lived in the MCP server, and a
  * second copy without the check in `EkwoClient`, until both called it here.
  */
 
-import { checkFec, fecFileName, fromQueryRow, generateFec as renderFec, type FecOptions, type FecQueryRow } from '@ekwo-ai/fec';
+import { checkFec, fecFileName, fromQueryRow, generateFec as renderFec, type FecOptions, type FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import { type Backend, type Row } from './backend.js';
 import { type PeriodArgs } from './reports.js';
 import { onlyVisible as only } from './shared.js';

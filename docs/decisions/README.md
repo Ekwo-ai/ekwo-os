@@ -117,7 +117,7 @@ consequence.
 
 ## Formats and modules
 
-- [0048](0048-format-libraries-are-mit-one-package-per-format.md) — Format libraries are MIT, one package per format
+- [0048](0048-format-libraries-are-mit-one-module-per-format.md) — Format libraries are MIT, one module per format
 - [0049](0049-a-statement-reader-reports-and-never-corrects.md) — A statement reader reports and never corrects
 - [0050](0050-an-invoice-is-written-from-the-books.md) — An invoice file is written from the books
 - [0051](0051-a-module-has-its-own-schema.md) — A module has its own schema and posts through a function

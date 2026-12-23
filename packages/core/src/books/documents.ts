@@ -9,7 +9,7 @@
  * draft documents and their lines.
  */
 
-import { labelsFor, type InvoiceLabels } from '@ekwo-ai/invoice-pdf';
+import { labelsFor, type InvoiceLabels } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Filter, type Row, type SocleBackend } from './backend.js';
 import * as columns from './columns.js';
 import { amountIn, moneyFields } from './format.js';

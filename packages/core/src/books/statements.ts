@@ -10,14 +10,14 @@
  */
 
 import { createHash } from 'node:crypto';
-import { StatementFileError, readCamt053 } from '@ekwo-ai/camt053';
-import { StatementFileError as Cfonb120FileError, readCfonb120 } from '@ekwo-ai/cfonb120';
-import { StatementFileError as CodaFileError, readCoda } from '@ekwo-ai/coda';
+import { StatementFileError, readCamt053 } from '@ekwo-ai/bank-statement-formats/camt053';
+import { StatementFileError as Cfonb120FileError, readCfonb120 } from '@ekwo-ai/bank-statement-formats/cfonb120';
+import { StatementFileError as CodaFileError, readCoda } from '@ekwo-ai/bank-statement-formats/coda';
 import {
   StatementFileError as CsvFileError,
   readCsvStatement,
   type CsvStatementProfile,
-} from '@ekwo-ai/csv-statement';
+} from '@ekwo-ai/bank-statement-formats/csv-statement';
 import type { StatementFormat } from '../bank.js';
 import { BooksError, backendSupports, type Backend, type Row } from './backend.js';
 import { bankAccountOf, profileOf } from './bank-accounts.js';
@@ -30,13 +30,13 @@ const STATEMENT_MIME_TYPES: Record<StatementFormat, string> = {
   csv: 'text/csv',
 };
 
-export type { CsvStatementColumns, CsvStatementProfile } from '@ekwo-ai/csv-statement';
+export type { CsvStatementColumns, CsvStatementProfile } from '@ekwo-ai/bank-statement-formats/csv-statement';
 /**
  * The tokenizer the CSV reader splits a file with (RFC 4180, the separator
  * given): for a client that shows a preview of a file before a profile is
  * chosen for it, so the preview splits the rows exactly as the reader will.
  */
-export { parseCsv, type CsvRow } from '@ekwo-ai/csv-statement';
+export { parseCsv, type CsvRow } from '@ekwo-ai/bank-statement-formats/csv-statement';
 
 /**
  * What a reader needs and a file does not say. Each is for the formats it
@@ -99,7 +99,7 @@ export function readStatementFile(format: StatementFormat, content: string, opti
   if (format === 'csv' && profile === undefined) {
     throw new BooksError('csv_profile_required: a CSV is read with the profile of its columns, and none was given', {
       code: 'csv_profile_required',
-      hint: 'Nothing was imported. Give the profile — the delimiter, the date format, the decimal mark and which column is the date and the amount — as @ekwo-ai/csv-statement describes it.',
+      hint: 'Nothing was imported. Give the profile — the delimiter, the date format, the decimal mark and which column is the date and the amount — as @ekwo-ai/bank-statement-formats/csv-statement describes it.',
     });
   }
   try {
@@ -225,7 +225,7 @@ async function csvOptions(backend: Backend, args: ImportStatementFileArgs): Prom
   if (profile === undefined) {
     throw new BooksError('csv_profile_required: a CSV is read with the profile of its columns, and none was given nor kept on this bank account', {
       code: 'csv_profile_required',
-      hint: 'Nothing was imported. Give the profile — the delimiter, the date format, the decimal mark and which column is the date and the amount — as @ekwo-ai/csv-statement describes it. Once a file of this account is imported with it, the account keeps it for the next one.',
+      hint: 'Nothing was imported. Give the profile — the delimiter, the date format, the decimal mark and which column is the date and the amount — as @ekwo-ai/bank-statement-formats/csv-statement describes it. Once a file of this account is imported with it, the account keeps it for the next one.',
     });
   }
   const identifier = [account['iban'], account['account_identifier'], account['id']].find(

@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 // --- The published UBL schema, from the brick's own fixtures ----------------
-const xsd = join(repoRoot, 'packages', 'formats', 'peppol-ubl', 'test', 'xsd');
+const xsd = join(repoRoot, 'packages', 'formats', 'invoice-formats', 'peppol-ubl', 'test', 'xsd');
 const common = readdirSync(join(xsd, 'common'))
   .filter((name) => name.endsWith('.xsd'))
   .map((name) => ({ fileName: `common/${name}`, contents: readFileSync(join(xsd, 'common', name), 'utf8') }));

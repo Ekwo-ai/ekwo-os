@@ -34,7 +34,7 @@ import {
   type ReceivedPaymentMeans,
   type ReceivedTax,
   type ReceivedViolation,
-} from '@ekwo-ai/factur-x';
+} from '@ekwo-ai/invoice-formats/factur-x';
 
 /** Changed with every change of the schema or of the words below; a product writes it in the log of every reading. */
 export const READING_VERSION = '2026-10-22';
@@ -548,7 +548,7 @@ export function readingOf<E = unknown>(answer: unknown): ModelReading<E> | undef
 
 /**
  * The UN/ECE code of a printed unit, where the list of words of
- * `@ekwo-ai/factur-x` knows it; null where it does not, rather than the
+ * `@ekwo-ai/invoice-formats/factur-x` knows it; null where it does not, rather than the
  * `C62` that list falls back to — and so null for a printed "unit" too,
  * which the model is asked to code itself.
  */

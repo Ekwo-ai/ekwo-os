@@ -11,7 +11,7 @@ import {
   valuesFromFactKeys,
   type CbsoInput,
   type FactKeyLine,
-} from '@ekwo-ai/xbrl-cbso';
+} from '@ekwo-ai/ledger-formats/xbrl-cbso';
 import { asUser, freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { DEMO_OWNER, demoCompanyId } from './helpers/factory.js';
 

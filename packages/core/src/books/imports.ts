@@ -16,15 +16,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFec, type ImportedBooks, type ImportedLine } from '@ekwo-ai/fec';
-import { readOpenItems, readTrialBalance, type ImportedOpenItems } from '@ekwo-ai/trial-balance';
-import { readJournalItems } from '@ekwo-ai/journal-items';
-import { readJournalReport, type DateOrder } from '@ekwo-ai/journal-report';
-import { readTransactionJournal } from '@ekwo-ai/transaction-journal';
-import { readXaf } from '@ekwo-ai/xaf';
+import { readFec, type ImportedBooks, type ImportedLine } from '@ekwo-ai/ledger-formats/fec';
+import { readOpenItems, readTrialBalance, type ImportedOpenItems } from '@ekwo-ai/ledger-formats/trial-balance';
+import { readJournalItems } from '@ekwo-ai/ledger-formats/journal-items';
+import { readJournalReport, type DateOrder } from '@ekwo-ai/ledger-formats/journal-report';
+import { readTransactionJournal } from '@ekwo-ai/ledger-formats/transaction-journal';
+import { readXaf } from '@ekwo-ai/ledger-formats/xaf';
 import { BooksError, type Backend, type Row } from './backend.js';
 
-export type { ImportedBooks, ImportedLine } from '@ekwo-ai/fec';
+export type { ImportedBooks, ImportedLine } from '@ekwo-ai/ledger-formats/fec';
 
 /** The sources an import reads, each by one brick of `packages/formats/`. */
 export const BOOK_SOURCES = ['trial-balance', 'fec', 'journal-items', 'journal-report', 'transaction-journal', 'xaf'] as const;
@@ -700,7 +700,7 @@ export interface ImportBooksArgs {
   opening_date?: string | undefined;
   /**
    * The invoices and credit notes still open on the day of the opening, as
-   * CSV (`readOpenItems()` of `@ekwo-ai/trial-balance`). Each becomes a
+   * CSV (`readOpenItems()` of `@ekwo-ai/ledger-formats/trial-balance`). Each becomes a
    * posted document carrying its share of the receivable or payable balance.
    */
   open_items?: BookFile | undefined;

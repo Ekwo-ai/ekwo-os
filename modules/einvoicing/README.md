@@ -30,7 +30,7 @@ invoices.
 | posts to the ledger | no, and a test holds it to that |
 | MCP tools | `einvoicing_validate`, `einvoicing_issue`, `einvoicing_status`, `einvoicing_list`, `einvoicing_fiscalise`, `einvoicing_fiscalisation_status`, `einvoicing_report`, `einvoicing_clearance` |
 | command line | `ekwo einvoice validate`, `issue`, `status`, `list`, `fiscalise`, `fiscalisation`, `report`, `clearance` |
-| reporting bricks | `@ekwo-ai/fr-ereporting` (`fr-ereporting`) — the report of a period, TypeScript only: no table, no migration |
+| reporting bricks | `@ekwo-ai/invoice-formats/fr-ereporting` (`fr-ereporting`) — the report of a period, TypeScript only: no table, no migration |
 | version | 1.2.0 — clearance, the invoice the authority validates before it is issued (`20261019120000_einvoicing_clearance.sql`); 1.1.0 was fiscalisation, the chained record (`20261018015212_einvoicing_fiscalisation.sql`, which reads the socle column of `20261018014537`) |
 
 ## What it holds
@@ -326,10 +326,10 @@ call.
 
 | Profile, as a pack declares it | Brick | Syntax |
 |---|---|---|
-| `peppol-bis-3` | `@ekwo-ai/peppol-ubl` | UBL 2.1, Peppol BIS Billing 3.0 |
-| `factur-x-en16931` | `@ekwo-ai/factur-x` | UN/CEFACT CII D16B, EN 16931 profile |
-| `myinvois` | `@ekwo-ai/myinvois` | UBL 2.1 in its JSON syntax, MyInvois e-Invoice version 1.1 |
-| `fatturapa` | `@ekwo-ai/fatturapa` | FatturaPA XML 1.2 (schema 1.2.4), FPR12 or FPA12, the file the Italian SdI clears |
+| `peppol-bis-3` | `@ekwo-ai/invoice-formats/peppol-ubl` | UBL 2.1, Peppol BIS Billing 3.0 |
+| `factur-x-en16931` | `@ekwo-ai/invoice-formats/factur-x` | UN/CEFACT CII D16B, EN 16931 profile |
+| `myinvois` | `@ekwo-ai/invoice-formats/myinvois` | UBL 2.1 in its JSON syntax, MyInvois e-Invoice version 1.1 |
+| `fatturapa` | `@ekwo-ai/invoice-formats/fatturapa` | FatturaPA XML 1.2 (schema 1.2.4), FPR12 or FPA12, the file the Italian SdI clears |
 
 Every other profile a pack declares is refused by name until its brick exists.
 Adding one is an entry in `EINVOICE_FORMATS` (`packages/core/src/einvoicing/formats.ts`)
@@ -453,7 +453,7 @@ to do.
 - **The profiles without a brick**: every PINT, XRechnung, the national
   formats of platforms. Refused by name until a brick writes them.
 - **Keeping a PDF/A-3** for Factur-X. The visual invoice is rendered by
-  [`@ekwo-ai/invoice-pdf`](../../packages/formats/invoice-pdf/README.md), and
+  [`@ekwo-ai/invoice-formats/invoice-pdf`](../../packages/formats/invoice-formats/invoice-pdf/README.md), and
   `ekwo doc pdf --factur-x` (`render_invoice_pdf` with `factur_x`) embeds the
   CII in it; what this module keeps is still the XML alone, not the PDF.
 - **Lookup** of a recipient on a network: the folder cannot tell, and says so.

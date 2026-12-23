@@ -1,9 +1,9 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateIntraConsignment } from '@ekwo-ai/intra-consignment';
-import { generateDes } from '@ekwo-ai/des';
-import { generateEcdf } from '@ekwo-ai/ecdf';
-import { generateVd } from '@ekwo-ai/vd';
+import { generateIntraConsignment } from '@ekwo-ai/ledger-formats/intra-consignment';
+import { generateDes } from '@ekwo-ai/ledger-formats/des';
+import { generateEcdf } from '@ekwo-ai/ledger-formats/ecdf';
+import { generateVd } from '@ekwo-ai/ledger-formats/vd';
 import type { PackTax } from '../packages/cli/src/index.js';
 import { TREATMENT_CODES } from '../packages/cli/src/index.js';
 import { freshDatabase, one, rows } from './helpers/db.js';

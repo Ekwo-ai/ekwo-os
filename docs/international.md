@@ -283,7 +283,7 @@ identifier, the moment and the link, `rejected` by the authority or the buyer,
 `cancelled` — refusing every transition that cannot have happened and every
 cancellation or rejection after its window. The status names each posted sale
 without a validation. The document submitted is written by
-`@ekwo-ai/myinvois` through the ordinary path of issue: the tax type of each
+`@ekwo-ai/invoice-formats/myinvois` through the ordinary path of issue: the tax type of each
 tax and the classification of each line are attributes the pack gives
 (`tax_attributes`, `line_attributes`), and the identifiers LHDNM asks of both
 parties — a TIN, an SST registration — are `identifiers` of the company and
@@ -294,7 +294,7 @@ and `record_clearance_answer()`. Same family as
 Poland (KSeF), Italy (SdI), Saudi Arabia (ZATCA, phase 2), India (IRN), Mexico
 (CFDI) and Turkey, each a pack that can declare the same block — as the
 Italian pack does since 0.4.0, in format `fatturapa`, written by
-`@ekwo-ai/fatturapa`, with `verification` `none`: the SdI delivers or rejects
+`@ekwo-ai/invoice-formats/fatturapa`, with `verification` `none`: the SdI delivers or rejects
 the file and the invoice carries no link to it.
 
 **An obligation by size, and a threshold that moves by guideline.** LHDNM

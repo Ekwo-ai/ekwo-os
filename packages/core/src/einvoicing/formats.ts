@@ -21,15 +21,15 @@
  * the file does not hold, and the rule that wanted it is reported.
  */
 
-import { CUSTOMIZATION_ID, PeppolUblError, generatePeppolUbl, isOutsideScope } from '@ekwo-ai/peppol-ubl';
-import type { DocumentHeaderRow, DocumentLineRow, DocumentTaxRow } from '@ekwo-ai/peppol-ubl';
-import { computeTotals, generateCiiXml, GUIDELINES } from '@ekwo-ai/factur-x';
-import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/factur-x';
-import { MYINVOIS, MyInvoisError } from '@ekwo-ai/myinvois';
-import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/aeat-ubl';
-import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/aeat-ubl';
-import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/myinvois';
-import { FATTURAPA, FatturaPAError } from '@ekwo-ai/fatturapa';
+import { CUSTOMIZATION_ID, PeppolUblError, generatePeppolUbl, isOutsideScope } from '@ekwo-ai/invoice-formats/peppol-ubl';
+import type { DocumentHeaderRow, DocumentLineRow, DocumentTaxRow } from '@ekwo-ai/invoice-formats/peppol-ubl';
+import { computeTotals, generateCiiXml, GUIDELINES } from '@ekwo-ai/invoice-formats/factur-x';
+import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/invoice-formats/factur-x';
+import { MYINVOIS, MyInvoisError } from '@ekwo-ai/invoice-formats/myinvois';
+import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/invoice-formats/aeat-ubl';
+import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
+import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
+import { FATTURAPA, FatturaPAError } from '@ekwo-ai/invoice-formats/fatturapa';
 import { BooksError, type Row } from '../books/backend.js';
 
 /** One rule of the format a file breaks, named as the brick or the published rule names it. */
@@ -90,7 +90,7 @@ export interface EinvoiceFormat {
 }
 
 // ---------------------------------------------------------------------------
-// Peppol BIS Billing 3.0 — UBL 2.1, by @ekwo-ai/peppol-ubl
+// Peppol BIS Billing 3.0 — UBL 2.1, by @ekwo-ai/invoice-formats/peppol-ubl
 //
 // The brick was written for exactly this: it reads the three views as they
 // are, writes the figures as posted, and names every rule the file breaks. So
@@ -99,7 +99,7 @@ export interface EinvoiceFormat {
 
 const PEPPOL_BIS_3: EinvoiceFormat = {
   profile: 'peppol-bis-3',
-  brick: '@ekwo-ai/peppol-ubl',
+  brick: '@ekwo-ai/invoice-formats/peppol-ubl',
   syntax: 'UBL 2.1',
   mediaType: 'application/xml',
   specification: CUSTOMIZATION_ID,
@@ -131,7 +131,7 @@ const PEPPOL_BIS_3: EinvoiceFormat = {
 };
 
 // ---------------------------------------------------------------------------
-// Factur-X, EN 16931 profile — UN/CEFACT CII D16B, by @ekwo-ai/factur-x
+// Factur-X, EN 16931 profile — UN/CEFACT CII D16B, by @ekwo-ai/invoice-formats/factur-x
 //
 // The older brick. It takes a plain invoice object of JavaScript numbers,
 // computes its own totals and fills in what it is not given: a
@@ -456,7 +456,7 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
 
 const FACTUR_X_EN16931: EinvoiceFormat = {
   profile: 'factur-x-en16931',
-  brick: '@ekwo-ai/factur-x',
+  brick: '@ekwo-ai/invoice-formats/factur-x',
   syntax: 'UN/CEFACT CII D16B',
   mediaType: 'application/xml',
   specification: GUIDELINES.en16931,
@@ -464,7 +464,7 @@ const FACTUR_X_EN16931: EinvoiceFormat = {
 };
 
 // ---------------------------------------------------------------------------
-// MyInvois — UBL 2.1 in its JSON syntax, by @ekwo-ai/myinvois
+// MyInvois — UBL 2.1 in its JSON syntax, by @ekwo-ai/invoice-formats/myinvois
 //
 // The document a tax authority validates before the invoice is issued. The
 // brick reads the three views as they are and names every rule of the SDK the
@@ -605,7 +605,7 @@ const MYINVOIS_JSON: EinvoiceFormat = {
 };
 
 // ---------------------------------------------------------------------------
-// FatturaPA — the XML of the Sistema di Interscambio, by @ekwo-ai/fatturapa
+// FatturaPA — the XML of the Sistema di Interscambio, by @ekwo-ai/invoice-formats/fatturapa
 //
 // The file a tax authority checks, then delivers or rejects. The brick reads
 // the three views as they are and names every check of the SdI's list the
@@ -658,7 +658,7 @@ const FATTURAPA_XML: EinvoiceFormat = {
 
 // ---------------------------------------------------------------------------
 // The invoice of the public e-invoicing solution of the AEAT — EN 16931 in
-// UBL as annex I of Orden HAC/1028/2026 extends it, by @ekwo-ai/aeat-ubl
+// UBL as annex I of Orden HAC/1028/2026 extends it, by @ekwo-ai/invoice-formats/aeat-ubl
 //
 // The brick reads the three views as the Peppol one does, and what the annex
 // adds from the attributes the pack's fiscalisation regime gives the taxes
@@ -670,7 +670,7 @@ const FATTURAPA_XML: EinvoiceFormat = {
 
 const AEAT_UBL: EinvoiceFormat = {
   profile: 'aeat-ubl',
-  brick: '@ekwo-ai/aeat-ubl',
+  brick: '@ekwo-ai/invoice-formats/aeat-ubl',
   syntax: 'UBL 2.1',
   mediaType: 'application/xml',
   specification: AEAT_CUSTOMIZATION_ID,

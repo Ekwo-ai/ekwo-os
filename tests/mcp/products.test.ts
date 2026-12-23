@@ -336,7 +336,7 @@ describe('the EN 16931 item terms', () => {
   });
 
   /**
-   * The invoice object `@ekwo-ai/factur-x` takes, built from the view.
+   * The invoice object `@ekwo-ai/invoice-formats/factur-x` takes, built from the view.
    *
    * The library is not a dependency of this repository: it lives in a private
    * GitHub repository and `npm ci` in CI has no credentials for it, so adding

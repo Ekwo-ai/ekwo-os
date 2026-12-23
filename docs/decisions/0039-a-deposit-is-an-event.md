@@ -72,4 +72,4 @@ list of providers.
 - `tests/filing_deposits.test.ts`, `tests/vat_return_formats.test.ts`,
   `tests/filing_golden.test.ts`
 - [0037 A filed declaration is frozen](0037-a-filed-declaration-is-frozen.md)
-- [0048 Format libraries are MIT, one package per format](0048-format-libraries-are-mit-one-package-per-format.md)
+- [0048 Format libraries are MIT, one module per format](0048-format-libraries-are-mit-one-module-per-format.md)

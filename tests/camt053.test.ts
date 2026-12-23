@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { validateXML } from 'xmllint-wasm';
-import { readCamt053 } from '@ekwo-ai/camt053';
+import { readCamt053 } from '@ekwo-ai/bank-statement-formats/camt053';
 import { asUser, freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { newCompany } from './helpers/factory.js';
 import { replayScenario } from './helpers/golden-scenario.js';
@@ -32,7 +32,7 @@ const packs = packsWhere('names camt.053 among the statements its banks send', (
 
 const NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:camt.053.001.08';
 const xsd = readFileSync(
-  join(repoRoot, 'packages', 'formats', 'camt053', 'test', 'xsd', 'camt.053.001.08.xsd'),
+  join(repoRoot, 'packages', 'formats', 'bank-statement-formats', 'camt053', 'test', 'xsd', 'camt.053.001.08.xsd'),
 );
 const ACCOUNT = '0000123456';
 

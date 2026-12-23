@@ -64,7 +64,7 @@ async function ekwo(argv: string[], as: 'owner' | 'viewer' = 'owner'): Promise<O
   return document;
 }
 
-const fixture = (brick: string, name: string): string => join(repoRoot, 'packages', 'formats', brick, 'test', 'fixtures', name);
+const fixture = (path: string, name: string): string => join(repoRoot, 'packages', 'formats', path, 'test', 'fixtures', name);
 const count = async (table: string): Promise<number> =>
   (await one<{ n: number }>(pg, `select count(*)::int as n from ${table} where company_id = $1`, [companyId])).n;
 
@@ -85,7 +85,7 @@ beforeAll(async () => {
     expect(signedIn.exitCode).toBe(0);
     expect((await ekwo(['use', 'Import Example'], who)).exitCode).toBe(0);
   }
-  await copyFile(fixture('fec', 'sample.fec.txt'), join(root, 'sample.fec.txt'));
+  await copyFile(fixture('ledger-formats/fec', 'sample.fec.txt'), join(root, 'sample.fec.txt'));
 });
 
 afterAll(async () => {
@@ -230,17 +230,17 @@ describe('a source named by the software its export comes from', () => {
     // FEC this file has already imported for real is changed by one trailing
     // line, so that the rehearsal is not refused as the same files twice.
     const again = join(root, 'again.fec.txt');
-    await writeFile(again, `${await readFile(fixture('fec', 'sample.fec.txt'), 'utf8')}\n`, 'utf8');
+    await writeFile(again, `${await readFile(fixture('ledger-formats/fec', 'sample.fec.txt'), 'utf8')}\n`, 'utf8');
     const FILES: Record<string, { files: string[]; flags: string[]; entries: number }> = {
       fec: { files: [again], flags: [], entries: 5 },
-      'journal-items': { files: [fixture('journal-items', 'journal-items.csv'), fixture('journal-items', 'accounts.csv')], flags: [], entries: 3 },
-      'journal-report': { files: [fixture('journal-report', 'journal-report.csv'), fixture('journal-report', 'chart.csv')], flags: ['--date-order', 'dmy'], entries: 3 },
+      'journal-items': { files: [fixture('ledger-formats/journal-items', 'journal-items.csv'), fixture('ledger-formats/journal-items', 'accounts.csv')], flags: [], entries: 3 },
+      'journal-report': { files: [fixture('ledger-formats/journal-report', 'journal-report.csv'), fixture('ledger-formats/journal-report', 'chart.csv')], flags: ['--date-order', 'dmy'], entries: 3 },
       'transaction-journal': {
-        files: [fixture('transaction-journal', 'journal.csv'), fixture('transaction-journal', 'account-list.csv')],
+        files: [fixture('ledger-formats/transaction-journal', 'journal.csv'), fixture('ledger-formats/transaction-journal', 'account-list.csv')],
         flags: ['--date-order', 'mdy'],
         entries: 5,
       },
-      xaf: { files: [fixture('xaf', 'books.v4.xaf')], flags: [], entries: 4 },
+      xaf: { files: [fixture('ledger-formats/xaf', 'books.v4.xaf')], flags: [], entries: 4 },
     };
     for (const name of names) {
       const reader = NAMED_SOURCES[name].reader;
@@ -256,7 +256,7 @@ describe('a source named by the software its export comes from', () => {
 });
 
 describe('a bank statement, by the same command', () => {
-  const statement = fixture('camt053', 'golden.camt.053.001.08.xml');
+  const statement = fixture('bank-statement-formats/camt053', 'golden.camt.053.001.08.xml');
 
   beforeAll(async () => {
     // The fixture is the statement of an account that exists nowhere; the

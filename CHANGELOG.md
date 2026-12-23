@@ -15,7 +15,7 @@ somewhere has already run it.
   **`generate_suenlace`**: the entries of a period written to a file the
   software an accountant already uses reads. `generateSuenlace()` of
   `@ekwo-ai/core` (and `EkwoClient.suenlace()`) writes every entry of
-  `fec_lines()` as SUENLACE.DAT through `@ekwo-ai/suenlace`; the number of the
+  `fec_lines()` as SUENLACE.DAT through `@ekwo-ai/ledger-formats/suenlace`; the number of the
   company in the receiving application and the length of its accounts are
   asked for, never guessed, and a company that does not keep its books in
   euros is refused by name (`suenlace_currency`). The FEC, until now an MCP
@@ -23,7 +23,7 @@ somewhere has already run it.
   Both list the rules the file breaks and end on exit code 1, the file written
   all the same.
 
-- **`@ekwo-ai/suenlace` writes invoices with their VAT**: the head of an
+- **`@ekwo-ai/ledger-formats/suenlace` writes invoices with their VAT**: the head of an
   invoice as a record `1`, a corrective invoice as a record `2` with the
   invoice it corrects in a record `4`, and each line as a record `9` — sub-type,
   base, VAT, surcharge and withholding — so that the receiving application
@@ -46,7 +46,7 @@ somewhere has already run it.
   listed with its reason in `invoices_as_entries`, so the books are whole
   either way. The same in `generate_suenlace`.
 
-- **`@ekwo-ai/suenlace` keeps the end of a long invoice number**: the file
+- **`@ekwo-ai/ledger-formats/suenlace` keeps the end of a long invoice number**: the file
   holds ten characters, and a longer number keeps its last ten, where the
   sequence that tells two invoices apart is; two invoices of one kind that
   come out the same are reported (`invoice_number_collision`).
@@ -61,6 +61,48 @@ somewhere has already run it.
   reason in `invoices_as_entries`. Accounts of the wrong length, two accounts
   written the same and an entry that does not balance are named in
   `violations`.
+
+### Changed
+
+- **The formats are three packages, and each format a subpath of one.**
+  The 27 format libraries of `packages/formats/` were each a package of their
+  own, released together at one version. They are now folders of three family
+  packages — **`@ekwo-ai/invoice-formats`** (peppol-ubl, factur-x and
+  factur-x/pdf, fatturapa, aeat-ubl, myinvois, verifactu, fr-ereporting,
+  invoice-pdf), **`@ekwo-ai/bank-statement-formats`** (camt053, coda,
+  cfonb120, csv-statement, ponto-transactions, qonto-transactions) and
+  **`@ekwo-ai/ledger-formats`** (fec, xaf, xbrl-cbso and xbrl-cbso/pcmn, ecdf,
+  suenlace, des, vd, intra-consignment, vat-consignment, journal-items,
+  journal-report, transaction-journal, trial-balance) — and each format is
+  imported on its own, `@ekwo-ai/<family>/<format>`, so a consumer loads only
+  the format it uses. The code of every format is unchanged. A new format is
+  a folder of its family, an export line and a test, and needs nothing
+  declared on npm (`packages/formats/README.md`). `pdf-lib` and
+  `@pdf-lib/fontkit` are optional peer dependencies of
+  `@ekwo-ai/invoice-formats`, loaded by `factur-x/pdf` and `invoice-pdf`
+  only; `@ekwo-ai/core` and `@ekwo-ai/document-reading` declare the ones they
+  use. The `brick` recorded with a file written from now on names the
+  subpath (`@ekwo-ai/invoice-formats/fatturapa`); a record written before
+  keeps its name.
+
+### Deprecated
+
+- **The former package name of each format**, published until 0.38.0:
+  `@ekwo-ai/peppol-ubl`, `@ekwo-ai/aeat-ubl`, `@ekwo-ai/factur-x` (and
+  `/pdf`), `@ekwo-ai/fatturapa`, `@ekwo-ai/myinvois`, `@ekwo-ai/verifactu`,
+  `@ekwo-ai/fr-ereporting`, `@ekwo-ai/invoice-pdf`, `@ekwo-ai/camt053`,
+  `@ekwo-ai/coda`, `@ekwo-ai/cfonb120`, `@ekwo-ai/csv-statement`,
+  `@ekwo-ai/ponto-transactions`, `@ekwo-ai/qonto-transactions`,
+  `@ekwo-ai/fec`, `@ekwo-ai/xaf`, `@ekwo-ai/xbrl-cbso` (and `/pcmn`),
+  `@ekwo-ai/ecdf`, `@ekwo-ai/des`, `@ekwo-ai/vd`,
+  `@ekwo-ai/intra-consignment`, `@ekwo-ai/vat-consignment`,
+  `@ekwo-ai/journal-items`, `@ekwo-ai/journal-report`,
+  `@ekwo-ai/transaction-journal` and `@ekwo-ai/trial-balance`. Each is still
+  published, as a package that only re-exports its subpath of the family
+  (`packages/formats/deprecated/`), so code that imports it keeps working; it
+  is removed at the earliest one minor release later, and before
+  `1.0.0-rc.1`. Import `@ekwo-ai/<family>/<format>` instead — the table is in
+  `docs/releasing.md`, *The format packages*.
 
 ## [0.38.0] — 2026-12-15
 

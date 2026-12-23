@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CBSO_26_M01F, FRAMEWORK, resolveFactKey } from '@ekwo-ai/xbrl-cbso';
+import { CBSO_26_M01F, FRAMEWORK, resolveFactKey } from '@ekwo-ai/ledger-formats/xbrl-cbso';
 import { DEFAULT_CHART, readFrameworkPack, readPack } from '../packages/cli/src/index.js';
 import { asUser, expectError, freshDatabase, one, repoRoot, rows, seedFiles } from './helpers/db.js';
 import { demoCompanyId, newCompany, newContact, newDocument, newUser } from './helpers/factory.js';
@@ -1141,7 +1141,7 @@ describe('what `ekwo pack check` refuses in a statement', () => {
     // fact belongs to is the line the pack wrote it on — a Belgian reporting
     // code *is* the rubric code of the model.
     //
-    // The table comes from `@ekwo-ai/xbrl-cbso`, generated from the taxonomy
+    // The table comes from `@ekwo-ai/ledger-formats/xbrl-cbso`, generated from the taxonomy
     // package the National Bank publishes. This is the only place the pack and
     // the format library meet, and it is a test rather than a runtime
     // dependency: the core files nothing.

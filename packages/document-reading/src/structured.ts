@@ -5,7 +5,7 @@
  * credit note, and a PDF with its Factur-X or ZUGFeRD XML attached — and the
  * e-invoicing bricks of this repository read each of them into one shape,
  * EN 16931's `ReceivedInvoice`: `readCii()` and `readFacturX()` of
- * `@ekwo-ai/factur-x`, `readUbl()` of `@ekwo-ai/peppol-ubl`. This file only
+ * `@ekwo-ai/invoice-formats/factur-x`, `readUbl()` of `@ekwo-ai/invoice-formats/peppol-ubl`. This file only
  * says which of them a file is for. No model is called: what the file says is
  * what is returned.
  *
@@ -13,7 +13,7 @@
  * a PDF never downloads the PDF library.
  */
 
-import type { ReadOptions, ReceivedInvoiceFile } from '@ekwo-ai/factur-x';
+import type { ReadOptions, ReceivedInvoiceFile } from '@ekwo-ai/invoice-formats/factur-x';
 
 /** What a file is, as far as reading it goes: by its first bytes, never by its name. */
 export type FileKind = 'pdf' | 'xml' | 'other';
@@ -41,11 +41,11 @@ export async function readStructured(
   try {
     switch (fileKind(bytes)) {
       case 'pdf':
-        return await (await import('@ekwo-ai/factur-x/pdf')).readFacturX(bytes, options);
+        return await (await import('@ekwo-ai/invoice-formats/factur-x/pdf')).readFacturX(bytes, options);
       case 'xml': {
         const head = new TextDecoder().decode(bytes.subarray(0, 4096));
-        if (/CrossIndustryInvoice/.test(head)) return (await import('@ekwo-ai/factur-x')).readCii(bytes, options);
-        return (await import('@ekwo-ai/peppol-ubl')).readUbl(bytes, options);
+        if (/CrossIndustryInvoice/.test(head)) return (await import('@ekwo-ai/invoice-formats/factur-x')).readCii(bytes, options);
+        return (await import('@ekwo-ai/invoice-formats/peppol-ubl')).readUbl(bytes, options);
       }
       default:
         return undefined;

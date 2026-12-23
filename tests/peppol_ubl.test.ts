@@ -8,7 +8,7 @@ import {
   type DocumentHeaderRow,
   type DocumentLineRow,
   type DocumentTaxRow,
-} from '@ekwo-ai/peppol-ubl';
+} from '@ekwo-ai/invoice-formats/peppol-ubl';
 import { freshDatabase, one, repoRoot, rows } from './helpers/db.js';
 import { newCompany } from './helpers/factory.js';
 import { replayScenario } from './helpers/golden-scenario.js';
@@ -42,7 +42,7 @@ import { packsWhere } from './helpers/packs.js';
 const packs = packsWhere('declares the profile peppol-bis-3', (pack) => pack.documents.einvoice_profile === 'peppol-bis-3');
 
 // --- The published schema, read from the brick's own fixtures ---------------
-const xsd = join(repoRoot, 'packages', 'formats', 'peppol-ubl', 'test', 'xsd');
+const xsd = join(repoRoot, 'packages', 'formats', 'invoice-formats', 'peppol-ubl', 'test', 'xsd');
 const common = readdirSync(join(xsd, 'common'))
   .filter((name) => name.endsWith('.xsd'))
   .map((name) => ({ fileName: `common/${name}`, contents: readFileSync(join(xsd, 'common', name), 'utf8') }));

@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { FecQueryRow } from '@ekwo-ai/fec';
+import type { FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import { generateAsientos, type Backend, type AsientosExport } from '../packages/core/src/index.js';
 import { asUser, freshDatabase, rows } from './helpers/db.js';
 import { DEMO_OWNER, demoCompanyId, newCompany, newContact, newDocument } from './helpers/factory.js';

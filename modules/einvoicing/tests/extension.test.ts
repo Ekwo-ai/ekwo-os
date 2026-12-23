@@ -52,7 +52,7 @@ describe('a posted invoice and a credit note, in a profile that extends EN 16931
     const invoice = await sale(db, s, { date: '2026-11-02' });
     const produced = await validateEinvoice(s.backend, { document_id: invoice, include_file: true });
     expect(produced['violations']).toEqual([]);
-    expect(produced['brick']).toBe('@ekwo-ai/aeat-ubl');
+    expect(produced['brick']).toBe('@ekwo-ai/invoice-formats/aeat-ubl');
     const file = produced['file'] as string;
     expect(file).toContain(EINVOICE_FORMATS[PROFILE]?.specification);
     const books = await totalsOf(invoice);

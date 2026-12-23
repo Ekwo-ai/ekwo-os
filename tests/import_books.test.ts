@@ -29,7 +29,7 @@ const journalRoles = somePack.manifest.defaults.journal_roles as Record<string, 
 
 const fixture = (brick: string, name: string): BookFile => ({
   name,
-  content: readFileSync(join(repoRoot, 'packages', 'formats', brick, 'test', 'fixtures', name), 'utf8'),
+  content: readFileSync(join(repoRoot, 'packages', 'formats', 'ledger-formats', brick, 'test', 'fixtures', name), 'utf8'),
 });
 
 const fixtureAt = (path: string): BookFile => ({ name: path, content: readFileSync(join(repoRoot, path), 'utf8') });

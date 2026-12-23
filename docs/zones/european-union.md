@@ -55,7 +55,7 @@ supply, `AE` for a domestic reverse charge) and its exemption reason codes
 standard writes them. Which Member State makes the format obligatory, and from
 when, is each pack's `einvoicing.obligation` and `mandatory_from`, cited to its
 own law. The Peppol invoice reader and writer are in
-[`packages/formats/peppol-ubl`](../../packages/formats/peppol-ubl/), and the
+[`packages/formats/invoice-formats/peppol-ubl`](../../packages/formats/invoice-formats/peppol-ubl/), and the
 [`einvoicing`](../../modules/einvoicing/) module writes the file of a posted
 sale in the profile the pack declares and records every time it is sent.
 

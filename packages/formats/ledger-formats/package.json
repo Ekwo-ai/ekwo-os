@@ -1,0 +1,163 @@
+{
+  "name": "@ekwo-ai/ledger-formats",
+  "version": "0.38.0",
+  "description": "Files written from the ledger or read into it, in TypeScript, one module per format: the FEC, XAF, XBRL annual accounts, SUENLACE.DAT, periodic VAT returns and recapitulative statements, and the CSV exports of books kept elsewhere. Import only the format you use. Zero dependencies.",
+  "keywords": [
+    "accounting",
+    "aed",
+    "annual-accounts",
+    "asientos",
+    "audit-file",
+    "auditfile",
+    "b2g",
+    "belgium",
+    "bnb",
+    "bookkeeping",
+    "cbso",
+    "comptes-annuels",
+    "csv",
+    "ctie",
+    "declaration-europeenne-de-services",
+    "declaration-tva",
+    "des",
+    "dgddi",
+    "dgfip",
+    "douane",
+    "ec-sales-list",
+    "ecdf",
+    "emta",
+    "enlace-contable",
+    "estonia",
+    "etat-recapitulatif",
+    "export",
+    "fec",
+    "fichier-des-ecritures-comptables",
+    "fixed-width",
+    "france",
+    "general-ledger",
+    "import",
+    "intervat",
+    "intra-community",
+    "intraconsignment",
+    "jaarrekening",
+    "journal",
+    "journal-items",
+    "journal-report",
+    "ledger",
+    "luxembourg",
+    "migration",
+    "nbb",
+    "opening-balance",
+    "parser",
+    "pcmn",
+    "releve-intracommunautaire",
+    "spf-finances",
+    "suenlace",
+    "transaction-journal",
+    "trial-balance",
+    "tva",
+    "uhendusesisese-kaibe-aruanne",
+    "vat",
+    "vat-return",
+    "vatconsignment",
+    "vd",
+    "xaf",
+    "xbrl",
+    "xml"
+  ],
+  "license": "MIT",
+  "author": "Ekwo AI",
+  "homepage": "https://github.com/Ekwo-ai/ekwo-os/tree/main/packages/formats/ledger-formats#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ekwo-ai/ekwo-os.git",
+    "directory": "packages/formats/ledger-formats"
+  },
+  "bugs": {
+    "url": "https://github.com/Ekwo-ai/ekwo-os/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "*/README.md",
+    "*/CHANGELOG.md"
+  ],
+  "exports": {
+    "./des": {
+      "types": "./dist/des/src/index.d.ts",
+      "import": "./dist/des/src/index.js"
+    },
+    "./ecdf": {
+      "types": "./dist/ecdf/src/index.d.ts",
+      "import": "./dist/ecdf/src/index.js"
+    },
+    "./fec": {
+      "types": "./dist/fec/src/index.d.ts",
+      "import": "./dist/fec/src/index.js"
+    },
+    "./intra-consignment": {
+      "types": "./dist/intra-consignment/src/index.d.ts",
+      "import": "./dist/intra-consignment/src/index.js"
+    },
+    "./journal-items": {
+      "types": "./dist/journal-items/src/index.d.ts",
+      "import": "./dist/journal-items/src/index.js"
+    },
+    "./journal-report": {
+      "types": "./dist/journal-report/src/index.d.ts",
+      "import": "./dist/journal-report/src/index.js"
+    },
+    "./suenlace": {
+      "types": "./dist/suenlace/src/index.d.ts",
+      "import": "./dist/suenlace/src/index.js"
+    },
+    "./transaction-journal": {
+      "types": "./dist/transaction-journal/src/index.d.ts",
+      "import": "./dist/transaction-journal/src/index.js"
+    },
+    "./trial-balance": {
+      "types": "./dist/trial-balance/src/index.d.ts",
+      "import": "./dist/trial-balance/src/index.js"
+    },
+    "./vat-consignment": {
+      "types": "./dist/vat-consignment/src/index.d.ts",
+      "import": "./dist/vat-consignment/src/index.js"
+    },
+    "./vd": {
+      "types": "./dist/vd/src/index.d.ts",
+      "import": "./dist/vd/src/index.js"
+    },
+    "./xaf": {
+      "types": "./dist/xaf/src/index.d.ts",
+      "import": "./dist/xaf/src/index.js"
+    },
+    "./xbrl-cbso": {
+      "types": "./dist/xbrl-cbso/src/index.d.ts",
+      "import": "./dist/xbrl-cbso/src/index.js"
+    },
+    "./xbrl-cbso/pcmn": {
+      "types": "./dist/xbrl-cbso/src/pcmn/index.d.ts",
+      "import": "./dist/xbrl-cbso/src/pcmn/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "xbrl-cbso:example": "cd xbrl-cbso && tsx examples/basic.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.0.3",
+    "xmllint-wasm": "^5.3.0"
+  }
+}

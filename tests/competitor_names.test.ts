@@ -167,10 +167,10 @@ describe('the files that declare what is read', () => {
     'docs/compatibility.md',
     'packages/cli/src/commands/import.ts',
     'packages/mcp/src/tools/import-books.ts',
-    'packages/formats/journal-items/README.md',
-    'packages/formats/journal-report/README.md',
-    'packages/formats/transaction-journal/README.md',
-    'packages/formats/xaf/README.md',
+    'packages/formats/ledger-formats/journal-items/README.md',
+    'packages/formats/ledger-formats/journal-report/README.md',
+    'packages/formats/ledger-formats/transaction-journal/README.md',
+    'packages/formats/ledger-formats/xaf/README.md',
   ];
 
   it('may name the product whose export is read, and only those exact paths may', async () => {
@@ -187,8 +187,8 @@ describe('the files that declare what is read', () => {
       'site/index.html': `${NAME}\n`,
       'docs/decisions/0099-imports.md': `${NAME}\n`,
       'docs/compatibility-notes.md': `${NAME}\n`,
-      'packages/formats/journal-items/src/index.ts': `${NAME}\n`,
-      'packages/formats/journal-report/README.md.bak': `${NAME}\n`,
+      'packages/formats/ledger-formats/journal-items/src/index.ts': `${NAME}\n`,
+      'packages/formats/ledger-formats/journal-report/README.md.bak': `${NAME}\n`,
       'packages/cli/src/commands/import.test.ts': `${NAME}\n`,
     });
     expect(result.code).toBe(1);
@@ -198,8 +198,8 @@ describe('the files that declare what is read', () => {
       'site/index.html:1',
       'docs/decisions/0099-imports.md:1',
       'docs/compatibility-notes.md:1',
-      'packages/formats/journal-items/src/index.ts:1',
-      'packages/formats/journal-report/README.md.bak:1',
+      'packages/formats/ledger-formats/journal-items/src/index.ts:1',
+      'packages/formats/ledger-formats/journal-report/README.md.bak:1',
       'packages/cli/src/commands/import.test.ts:1',
     ]) {
       expect(result.stderr).toContain(path);

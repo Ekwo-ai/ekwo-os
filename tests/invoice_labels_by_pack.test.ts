@@ -2,7 +2,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
-import { INVOICE_LABELS } from '@ekwo-ai/invoice-pdf';
+import { INVOICE_LABELS } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readPack } from '../packages/cli/src/index.js';
 import { INVOICE_LABEL_KEYS, SCHEMA_FEATURES, renderDocumentPdf } from '../packages/core/src/index.js';
@@ -14,7 +14,7 @@ import { allPacks, packWhere, packsRoot } from './helpers/packs.js';
  * The words of an invoice the law of a country names (`20261029010000`).
  *
  * The words of the layout are held once per language by
- * `@ekwo-ai/invoice-pdf`; a pack names, in `documents.invoice_labels`, the few
+ * `@ekwo-ai/invoice-formats/invoice-pdf`; a pack names, in `documents.invoice_labels`, the few
  * its law prescribes — each with its article — and translates them in its
  * language files. They compile into `country_defaults.invoice_labels`, by
  * language, and the PDF of a document prints the pack's word for the

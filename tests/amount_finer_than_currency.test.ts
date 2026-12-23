@@ -1,5 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite';
-import { readCamt053 } from '@ekwo-ai/camt053';
+import { readCamt053 } from '@ekwo-ai/bank-statement-formats/camt053';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asUser, expectError, freshDatabase, one, rows } from './helpers/db.js';
 import { installFixturePack } from './helpers/fixture-pack.js';

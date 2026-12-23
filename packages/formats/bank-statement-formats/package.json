@@ -1,0 +1,94 @@
+{
+  "name": "@ekwo-ai/bank-statement-formats",
+  "version": "0.38.0",
+  "description": "Bank statements read in TypeScript, one module per format: ISO 20022 camt.053, CODA, CFONB 120, CSV described by a column profile, and the transactions of two account information APIs. Import only the format you use. Zero dependencies.",
+  "keywords": [
+    "account-information",
+    "afb120",
+    "bank-statement",
+    "bank-to-customer-statement",
+    "business-account",
+    "camt.053",
+    "camt053",
+    "card-statement",
+    "cfonb",
+    "cfonb120",
+    "coda",
+    "coded-statement-of-account",
+    "column-profile",
+    "csv",
+    "febelfin",
+    "fixed-width",
+    "iso20022",
+    "open-banking",
+    "parser",
+    "payment-account",
+    "ponto",
+    "qonto",
+    "reconciliation",
+    "releve-de-compte",
+    "sepa",
+    "structured-communication",
+    "xml"
+  ],
+  "license": "MIT",
+  "author": "Ekwo AI",
+  "homepage": "https://github.com/Ekwo-ai/ekwo-os/tree/main/packages/formats/bank-statement-formats#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ekwo-ai/ekwo-os.git",
+    "directory": "packages/formats/bank-statement-formats"
+  },
+  "bugs": {
+    "url": "https://github.com/Ekwo-ai/ekwo-os/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "*/README.md",
+    "*/CHANGELOG.md"
+  ],
+  "exports": {
+    "./camt053": {
+      "types": "./dist/camt053/src/index.d.ts",
+      "import": "./dist/camt053/src/index.js"
+    },
+    "./cfonb120": {
+      "types": "./dist/cfonb120/src/index.d.ts",
+      "import": "./dist/cfonb120/src/index.js"
+    },
+    "./coda": {
+      "types": "./dist/coda/src/index.d.ts",
+      "import": "./dist/coda/src/index.js"
+    },
+    "./csv-statement": {
+      "types": "./dist/csv-statement/src/index.d.ts",
+      "import": "./dist/csv-statement/src/index.js"
+    },
+    "./ponto-transactions": {
+      "types": "./dist/ponto-transactions/src/index.d.ts",
+      "import": "./dist/ponto-transactions/src/index.js"
+    },
+    "./qonto-transactions": {
+      "types": "./dist/qonto-transactions/src/index.d.ts",
+      "import": "./dist/qonto-transactions/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.0.3",
+    "xmllint-wasm": "^5.3.0"
+  }
+}

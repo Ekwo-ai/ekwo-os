@@ -18,7 +18,7 @@
  * package keeps zero runtime dependency on it.
  */
 
-import type { FecOptions, FecViolation } from '@ekwo-ai/fec';
+import type { FecOptions, FecViolation } from '@ekwo-ai/ledger-formats/fec';
 import { BooksError, type Backend, type Row } from './books/backend.js';
 import { contactStatementAnswer, contactStatementRows } from './books/contacts.js';
 import { taxReturn } from './books/declarations.js';

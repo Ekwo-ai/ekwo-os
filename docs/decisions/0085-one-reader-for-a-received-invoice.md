@@ -91,5 +91,5 @@ own, to be made when an invoice issued from the books needs to carry one.
 ## See also
 
 - [`packages/document-reading/README.md`](../../packages/document-reading/README.md) — how a product chains the reader
-- [0048](0048-format-libraries-are-mit-one-package-per-format.md) — Format libraries are MIT, one package per format
+- [0048](0048-format-libraries-are-mit-one-module-per-format.md) — Format libraries are MIT, one module per format
 - [0050](0050-an-invoice-is-written-from-the-books.md) — An invoice file is written from the books

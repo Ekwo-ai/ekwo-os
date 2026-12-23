@@ -10,7 +10,7 @@
  * keeps the profile through them.
  */
 
-import { StatementFileError as CsvFileError, checkCsvStatementProfile, type CsvStatementProfile } from '@ekwo-ai/csv-statement';
+import { StatementFileError as CsvFileError, checkCsvStatementProfile, type CsvStatementProfile } from '@ekwo-ai/bank-statement-formats/csv-statement';
 import { BooksError, type Backend, type Filter, type Row } from './backend.js';
 import * as columns from './columns.js';
 
@@ -93,7 +93,7 @@ export async function setBankAccountStatementProfile(backend: Backend, args: Set
       if (error instanceof CsvFileError) {
         throw new BooksError(`invalid_profile: ${error.message}`, {
           code: 'invalid_profile',
-          hint: 'Nothing was changed. The profile is described in the README of @ekwo-ai/csv-statement.',
+          hint: 'Nothing was changed. The profile is described in the README of @ekwo-ai/bank-statement-formats/csv-statement.',
         });
       }
       throw error;

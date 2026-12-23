@@ -35,8 +35,8 @@
  * call to the authority is the host's; nothing here dials anybody.
  */
 
-import { FR_EREPORTING } from '@ekwo-ai/fr-ereporting';
-import { VERIFACTU } from '@ekwo-ai/verifactu';
+import { FR_EREPORTING } from '@ekwo-ai/invoice-formats/fr-ereporting';
+import { VERIFACTU } from '@ekwo-ai/invoice-formats/verifactu';
 import { BooksError, type Backend, type Row } from '../books/backend.js';
 import { EINVOICE_FORMATS, type EinvoiceViolation } from './formats.js';
 import { assertPostedSale, einvoiceChecksum, readEinvoiceSource } from './issue.js';

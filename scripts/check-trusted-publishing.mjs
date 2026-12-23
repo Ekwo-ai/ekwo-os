@@ -11,7 +11,9 @@
  * `@ekwo-ai/invoice-pdf`, whose earlier versions had been published by hand.
  *
  * The list is the one `scripts/publish.mjs` publishes, read from the
- * workspaces. For each package, the latest version on npm has to carry a
+ * workspaces. A format is a folder of one of the three family packages of
+ * `packages/formats/`, so a new format needs no trusted publisher of its own:
+ * its family already has one. For each package, the latest version on npm has to carry a
  * provenance attestation (`npm view <name> dist.attestations`), which a
  * publish through trusted publishing always has. A package never published,
  * or published without one, is named, with what to do on npmjs.com.

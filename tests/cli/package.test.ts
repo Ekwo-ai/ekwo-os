@@ -136,7 +136,12 @@ describe('package.json', () => {
     const core = JSON.parse(
       await readFile(join(repoRoot, 'packages', 'core', 'package.json'), 'utf8'),
     ) as { dependencies: Record<string, string> };
-    expect(Object.keys(core.dependencies).filter((name) => !name.startsWith('@ekwo-ai/'))).toEqual([]);
+    // Two exceptions, and only these: the PDF libraries `factur-x/pdf` and
+    // `invoice-pdf` draw with. They are optional peers of
+    // `@ekwo-ai/invoice-formats`, so that a consumer of its other formats
+    // never installs them, and the core, which renders invoices, names them
+    // itself — the same code it installed before through `@ekwo-ai/invoice-pdf`.
+    expect(Object.keys(core.dependencies).filter((name) => !name.startsWith('@ekwo-ai/'))).toEqual(['@pdf-lib/fontkit', 'pdf-lib']);
   });
 
   it('is a workspace of the repository', async () => {

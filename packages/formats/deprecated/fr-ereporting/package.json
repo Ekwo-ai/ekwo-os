@@ -1,0 +1,56 @@
+{
+  "name": "@ekwo-ai/fr-ereporting",
+  "version": "0.38.0",
+  "description": "Deprecated: re-exports @ekwo-ai/invoice-formats/fr-ereporting, where this format now lives. Import that subpath instead.",
+  "keywords": [
+    "e-reporting",
+    "ereporting",
+    "france",
+    "dgfip",
+    "flux-10",
+    "facturation-electronique",
+    "plateforme-agreee",
+    "vat",
+    "xml"
+  ],
+  "license": "MIT",
+  "author": "Ekwo AI",
+  "homepage": "https://github.com/Ekwo-ai/ekwo-os/tree/main/packages/formats/invoice-formats/fr-ereporting#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ekwo-ai/ekwo-os.git",
+    "directory": "packages/formats/deprecated/fr-ereporting"
+  },
+  "bugs": {
+    "url": "https://github.com/Ekwo-ai/ekwo-os/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ekwo-ai/invoice-formats": "^0.38.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

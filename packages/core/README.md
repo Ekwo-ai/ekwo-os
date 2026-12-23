@@ -8,7 +8,7 @@ one database you own.
 - **Types of the whole schema**, hand written so they stay readable: accounts,
   journals, entries and lines, documents and lines, taxes and tax postings,
   and the row shapes the report functions return.
-- **The French FEC lives in [`@ekwo-ai/fec`](../formats/fec/)**, which is MIT
+- **The French FEC lives in [`@ekwo-ai/ledger-formats/fec`](../formats/ledger-formats/fec/)**, which is MIT
   and depends on nothing. Import it from there.
 - **A thin client** over the functions that carry the accounting rules —
   `post_document`, `reconcile`, `trial_balance`, `tax_return`, `fec_lines`.
@@ -17,7 +17,7 @@ one database you own.
   books, issuing an electronic invoice, proving a filing by its hash — so a
   rule exists once.
 - **Light to install.** The package has no runtime dependency of its own.
-  `@supabase/supabase-js` is an optional peer; `@ekwo-ai/fec` is there because `generateFec()` on the client writes
+  `@supabase/supabase-js` is an optional peer; `@ekwo-ai/ledger-formats/fec` is there because `generateFec()` on the client writes
   the file it has just fetched.
 
 ## Install
@@ -30,7 +30,7 @@ npm install @ekwo-ai/core
 
 ```ts
 import { EkwoClient } from '@ekwo-ai/core';
-import { fecFileName } from '@ekwo-ai/fec';
+import { fecFileName } from '@ekwo-ai/ledger-formats/fec';
 import { createClient } from '@supabase/supabase-js';
 
 // The project URL and its publishable key; the person signs in, and row level
@@ -62,7 +62,7 @@ Without a Supabase client, format the file yourself from the rows of
 `fec_lines()`:
 
 ```ts
-import { checkFec, fromQueryRow, generateFec } from '@ekwo-ai/fec';
+import { checkFec, fromQueryRow, generateFec } from '@ekwo-ai/ledger-formats/fec';
 
 const lines = rows.map(fromQueryRow);
 const violations = checkFec(lines);   // [] when the file is clean

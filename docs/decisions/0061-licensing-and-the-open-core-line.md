@@ -52,4 +52,4 @@ against named products; `check:no-competitor-names` enforces it.
 - [`cloud-services.md`](../cloud-services.md) — the optional paid services,
   where the line falls, and what will never be sold
 - [`mapping.md`](../mapping.md)
-- [0048 Format libraries are MIT](0048-format-libraries-are-mit-one-package-per-format.md)
+- [0048 Format libraries are MIT](0048-format-libraries-are-mit-one-module-per-format.md)

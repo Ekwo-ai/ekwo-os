@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EINVOICE_FORMATS, type EinvoiceSource } from '@ekwo-ai/core';
-import { CASES } from '../packages/formats/peppol-ubl/test/fixtures/cases.js';
+import { CASES } from '../packages/formats/invoice-formats/peppol-ubl/test/fixtures/cases.js';
 
 /**
  * What the Factur-X writer reads of the parties and of the delivery, compared
@@ -15,7 +15,7 @@ import { CASES } from '../packages/formats/peppol-ubl/test/fixtures/cases.js';
  */
 const sourceOf = (name: string): EinvoiceSource => {
   const given = CASES.find((each) => each.name === name);
-  if (given === undefined) throw new Error(`the case ${name} is gone from the fixtures of @ekwo-ai/peppol-ubl`);
+  if (given === undefined) throw new Error(`the case ${name} is gone from the fixtures of @ekwo-ai/invoice-formats/peppol-ubl`);
   return {
     header: given.input.header as unknown as EinvoiceSource['header'],
     lines: given.input.lines as unknown as EinvoiceSource['lines'],

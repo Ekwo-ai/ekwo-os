@@ -332,7 +332,7 @@ describe('import_bank_statement', () => {
   // The brick's own invented statement: eleven booked lines and one pending,
   // on an account that exists nowhere.
   const content = readFileSync(
-    join(repoRoot, 'packages', 'formats', 'camt053', 'test', 'fixtures', 'golden.camt.053.001.08.xml'),
+    join(repoRoot, 'packages', 'formats', 'bank-statement-formats', 'camt053', 'test', 'fixtures', 'golden.camt.053.001.08.xml'),
     'utf8',
   );
   const input = { format: 'camt.053' as const, content, file_name: 'statement-2026-03.xml' };
@@ -396,7 +396,7 @@ describe('import_bank_statement', () => {
 
   it('reads the two formats of fixed positions by the same road, and never guesses which one a file is', async () => {
     const fixture = (brick: string, name: string): string =>
-      readFileSync(join(repoRoot, 'packages', 'formats', brick, 'test', 'fixtures', name), 'utf8');
+      readFileSync(join(repoRoot, 'packages', 'formats', 'bank-statement-formats', brick, 'test', 'fixtures', name), 'utf8');
     // The brick's own invented CODA, which happens to be of the account above.
     const coda = record(
       await writeTools.importBankStatement(accountant, {

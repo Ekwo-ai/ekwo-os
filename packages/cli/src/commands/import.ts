@@ -254,7 +254,7 @@ async function importStatements(args: ParsedArgs, deps: BooksDeps, format: State
       : given;
   if (format === 'csv' && profile === null) {
     throw new UsageError(
-      'missing_argument: --csv-profile <file.json>, the profile of the CSV\'s columns (see the README of @ekwo-ai/csv-statement). This account keeps none yet; once a file is imported with one, it keeps it for the next.',
+      'missing_argument: --csv-profile <file.json>, the profile of the CSV\'s columns (see the README of @ekwo-ai/bank-statement-formats/csv-statement). This account keeps none yet; once a file is imported with one, it keeps it for the next.',
     );
   }
   const files = await Promise.all(

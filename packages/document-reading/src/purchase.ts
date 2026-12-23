@@ -25,7 +25,7 @@
  * silent the draft is silent, and the caller asks, or fills in its own.
  */
 
-import type { DecimalText, ReceivedAllowanceCharge, ReceivedInvoice, ReceivedLine } from '@ekwo-ai/factur-x';
+import type { DecimalText, ReceivedAllowanceCharge, ReceivedInvoice, ReceivedLine } from '@ekwo-ai/invoice-formats/factur-x';
 
 /** A period as EN 16931 carries it: either end may be unknown. */
 export interface Period {

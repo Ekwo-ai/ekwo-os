@@ -1,7 +1,7 @@
 /**
  * `render_invoice_pdf`: the PDF of a posted sale, through a real MCP client.
  *
- * The rendering itself is `packages/formats/invoice-pdf`'s to test. What is
+ * The rendering itself is `packages/formats/invoice-formats/invoice-pdf`'s to test. What is
  * asked here is the path: the four views read as the person signed in, the
  * logo fetched by the server — and only from a public address — the PDF
  * coming back as a resource a client can save, and `factur_x` embedding the
@@ -12,13 +12,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { PGlite } from '@electric-sql/pglite';
-import { readFacturX } from '@ekwo-ai/factur-x/pdf';
-import { labelsFor } from '@ekwo-ai/invoice-pdf';
+import { readFacturX } from '@ekwo-ai/invoice-formats/factur-x/pdf';
+import { labelsFor } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type PDFStream } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildServer } from '../../packages/mcp/src/index.js';
 import type { LogoFetch } from '../../packages/core/src/index.js';
-import { pngLogo } from '../../packages/formats/invoice-pdf/test/fixtures.js';
+import { pngLogo } from '../../packages/formats/invoice-formats/invoice-pdf/test/fixtures.js';
 import { packIssuing, sale, seller, type Seller } from '../../modules/einvoicing/tests/helpers.js';
 import { freshDatabase, one } from '../helpers/db.js';
 

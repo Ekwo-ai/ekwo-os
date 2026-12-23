@@ -20,17 +20,17 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { roundCurrency as facturx } from '../packages/formats/factur-x/src/rounding.js';
-import { roundCurrency as xbrl } from '../packages/formats/xbrl-cbso/src/rounding.js';
+import { roundCurrency as facturx } from '../packages/formats/invoice-formats/factur-x/src/rounding.js';
+import { roundCurrency as xbrl } from '../packages/formats/ledger-formats/xbrl-cbso/src/rounding.js';
 import { roundCurrency as core } from '../packages/core/src/books/rounding.js';
 import { money } from '../packages/core/src/books/format.js';
-import { round2 } from '../packages/formats/factur-x/src/totals.js';
+import { round2 } from '../packages/formats/invoice-formats/factur-x/src/totals.js';
 import { repoRoot } from './helpers/db.js';
 import { ROUNDING_VECTOR } from './helpers/rounding-vector.js';
 
 const COPIES = [
-  'packages/formats/factur-x/src/rounding.ts',
-  'packages/formats/xbrl-cbso/src/rounding.ts',
+  'packages/formats/invoice-formats/factur-x/src/rounding.ts',
+  'packages/formats/ledger-formats/xbrl-cbso/src/rounding.ts',
   'packages/core/src/books/rounding.ts',
 ];
 

@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fecFileName } from '../packages/formats/fec/src/index.js';
+import { fecFileName } from '../packages/formats/ledger-formats/fec/src/index.js';
 import { EkwoClient } from '../packages/core/src/index.js';
 import { readTools } from '../packages/mcp/src/index.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase, type FakeSupabase } from './cli/fake-supabase.js';

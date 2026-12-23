@@ -6,7 +6,7 @@
  *   plain PDF, read by a vision model the caller calls, into the same shape.
  * - `purchaseDraftOf()`: either, as the draft of a purchase document.
  *
- * The shape is `ReceivedInvoice` of `@ekwo-ai/factur-x` (EN 16931), re-exported
+ * The shape is `ReceivedInvoice` of `@ekwo-ai/invoice-formats/factur-x` (EN 16931), re-exported
  * here so a caller needs this package alone.
  */
 
@@ -53,4 +53,4 @@ export type {
   ReceivedTax,
   ReceivedTotals,
   ReceivedViolation,
-} from '@ekwo-ai/factur-x';
+} from '@ekwo-ai/invoice-formats/factur-x';

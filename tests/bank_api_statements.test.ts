@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { readPontoTransactions, type PontoAccount, type PontoTransaction } from '@ekwo-ai/ponto-transactions';
-import { readQontoTransactions, type QontoTransaction } from '@ekwo-ai/qonto-transactions';
+import { readPontoTransactions, type PontoAccount, type PontoTransaction } from '@ekwo-ai/bank-statement-formats/ponto-transactions';
+import { readQontoTransactions, type QontoTransaction } from '@ekwo-ai/bank-statement-formats/qonto-transactions';
 import { expectError, freshDatabase, one, rows } from './helpers/db.js';
 import { newCompany, type Fixture } from './helpers/factory.js';
 

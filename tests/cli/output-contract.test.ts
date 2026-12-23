@@ -36,7 +36,7 @@ import {
   type SqlClient,
 } from '../../packages/cli/src/index.js';
 import { runStdio } from '../../packages/mcp/src/index.js';
-import { SUENLACE_CURRENCY } from '@ekwo-ai/suenlace';
+import { SUENLACE_CURRENCY } from '@ekwo-ai/ledger-formats/suenlace';
 import { ask, askSecret, confirm } from '../../packages/cli/src/prompt.js';
 import { table } from '../../packages/cli/src/ui.js';
 import { ECB_DAILY, ecb } from '../../packages/cli/src/fx-sources/ecb.js';
@@ -703,7 +703,7 @@ describe('every command answers --json with one document of the published shape'
     // The deadlines of the contracts: none, on a company without the contracts module.
     expect((await asPerson(['contracts', 'deadlines'])).data).toMatchObject({ count: 0 });
     // A received Peppol file, read with no installation at all.
-    const received = join(repoRoot, 'packages', 'formats', 'peppol-ubl', 'test', 'fixtures', 'invoice-standard.xml');
+    const received = join(repoRoot, 'packages', 'formats', 'invoice-formats', 'peppol-ubl', 'test', 'fixtures', 'invoice-standard.xml');
     expect((await asProver(['peppol', 'validate', received])).data).toMatchObject({ valid: true });
 
     // A month closed and opened again: the lock date moved by an owner, once

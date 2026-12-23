@@ -3,7 +3,7 @@
  * installation and no sign-in.
  *
  * The reading and the identifiers are the brick's, tested in
- * `packages/formats/peppol-ubl`; what is asked here is what the core adds —
+ * `packages/formats/invoice-formats/peppol-ubl`; what is asked here is what the core adds —
  * the electronic addresses of a received file checked as participants, and an
  * SML answer read off its NAPTR record — and that the command line carries
  * both to the output contract with the exit code it gives. The DNS is a
@@ -16,12 +16,12 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SML_ZONES, lookupPeppolParticipant, readPeppolFile, smpOfNaptr, type NaptrRecord, type NaptrResolver } from '../../packages/core/src/index.js';
 import { EXIT_ERROR, EXIT_OK, EXIT_USAGE, run, validate, type OutputDocument } from '../../packages/cli/src/index.js';
-import { smlHostname } from '../../packages/formats/peppol-ubl/src/index.js';
+import { smlHostname } from '../../packages/formats/invoice-formats/peppol-ubl/src/index.js';
 import { repoRoot } from '../helpers/db.js';
 
 type Row = Record<string, unknown>;
 
-const fixtures = join(repoRoot, 'packages', 'formats', 'peppol-ubl', 'test', 'fixtures');
+const fixtures = join(repoRoot, 'packages', 'formats', 'invoice-formats', 'peppol-ubl', 'test', 'fixtures');
 /** A participant of the fixtures: an enterprise number of a range nobody was issued, with check digits that pass. */
 const PARTICIPANT = '0208:0999999922';
 const SMP = 'https://smp.example.test';

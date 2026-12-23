@@ -3,7 +3,7 @@
  * imports through its *enlace contable* — so that a firm keeps its own
  * production software while the books are kept here. The lines are the ones
  * `fec_lines()` returns, every entry of the period on the accounts of the
- * books, and `@ekwo-ai/suenlace` writes them.
+ * books, and `@ekwo-ai/ledger-formats/suenlace` writes them.
  *
  * A posted invoice is written as an invoice, so that the receiving
  * application fills its VAT books: its head, a record `1` (`2` for a credit
@@ -18,7 +18,7 @@
  * are asked for; neither is guessed.
  */
 
-import { type FecQueryRow } from '@ekwo-ai/fec';
+import { type FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import {
   SUENLACE_CURRENCY,
   SuenlaceError,
@@ -28,7 +28,7 @@ import {
   type SuenlaceInvoiceLine,
   type SuenlaceLine,
   type SuenlaceViolation,
-} from '@ekwo-ai/suenlace';
+} from '@ekwo-ai/ledger-formats/suenlace';
 import { BooksError, type Backend, type Row } from './backend.js';
 import { decimal, documentNumber, ledgerCents, readInvoiceLedger, type InvoiceAsEntry, type InvoiceLedger } from './posted-invoices.js';
 import { type PeriodArgs } from './reports.js';

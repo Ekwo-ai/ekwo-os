@@ -5,7 +5,7 @@
  * call this with their own `Backend`, acting as the person signed in. It reads
  * the four views a document is printed from — `document_header`,
  * `document_line_items`, `document_tax_summary`, `document_legal_mentions` —
- * and hands the rows to `@ekwo-ai/invoice-pdf`, which renders them and knows
+ * and hands the rows to `@ekwo-ai/invoice-formats/invoice-pdf`, which renders them and knows
  * nothing of a database. Here is what only a client can do: read the views,
  * fetch the logo the company names by URL, apply the accent colour and the
  * side of the logo the company chose, and, when asked, write the CII of
@@ -23,7 +23,7 @@
  * here.
  */
 
-import { embedFacturX } from '@ekwo-ai/factur-x/pdf';
+import { embedFacturX } from '@ekwo-ai/invoice-formats/factur-x/pdf';
 import {
   EKWO_CREDIT,
   ENGLISH_LABELS,
@@ -41,7 +41,7 @@ import {
   type InvoiceVerification,
   type PageSize,
   type QrErrorCorrection,
-} from '@ekwo-ai/invoice-pdf';
+} from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { fiscalRegime, type ClearancePrinted, type FiscalRegime } from '../einvoicing/fiscalisation.js';
 import { EINVOICE_FORMATS, type EinvoiceViolation } from '../einvoicing/formats.js';
 import { readEinvoiceSource } from '../einvoicing/issue.js';
@@ -337,7 +337,7 @@ export interface DocumentPdfArgs {
   factur_x?: boolean | undefined;
   page_size?: PageSize | undefined;
   /**
-   * Words over the set `@ekwo-ai/invoice-pdf` carries for the document's
+   * Words over the set `@ekwo-ai/invoice-formats/invoice-pdf` carries for the document's
    * language, and over the words the country's pack names in it.
    */
   labels?: Partial<InvoiceLabels> | undefined;

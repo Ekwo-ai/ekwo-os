@@ -1,14 +1,14 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { RECORD_LENGTH, SUENLACE_CURRENCY } from '@ekwo-ai/suenlace';
-import type { FecQueryRow } from '@ekwo-ai/fec';
+import { RECORD_LENGTH, SUENLACE_CURRENCY } from '@ekwo-ai/ledger-formats/suenlace';
+import type { FecQueryRow } from '@ekwo-ai/ledger-formats/fec';
 import { generateSuenlace, type Backend, type SuenlaceExport } from '../packages/core/src/index.js';
 import { asUser, freshDatabase, rows } from './helpers/db.js';
 import { DEMO_OWNER, demoCompanyId, newCompany, newContact, newDocument } from './helpers/factory.js';
 import { packWhere } from './helpers/packs.js';
 import { backendFor } from './mcp/helpers.js';
 
-// The format itself is tested where it lives, in `packages/formats/suenlace`.
+// The format itself is tested where it lives, in `packages/formats/ledger-formats/suenlace`.
 // What is tested here is the join: a year of books, as `fec_lines()` returns
 // it, becomes through `generateSuenlace()` a file every entry of which the
 // receiving application can read.

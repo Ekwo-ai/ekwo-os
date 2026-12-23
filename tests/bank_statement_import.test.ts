@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { readCamt053, type StatementFile } from '@ekwo-ai/camt053';
+import { readCamt053, type StatementFile } from '@ekwo-ai/bank-statement-formats/camt053';
 import { followSocle, asUser, expectError, freshDatabase, one, openDatabase, repoRoot, rows } from './helpers/db.js';
 import { newCompany, newUser, type Fixture } from './helpers/factory.js';
 
@@ -14,7 +14,7 @@ import { newCompany, newUser, type Fixture } from './helpers/factory.js';
  * somebody typed to please it.
  */
 
-const fixtures = join(repoRoot, 'packages', 'formats', 'camt053', 'test', 'fixtures');
+const fixtures = join(repoRoot, 'packages', 'formats', 'bank-statement-formats', 'camt053', 'test', 'fixtures');
 const golden = readFileSync(join(fixtures, 'golden.camt.053.001.08.xml'), 'utf8');
 const otherAccount = readFileSync(join(fixtures, 'other-account.camt.053.001.08.xml'), 'utf8');
 

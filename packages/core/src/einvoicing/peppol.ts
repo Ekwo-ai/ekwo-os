@@ -3,7 +3,7 @@
  * file say, and is this participant registered?
  *
  * - `readPeppolFile()` reads a UBL 2.1 invoice or credit note as it arrived,
- *   with `@ekwo-ai/peppol-ubl`, and names every rule it breaks: the arithmetic
+ *   with `@ekwo-ai/invoice-formats/peppol-ubl`, and names every rule it breaks: the arithmetic
  *   of EN 16931 the reader re-adds, and the two electronic addresses (BT-34,
  *   BT-49) checked as participant identifiers, digit by digit where their
  *   scheme publishes a check. Nothing is matched to a supplier or booked.
@@ -26,9 +26,9 @@ import {
   type ReceivedIdentifier,
   type ReceivedInvoice,
   type ReceivedViolation,
-} from '@ekwo-ai/peppol-ubl';
+} from '@ekwo-ai/invoice-formats/peppol-ubl';
 
-export { InvoiceFileError, SML_ZONES, type ReceivedInvoice, type ReceivedViolation } from '@ekwo-ai/peppol-ubl';
+export { InvoiceFileError, SML_ZONES, type ReceivedInvoice, type ReceivedViolation } from '@ekwo-ai/invoice-formats/peppol-ubl';
 
 /** A received file, read: the invoice as it says it, and every rule it breaks. */
 export interface PeppolFileReading {

@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateVatConsignment, type FiledBox } from '@ekwo-ai/vat-consignment';
+import { generateVatConsignment, type FiledBox } from '@ekwo-ai/ledger-formats/vat-consignment';
 import { filingReadiness, type Pack } from '../packages/cli/src/index.js';
 import { freshDatabase, one, rows } from './helpers/db.js';
 import { newCompany } from './helpers/factory.js';

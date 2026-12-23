@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CLASSIFICATION_CODES } from '@ekwo-ai/myinvois';
+import { CLASSIFICATION_CODES } from '@ekwo-ai/invoice-formats/myinvois';
 import {
   cancelDocument,
   createDocument,

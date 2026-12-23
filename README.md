@@ -466,32 +466,32 @@ decimal strings, the period said back.
 format, organised by format and never by country. Each stands on its own: the
 core produces rows, and a library turns rows into a file, or a file into rows.
 
-- **Written from the accounts:** the French FEC ([`fec`](packages/formats/fec/)),
-  XBRL annual accounts ([`xbrl-cbso`](packages/formats/xbrl-cbso/)), a
-  periodic VAT return ([`vat-consignment`](packages/formats/vat-consignment/)),
+- **Written from the accounts:** the French FEC ([`fec`](packages/formats/ledger-formats/fec/)),
+  XBRL annual accounts ([`xbrl-cbso`](packages/formats/ledger-formats/xbrl-cbso/)), a
+  periodic VAT return ([`vat-consignment`](packages/formats/ledger-formats/vat-consignment/)),
   and four recapitulative statements of European Union supplies
-  ([`intra-consignment`](packages/formats/intra-consignment/),
-  [`des`](packages/formats/des/), [`ecdf`](packages/formats/ecdf/),
-  [`vd`](packages/formats/vd/)).
+  ([`intra-consignment`](packages/formats/ledger-formats/intra-consignment/),
+  [`des`](packages/formats/ledger-formats/des/), [`ecdf`](packages/formats/ledger-formats/ecdf/),
+  [`vd`](packages/formats/ledger-formats/vd/)).
 - **Electronic invoices, written and read:**
-  [`peppol-ubl`](packages/formats/peppol-ubl/) (Peppol BIS Billing 3.0) and
-  [`factur-x`](packages/formats/factur-x/) (Factur-X and ZUGFeRD). Both also
+  [`peppol-ubl`](packages/formats/invoice-formats/peppol-ubl/) (Peppol BIS Billing 3.0) and
+  [`factur-x`](packages/formats/invoice-formats/factur-x/) (Factur-X and ZUGFeRD). Both also
   read a received invoice into the same shape, ready to become a purchase draft.
 - **Any received invoice, read:** [`document-reading`](packages/document-reading/)
   reads a CII, UBL or Factur-X file exactly, and publishes the schema and the
   prompt a vision model reads a photograph or a plain PDF with, so both arrive
   as the same `ReceivedInvoice` and the same purchase draft.
-- **Bank statements, read:** [`camt053`](packages/formats/camt053/),
-  [`coda`](packages/formats/coda/), [`cfonb120`](packages/formats/cfonb120/),
-  and CSV, described by a column profile: [`csv-statement`](packages/formats/csv-statement/);
+- **Bank statements, read:** [`camt053`](packages/formats/bank-statement-formats/camt053/),
+  [`coda`](packages/formats/bank-statement-formats/coda/), [`cfonb120`](packages/formats/bank-statement-formats/cfonb120/),
+  and CSV, described by a column profile: [`csv-statement`](packages/formats/bank-statement-formats/csv-statement/);
   and what an API answers for one account, as a statement:
-  [`ponto-transactions`](packages/formats/ponto-transactions/),
-  [`qonto-transactions`](packages/formats/qonto-transactions/).
-- **Company data kept elsewhere, read:** [`trial-balance`](packages/formats/trial-balance/),
-  [`journal-items`](packages/formats/journal-items/),
-  [`journal-report`](packages/formats/journal-report/),
-  [`transaction-journal`](packages/formats/transaction-journal/),
-  [`xaf`](packages/formats/xaf/) and the FEC — what `ekwo import` takes over
+  [`ponto-transactions`](packages/formats/bank-statement-formats/ponto-transactions/),
+  [`qonto-transactions`](packages/formats/bank-statement-formats/qonto-transactions/).
+- **Company data kept elsewhere, read:** [`trial-balance`](packages/formats/ledger-formats/trial-balance/),
+  [`journal-items`](packages/formats/ledger-formats/journal-items/),
+  [`journal-report`](packages/formats/ledger-formats/journal-report/),
+  [`transaction-journal`](packages/formats/ledger-formats/transaction-journal/),
+  [`xaf`](packages/formats/ledger-formats/xaf/) and the FEC — what `ekwo import` takes over
   ([`docs/compatibility.md`](docs/compatibility.md)).
 
 ## Community and cloud

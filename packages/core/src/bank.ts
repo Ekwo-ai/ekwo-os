@@ -18,7 +18,7 @@
  * it — the test above is what keeps the two from being confused.
  *
  * `csv` is one reader for every lay-out, and a file of it is read only with
- * the profile of its columns, which the caller gives (`@ekwo-ai/csv-statement`).
+ * the profile of its columns, which the caller gives (`@ekwo-ai/bank-statement-formats/csv-statement`).
  */
 
 /** The statement formats a brick of this repository can read. */

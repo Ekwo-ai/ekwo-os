@@ -783,7 +783,7 @@ export { STATEMENT_FORMATS } from '@ekwo-ai/core';
 /** A column of a CSV: its header as written, or its position counted from 1. */
 const csvColumn = z.union([z.string().min(1), z.number().int().min(1)]);
 
-/** The profile of a CSV's columns, as `@ekwo-ai/csv-statement` describes it. The reader checks it again. */
+/** The profile of a CSV's columns, as `@ekwo-ai/bank-statement-formats/csv-statement` describes it. The reader checks it again. */
 export const CsvProfileInput = z.object({
   delimiter: z.string().min(1).describe('The character between two fields: `,`, `;`, a tab, `|`.'),
   encoding: z.enum(['utf-8', 'iso-8859-1', 'windows-1252']).optional().describe('Default utf-8. Never guessed.'),

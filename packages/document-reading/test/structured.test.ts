@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readCii } from '@ekwo-ai/factur-x';
-import { embedFacturX } from '@ekwo-ai/factur-x/pdf';
-import { readUbl } from '@ekwo-ai/peppol-ubl';
+import { readCii } from '@ekwo-ai/invoice-formats/factur-x';
+import { embedFacturX } from '@ekwo-ai/invoice-formats/factur-x/pdf';
+import { readUbl } from '@ekwo-ai/invoice-formats/peppol-ubl';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { fileKind, purchaseDraftOf, readStructured } from '../src/index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const formats = join(here, '..', '..', 'formats');
+const formats = join(here, '..', '..', 'formats', 'invoice-formats');
 const cii = (name: string): Uint8Array => readFileSync(join(formats, 'factur-x', 'test', 'fixtures', 'received', name));
 const ubl = (name: string): Uint8Array => readFileSync(join(formats, 'peppol-ubl', 'test', 'fixtures', 'received', name));
 

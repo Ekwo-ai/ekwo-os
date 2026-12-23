@@ -549,7 +549,7 @@ export interface PackMention {
 /**
  * One word of an invoice as the law of the country names it — the title of
  * the document, what an identifier is called — over the word of the layout
- * `@ekwo-ai/invoice-pdf` carries for every country of a language. `key` is a
+ * `@ekwo-ai/invoice-formats/invoice-pdf` carries for every country of a language. `key` is a
  * key of its `InvoiceLabels`; the schema lists the ones a pack may name.
  */
 export interface PackInvoiceLabel {
