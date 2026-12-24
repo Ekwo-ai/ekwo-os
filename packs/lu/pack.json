@@ -2,7 +2,7 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "LU",
   "name": "Luxembourg",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "schema_min": "20261023124650",
   "seed_sequence": 12,
   "released_at": "2026-11-06",
@@ -80,6 +80,14 @@
         "url": "https://legilux.public.lu/eli/etat/leg/loi/2019/05/16/a345/jo",
         "consulted_on": "2026-09-15",
         "kind": "law"
+      },
+      {
+        "key": "projet-facturation-interentreprises",
+        "title": "Dépôt d'un projet de loi sur la facturation électronique entre entreprises (projet de loi n° 8815)",
+        "publisher": "Portail de la facturation électronique — Gouvernement du Grand-Duché de Luxembourg",
+        "url": "https://efacturation.public.lu/en/actualites/depot-dun-projet-de-loi-sur-la-facturation-electronique-entre-entreprises.html",
+        "consulted_on": "2026-12-24",
+        "kind": "portal"
       },
       {
         "key": "delais-de-paiement",
@@ -293,10 +301,11 @@
   },
   "einvoicing": {
     "profile": "peppol-bis-3",
-    "mandatory_from": "2023-03-18",
+    "mandatory_from": null,
+    "obligation": "none",
     "party_scheme": "9938",
     "vat_scheme": "9938",
-    "legal_reference": "Loi du 16 mai 2019 relative à la facturation électronique dans le cadre des marchés publics et des contrats de concession, modifiée par la loi du 13 décembre 2021 — les organismes publics reçoivent des factures électroniques conformes à la norme EN 16931 par le réseau Peppol depuis le 18 mai 2019 ; l'obligation d'émettre pèse sur les grandes entreprises depuis le 18 mai 2022, sur les entreprises moyennes depuis le 18 octobre 2022 et sur les petites entreprises et les entreprises nouvelles depuis le 18 mars 2023, date retenue ici parce qu'elle est celle à partir de laquelle l'obligation ne dépend plus de la taille. Le schéma déclaré est le numéro d'identification à la TVA luxembourgeois (ICD 9938, « LU:VAT »), seul identifiant que ce schéma Peppol couvre ; un opérateur luxembourgeois peut aussi être adressé par son matricule à onze chiffres du répertoire des personnes morales, qui relève d'un autre schéma",
+    "legal_reference": "Loi du 16 mai 2019 relative à la facturation électronique dans le cadre des marchés publics et des contrats de concession, modifiée par la loi du 13 décembre 2021 — les organismes publics reçoivent des factures électroniques conformes à la norme EN 16931 par le réseau Peppol depuis le 18 mai 2019 ; l'obligation d'émettre pèse sur les grandes entreprises depuis le 18 mai 2022, sur les entreprises moyennes depuis le 18 octobre 2022 et sur les petites entreprises et les entreprises nouvelles depuis le 18 mars 2023. C'est une obligation envers les organismes publics : aucun texte en vigueur n'oblige les entreprises à échanger des factures électroniques entre elles, d'où une obligation déclarée « none » et aucune date. Le projet de loi n° 8815, déposé le 30 juillet 2026, l'étendrait aux opérations nationales entre entreprises, en réception à partir du 1er janvier 2028 et en émission par étapes à partir du 1er juillet 2028. Le schéma déclaré est le numéro d'identification à la TVA luxembourgeois (ICD 9938, « LU:VAT »), seul identifiant que ce schéma Peppol couvre ; un opérateur luxembourgeois peut aussi être adressé par son matricule à onze chiffres du répertoire des personnes morales, qui relève d'un autre schéma",
     "source": "facturation-electronique"
   },
   "bank": {
