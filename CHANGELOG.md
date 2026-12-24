@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-24
+
 ### Added
 
 - **The electronic invoice, country by country**, in
@@ -89,6 +91,27 @@ somewhere has already run it.
   written the same and an entry that does not balance are named in
   `violations`.
 
+- **`@ekwo-ai/ledger-formats/suenlace`**, a new format: the SUENLACE.DAT input link file an
+  accounting application imports through its *enlace contable*, written from
+  the rows of `fec_lines()` — accounts as records `C`, every entry as records
+  `0` opened by `I` and closed by `U`, amounts to the cent — with what the
+  receiving application would refuse named in `violations[]`. A firm keeps its
+  own production software while the books are kept in Ekwo.
+
+- **A pre-release is published under the npm dist-tag `next`**
+  (`scripts/publish.mjs`). A version with a pre-release part —
+  `1.0.0-rc.1`, any `x.y.z-…` of semantic versioning — goes to `next`, so
+  `npm install ekwo-os` and `npx ekwo-os@latest` keep answering the last
+  stable release; a plain version goes to `latest`, as every version did.
+  `distTag()` makes the choice and `tests/release_publish.test.ts` holds it.
+
+- **`nameOnSchema()`, `featureEntries()` and the type `SchemaFeatureObjects`**
+  (`@ekwo-ai/core`): the name a table, a column or a function of this
+  release has on a schema at a given version, and every feature of
+  `SCHEMA_FEATURES` with its objects, `formerly` included. A surface that
+  writes its own SQL against a project names it through them, as `ekwo
+  status` does.
+
 ### Changed
 
 - **The Luxembourg pack no longer dates an obligation between companies**
@@ -117,53 +140,6 @@ somewhere has already run it.
   use. The `brick` recorded with a file written from now on names the
   subpath (`@ekwo-ai/invoice-formats/fatturapa`); a record written before
   keeps its name.
-
-### Deprecated
-
-- **The former package name of each format**, published until 0.38.0:
-  `@ekwo-ai/peppol-ubl`, `@ekwo-ai/aeat-ubl`, `@ekwo-ai/factur-x` (and
-  `/pdf`), `@ekwo-ai/fatturapa`, `@ekwo-ai/myinvois`, `@ekwo-ai/verifactu`,
-  `@ekwo-ai/fr-ereporting`, `@ekwo-ai/invoice-pdf`, `@ekwo-ai/camt053`,
-  `@ekwo-ai/coda`, `@ekwo-ai/cfonb120`, `@ekwo-ai/csv-statement`,
-  `@ekwo-ai/ponto-transactions`, `@ekwo-ai/qonto-transactions`,
-  `@ekwo-ai/fec`, `@ekwo-ai/xaf`, `@ekwo-ai/xbrl-cbso` (and `/pcmn`),
-  `@ekwo-ai/ecdf`, `@ekwo-ai/des`, `@ekwo-ai/vd`,
-  `@ekwo-ai/intra-consignment`, `@ekwo-ai/vat-consignment`,
-  `@ekwo-ai/journal-items`, `@ekwo-ai/journal-report`,
-  `@ekwo-ai/transaction-journal` and `@ekwo-ai/trial-balance`. Each is still
-  published, as a package that only re-exports its subpath of the family
-  (`packages/formats/deprecated/`), so code that imports it keeps working; it
-  is removed at the earliest one minor release later, and before
-  `1.0.0-rc.1`. Import `@ekwo-ai/<family>/<format>` instead — the table is in
-  `docs/releasing.md`, *The format packages*.
-
-## [0.38.0] — 2026-12-15
-
-### Added
-
-- **`@ekwo-ai/suenlace`**, a new brick: the SUENLACE.DAT input link file an
-  accounting application imports through its *enlace contable*, written from
-  the rows of `fec_lines()` — accounts as records `C`, every entry as records
-  `0` opened by `I` and closed by `U`, amounts to the cent — with what the
-  receiving application would refuse named in `violations[]`. A firm keeps its
-  own production software while the books are kept in Ekwo. Invoices with
-  their VAT books (records `1`, `2`, `9`) come later, from the packs.
-
-- **A pre-release is published under the npm dist-tag `next`**
-  (`scripts/publish.mjs`). A version with a pre-release part —
-  `1.0.0-rc.1`, any `x.y.z-…` of semantic versioning — goes to `next`, so
-  `npm install ekwo-os` and `npx ekwo-os@latest` keep answering the last
-  stable release; a plain version goes to `latest`, as every version did.
-  `distTag()` makes the choice and `tests/release_publish.test.ts` holds it.
-
-- **`nameOnSchema()`, `featureEntries()` and the type `SchemaFeatureObjects`**
-  (`@ekwo-ai/core`): the name a table, a column or a function of this
-  release has on a schema at a given version, and every feature of
-  `SCHEMA_FEATURES` with its objects, `formerly` included. A surface that
-  writes its own SQL against a project names it through them, as `ekwo
-  status` does.
-
-### Changed
 
 - **The schema is 0.38.0** (`20261213150000_schema_version_0_38_0`); the
   floor of the packages stays at 0.19.0. The migration
@@ -198,6 +174,25 @@ somewhere has already run it.
   `country_defaults.vat_period_default`. Every seed under `supabase/seed/` is
   compiled again; the demo company writes `tax_number`, `tax_category` and
   `tax_rate`.
+
+### Deprecated
+
+- **The former package name of each format**, published until 0.38.0:
+  `@ekwo-ai/peppol-ubl`, `@ekwo-ai/aeat-ubl`, `@ekwo-ai/factur-x` (and
+  `/pdf`), `@ekwo-ai/fatturapa`, `@ekwo-ai/myinvois`, `@ekwo-ai/verifactu`,
+  `@ekwo-ai/fr-ereporting`, `@ekwo-ai/invoice-pdf`, `@ekwo-ai/camt053`,
+  `@ekwo-ai/coda`, `@ekwo-ai/cfonb120`, `@ekwo-ai/csv-statement`,
+  `@ekwo-ai/ponto-transactions`, `@ekwo-ai/qonto-transactions`,
+  `@ekwo-ai/fec`, `@ekwo-ai/xaf`, `@ekwo-ai/xbrl-cbso` (and `/pcmn`),
+  `@ekwo-ai/ecdf`, `@ekwo-ai/des`, `@ekwo-ai/vd`,
+  `@ekwo-ai/intra-consignment`, `@ekwo-ai/vat-consignment`,
+  `@ekwo-ai/journal-items`, `@ekwo-ai/journal-report`,
+  `@ekwo-ai/transaction-journal` and `@ekwo-ai/trial-balance`. Each is still
+  published, as a package that only re-exports its subpath of the family
+  (`packages/formats/deprecated/`), so code that imports it keeps working; it
+  is removed at the earliest one minor release later, and before
+  `1.0.0-rc.1`. Import `@ekwo-ai/<family>/<format>` instead — the table is in
+  `docs/releasing.md`, *The format packages*.
 
 ### Removed
 
