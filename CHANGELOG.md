@@ -9,6 +9,25 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **Every country pack says where its companies are registered.** A
+  `company_registry` section in `pack.json`, carried by all 104 country packs:
+  the registry authority in its own language and in English, the company
+  identifier with its pattern and check digit where they are published, its
+  ISO/IEC 6523 ICD and Peppol EAS code where one exists, its GLEIF
+  Registration Authority codes, whether annual accounts are filed with a
+  public body and readable, and how the register is read by a machine (bulk
+  download, API, licence). Packs of the zone european-union say whether the
+  register is interconnected through BRIS and reached by Implementing
+  Regulation (EU) 2023/138. Every block names the register entries its facts
+  were read in; a fact nobody could confirm is left out and listed in
+  `unconfirmed`. The section is reference data, `community` in every pack,
+  and is not compiled into the seed. `ekwo pack describe` prints and returns
+  it; `ekwo pack check` refuses an unresolved source, a pattern that does not
+  compile or is not anchored, and a fact both filled and listed as
+  unconfirmed. See docs/packs.md, "The company registry section".
+
 ## [0.11.0] — 2026-10-07
 
 ### Added
