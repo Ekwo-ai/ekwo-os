@@ -11,6 +11,16 @@ somewhere has already run it.
 
 ### Added
 
+- **The electronic invoice, country by country**, in
+  [`docs/compatibility.md`](docs/compatibility.md#country-by-country): for every
+  pack that names a format, the format its companies issue in, whether they are
+  obliged to between themselves and from when, what the administration is sent,
+  and whether this repository writes it. The table is generated from the packs
+  and the formats of `@ekwo-ai/core`: `ekwo pack build` writes it and
+  `ekwo pack check` refuses it stale. A test walks the same packs: in each
+  country whose format is written here, an ordinary sale is issued with no rule
+  broken and exported with its period.
+
 - **The Polish structured invoice FA(3)** (`@ekwo-ai/invoice-formats/ksef-fa3`,
   profile `ksef-fa3`). A new format of the invoice family — one more folder,
   no new package — writes the XML the national system KSeF receives, checks
@@ -80,6 +90,12 @@ somewhere has already run it.
   `violations`.
 
 ### Changed
+
+- **The Luxembourg pack no longer dates an obligation between companies**
+  (version 1.12.1). The law of 16 May 2019 it cites obliges the suppliers of
+  public bodies; the pack gave its last date, 18 March 2023, as the day
+  companies had to invoice each other electronically. It now says `none`, with
+  no date, and names the draft law no. 8815 that would extend the obligation.
 
 - **The formats are three packages, and each format a subpath of one.**
   The 27 format libraries of `packages/formats/` were each a package of their

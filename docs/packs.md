@@ -629,7 +629,7 @@ refuses two packs claiming the same one.
 | `packs/<cc>/` | `supabase/seed/<n>_pack_<cc>.sql`, where `<n>` is the number the manifest declares in `seed_sequence` — the table [above](#the-packs-of-this-checkout) gives each pack's. Packs take 10 to 89, then 100 to 899; 90 to 99 are kept for what runs after every pack (the demo company at 90). **A number that has shipped never moves**, whatever is added beside it |
 | `packs/<cc>/fixed_assets.json`, where the pack has one | `supabase/seed/modules/fixed_assets/<n>_pack_<cc>.sql`, applied by the module migration runner and by nothing else |
 | `packs/<cc>/corporate_tax.json`, where the pack has one | `supabase/seed/modules/corporate_tax/<n>_pack_<cc>.sql`, applied the same way |
-| every pack, together | the lists that name them outside `packs/`: `[db.seed] sql_paths` in `supabase/config.toml`, the `psql -f` lines of the README, the `/packs/<cc>/` lines of `.github/CODEOWNERS` and the table above. Only the block between `generated:<name>` and `/generated` is written; the prose around it is not. A handle written on a pack's CODEOWNERS line is kept, and a new pack gets the owner of `*` |
+| every pack, together | the lists that name them outside `packs/`: `[db.seed] sql_paths` in `supabase/config.toml`, the `psql -f` lines of the README, the `/packs/<cc>/` lines of `.github/CODEOWNERS`, the table above and the electronic invoice of each country in [`compatibility.md`](compatibility.md#country-by-country). Only the block between `generated:<name>` and `/generated` is written; the prose around it is not. A handle written on a pack's CODEOWNERS line is kept, and a new pack gets the owner of `*` |
 
 The compiler writes `chart_templates`, `account_templates`,
 `journal_templates`, `tax_templates`, `tax_posting_templates`,
@@ -679,6 +679,7 @@ Checking
   · README.md (generated:seeds)
   · README.md (generated:countries)
   · docs/packs.md (generated:packs)
+  · docs/compatibility.md (generated:einvoicing)
   · .github/CODEOWNERS (generated:packs)
 
   Run `ekwo pack build --all` and commit the result.

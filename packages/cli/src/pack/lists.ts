@@ -1,12 +1,13 @@
 /**
  * The lists of packs that live outside `packs/`, written from `packs/`.
  *
- * A country is a folder. But four files of the repository also have to name it:
+ * A country is a folder. But five files of the repository also have to name it:
  * `supabase/config.toml`, which is what `supabase db reset` applies; the
  * `psql -f` lines of the README, which is what an operator installing by hand
  * copies; `.github/CODEOWNERS`, which is who has to have read a change to the
- * pack; and the table of packs in `docs/packs.md`, which is what a reader is
- * told the checkout carries. Each of them used to be edited by hand by every
+ * pack; the table of packs in `docs/packs.md`, which is what a reader is told
+ * the checkout carries; and the electronic invoice of each country in
+ * `docs/compatibility.md`. Each of them used to be edited by hand by every
  * pull request that added a country — four one-line conflicts per pack, and
  * one list or another quietly a country behind, like the installation guide
  * that promised "the four country packs" a week after the eleventh landed.
@@ -34,6 +35,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { EINVOICE_FORMATS, FISCALISATION_FORMATS } from '@ekwo-ai/core';
 import { listSeeds } from '../seeds.js';
 import { seedFileName } from './compile.js';
 import { declaredSeedSequences, listPacks, packsDir, repoRootDir, seedOutputDir } from './read.js';
@@ -61,6 +63,45 @@ interface ManifestSummary {
   seed: string;
   languages: string[];
   status: string;
+  einvoicing: ManifestEinvoicing;
+}
+
+/** The part of a manifest's `einvoicing` section the coverage table prints. */
+interface ManifestEinvoicing {
+  profile?: string | null;
+  mandatory_from?: string | null;
+  obligation?: string | null;
+  fiscalisation?: {
+    format: string;
+    mandatory_from?: string | { from: string }[] | null;
+    announced_from?: string | null;
+  } | null;
+}
+
+/** A format, linked to the brick that writes it, or said to have none yet. */
+function formatCell(format: string): string {
+  const brick = (EINVOICE_FORMATS[format] ?? FISCALISATION_FORMATS[format])?.brick;
+  return brick === undefined
+    ? `\`${format}\`, not written yet`
+    : `[\`${format}\`](../packages/formats/${brick.replace('@ekwo-ai/', '')}/README.md)`;
+}
+
+/** Whether companies are obliged, in the words of the pack; a date alone says `mandatory`, as `pack describe` reads it. */
+function obligationCell({ obligation, mandatory_from: from }: ManifestEinvoicing): string {
+  if (from != null) return `mandatory from ${from}`;
+  return obligation == null ? 'not stated' : obligation.replace('_', ' ');
+}
+
+/** The regime of a pack: its format, and the day it starts — the first one where it starts by stages. */
+function regimeCell(regime: ManifestEinvoicing['fiscalisation']): string {
+  if (regime == null) return '—';
+  const from = regime.mandatory_from;
+  const days = Array.isArray(from) ? from.map((stage) => stage.from).sort() : from == null ? [] : [from];
+  const start =
+    days.length === 0
+      ? regime.announced_from == null ? '' : `, announced for ${regime.announced_from}`
+      : `, from ${days[0]}${new Set(days).size > 1 ? ' by stages' : ''}`;
+  return `${formatCell(regime.format)}${start}`;
 }
 
 function markers(style: Block['style'], name: string): [string, string] {
@@ -90,6 +131,7 @@ async function summaries(dir: string): Promise<ManifestSummary[]> {
       languages?: string[];
       defaults?: { language?: string };
       certification?: { status?: string };
+      einvoicing?: ManifestEinvoicing;
     };
     const own = manifest.defaults?.language;
     out.push({
@@ -98,6 +140,7 @@ async function summaries(dir: string): Promise<ManifestSummary[]> {
       seed: seedFileName(slug, slugs, declared),
       languages: [...(own === undefined ? [] : [own]), ...(manifest.languages ?? []).filter((l) => l !== own)],
       status: manifest.certification?.status ?? 'none',
+      einvoicing: manifest.einvoicing ?? {},
     });
   }
   return out;
@@ -147,6 +190,25 @@ async function blocks(root: string): Promise<Block[]> {
             (p) =>
               `| [\`${p.slug}\`](../packs/${p.slug}/) | ${p.name} | \`${p.seed}\` | ` +
               `${p.languages.join(', ') || '—'} | \`${p.status}\` |`,
+          )
+          .join('\n') +
+        '\n',
+    },
+    {
+      // The packs that name a format, for their invoices or for what the
+      // administration is sent, and whether a brick of this checkout writes it.
+      file: 'docs/compatibility.md',
+      name: 'einvoicing',
+      style: 'markdown',
+      render: () =>
+        '\n| Country | Invoice format | Between companies | Records or reports to the administration |\n|---|---|---|---|\n' +
+        packs
+          .filter((p) => p.einvoicing.profile != null || p.einvoicing.fiscalisation != null)
+          .map(
+            (p) =>
+              `| ${p.name} ([\`${p.slug}\`](../packs/${p.slug}/)) | ` +
+              `${p.einvoicing.profile == null ? '—' : formatCell(p.einvoicing.profile)} | ` +
+              `${obligationCell(p.einvoicing)} | ${regimeCell(p.einvoicing.fiscalisation)} |`,
           )
           .join('\n') +
         '\n',

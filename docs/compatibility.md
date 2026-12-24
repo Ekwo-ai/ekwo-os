@@ -89,6 +89,51 @@ is reached through Ekwo Cloud.
 | Recommand | A Peppol access point: sends and receives the Peppol files Ekwo writes | — | [Recommand](https://recommand.eu/) | operated by Ekwo Cloud |
 | VERI\*FACTU | Spain's invoicing system: writes the record of every invoice issued, its chained fingerprint and the URL of its QR code | [`verifactu`](../packages/formats/invoice-formats/verifactu/README.md) | [VERI\*FACTU, technical information](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html) | available |
 
+### Country by country
+
+What each country pack declares for the electronic invoice, and whether this
+repository writes it. The table is **generated** from the manifests under
+`packs/` and the formats of `@ekwo-ai/core`: `ekwo pack build` writes it and
+`ekwo pack check` refuses it when it no longer says what they say. A pack that
+is not in it names no format, and its page says what its texts were found to
+require. The legal reference of every line is in the pack
+(`ekwo pack describe <cc>`), with its status: an obligation is what the pack
+read on the day it was released. A linked format is written as its standard
+publishes it, without the extension a country may add of its own.
+
+<!-- generated:einvoicing -->
+| Country | Invoice format | Between companies | Records or reports to the administration |
+|---|---|---|---|
+| United Arab Emirates ([`ae`](../packs/ae/)) | `pint-ae`, not written yet | mandatory from 2027-01-01 | — |
+| Austria ([`at`](../packs/at/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Australia ([`au`](../packs/au/)) | `pint-aunz`, not written yet | none | — |
+| Belgium ([`be`](../packs/be/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2026-01-01 | `be-ereporting`, not written yet, announced for 2028-01-01 |
+| Germany ([`de`](../packs/de/)) | `xrechnung`, not written yet | mandatory from 2025-01-01 | — |
+| Danmark ([`dk`](../packs/dk/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Estonia ([`ee`](../packs/ee/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | on request | — |
+| España ([`es`](../packs/es/)) | [`aeat-ubl`](../packages/formats/invoice-formats/aeat-ubl/README.md) | mandatory from 2027-10-06 | [`verifactu`](../packages/formats/invoice-formats/verifactu/README.md), from 2027-01-01 by stages |
+| Finland ([`fi`](../packs/fi/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | on request | — |
+| France ([`fr`](../packs/fr/)) | [`factur-x-en16931`](../packages/formats/invoice-formats/factur-x/README.md) | mandatory from 2026-09-01 | [`fr-ereporting`](../packages/formats/invoice-formats/fr-ereporting/README.md), from 2026-09-01 by stages |
+| United Kingdom ([`gb`](../packs/gb/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Croatia ([`hr`](../packs/hr/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2026-01-01 | — |
+| Ireland ([`ie`](../packs/ie/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | not stated | — |
+| Italia ([`it`](../packs/it/)) | [`fatturapa`](../packages/formats/invoice-formats/fatturapa/README.md) | mandatory from 2019-01-01 | [`fatturapa`](../packages/formats/invoice-formats/fatturapa/README.md), from 2019-01-01 |
+| 日本 ([`jp`](../packs/jp/)) | `pint-jp`, not written yet | none | — |
+| Lietuva ([`lt`](../packs/lt/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Luxembourg ([`lu`](../packs/lu/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Latvija ([`lv`](../packs/lv/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2028-01-01 | — |
+| Malta ([`mt`](../packs/mt/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Malaysia ([`my`](../packs/my/)) | [`myinvois`](../packages/formats/invoice-formats/myinvois/README.md) | mandatory from 2024-08-01 | [`myinvois`](../packages/formats/invoice-formats/myinvois/README.md), from 2024-08-01 by stages |
+| Nederland ([`nl`](../packs/nl/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | not stated | — |
+| Norge ([`no`](../packs/no/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| New Zealand ([`nz`](../packs/nz/)) | `pint-aunz`, not written yet | none | — |
+| Polska ([`pl`](../packs/pl/)) | [`ksef-fa3`](../packages/formats/invoice-formats/ksef-fa3/README.md) | mandatory from 2026-02-01 | — |
+| Sverige ([`se`](../packs/se/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
+| Singapore ([`sg`](../packs/sg/)) | `pint-sg`, not written yet | none | — |
+| Slovenia ([`si`](../packs/si/)) | `eslog-2.0`, not written yet | mandatory from 2028-01-01 | — |
+| Slovensko ([`sk`](../packs/sk/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2027-01-01 | — |
+<!-- /generated -->
+
 ## Agents
 
 | Connector | What it does | Brick | Official page | State |
