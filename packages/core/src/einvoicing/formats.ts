@@ -28,6 +28,7 @@ import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/invoice-
 import { MYINVOIS, MyInvoisError } from '@ekwo-ai/invoice-formats/myinvois';
 import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
+import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generateXRechnung } from '@ekwo-ai/invoice-formats/xrechnung';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
 import { FATTURAPA, FatturaPAError } from '@ekwo-ai/invoice-formats/fatturapa';
 import { KSEF_FA3, KsefFa3Error } from '@ekwo-ai/invoice-formats/ksef-fa3';
@@ -748,6 +749,46 @@ const KSEF_FA3_XML: EinvoiceFormat = {
   write: writeKsefFa3,
 };
 
+// ---------------------------------------------------------------------------
+// XRechnung 3.0 — a national specification of EN 16931 in UBL, by
+// @ekwo-ai/invoice-formats/xrechnung
+//
+// The brick reads the three views as the Peppol one does. The one fact it
+// asks beyond them is the tax number of a seller without a VAT identifier
+// (BT-32), read from `companies.identifiers` by the scheme the format names
+// it, `FC`.
+// ---------------------------------------------------------------------------
+
+const XRECHNUNG: EinvoiceFormat = {
+  profile: 'xrechnung',
+  brick: '@ekwo-ai/invoice-formats/xrechnung',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: XRECHNUNG_CUSTOMIZATION_ID,
+  write(source) {
+    const credited = source.preceding;
+    try {
+      const written = generateXRechnung(
+        {
+          header: source.header as unknown as DocumentHeaderRow,
+          lines: source.lines as unknown as DocumentLineRow[],
+          taxes: source.taxes as unknown as DocumentTaxRow[],
+        },
+        {
+          sellerTaxNumber: identifiersOf(source.header, 'seller')['FC'] ?? null,
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof XRechnungError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -756,6 +797,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [FATTURAPA_XML.profile]: FATTURAPA_XML,
   [AEAT_UBL.profile]: AEAT_UBL,
   [KSEF_FA3_XML.profile]: KSEF_FA3_XML,
+  [XRECHNUNG.profile]: XRECHNUNG,
 };
 
 /**

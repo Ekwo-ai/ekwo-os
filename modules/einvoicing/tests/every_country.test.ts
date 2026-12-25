@@ -52,6 +52,10 @@ const ASKED_BY: Record<string, (country: string) => Details> = {
       identifiers: { TIN: 'C98765432100' },
     },
   }),
+  xrechnung: () => ({
+    company: { email: 'billing@seller.example.test', phone: '+49 30 0000000' },
+    customer: {},
+  }),
 };
 
 /** After every rule of the formats has come into force, and inside the year the companies keep. */
@@ -75,6 +79,7 @@ afterAll(async () => {
 
 async function complete(table: 'companies' | 'contacts', id: string, details: Record<string, unknown>): Promise<void> {
   const columns = Object.keys(details);
+  if (columns.length === 0) return;
   await db.query(
     `update ${table} set ${columns.map((column, i) => `${column} = $${i + 2}`).join(', ')} where id = $1`,
     [id, ...Object.values(details)],

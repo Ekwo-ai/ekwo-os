@@ -9,6 +9,21 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+### Added
+
+- **XRechnung 3.0** (`@ekwo-ai/invoice-formats/xrechnung`, profile
+  `xrechnung`), the German specification of EN 16931, in UBL: an invoice or a
+  credit note written from a posted document, with every fatal rule it breaks
+  named by its identifier (`BR-DE-*` and the rules of the standard). Its test
+  files were played against the two Schematrons of the validator configuration
+  KoSIT released on 31 August 2026, and the package is held to their verdicts.
+  A party with no registered electronic address is addressed by its e-mail
+  address (scheme `EM`); a seller without a VAT identifier is identified by
+  its tax number, kept in `companies.identifiers` under `FC`. The pack `de`
+  declared the profile already and its companies were refused it by
+  `format_without_brick`; they now issue in it. No migration, no change to the
+  pack; a card payment, a direct debit and sending are not written.
+
 ## [0.38.0] — 2026-12-24
 
 ### Added

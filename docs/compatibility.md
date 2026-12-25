@@ -88,6 +88,7 @@ is reached through Ekwo Cloud.
 | Peppol BIS Billing 3.0 | Writes the UBL invoice or credit note the Peppol network carries, checks it against the published rules, reads a received one; `ekwo peppol validate` and `ekwo peppol lookup` | [`peppol-ubl`](../packages/formats/invoice-formats/peppol-ubl/README.md) | [Peppol BIS Billing 3.0](https://docs.peppol.eu/poacc/billing/3.0/) | available |
 | Recommand | A Peppol access point: sends and receives the Peppol files Ekwo writes | — | [Recommand](https://recommand.eu/) | operated by Ekwo Cloud |
 | VERI\*FACTU | Spain's invoicing system: writes the record of every invoice issued, its chained fingerprint and the URL of its QR code | [`verifactu`](../packages/formats/invoice-formats/verifactu/README.md) | [VERI\*FACTU, technical information](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html) | available |
+| XRechnung 3.0 | Germany's specification (CIUS) of EN 16931: writes the UBL invoice or credit note and names every `BR-DE-*` rule it breaks, held to the verdicts of the validator KoSIT publishes; sending is a transport's | [`xrechnung`](../packages/formats/invoice-formats/xrechnung/README.md) | [XRechnung](https://xeinkauf.de/xrechnung/) | available |
 
 ### Country by country
 
@@ -108,7 +109,7 @@ publishes it, without the extension a country may add of its own.
 | Austria ([`at`](../packs/at/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
 | Australia ([`au`](../packs/au/)) | `pint-aunz`, not written yet | none | — |
 | Belgium ([`be`](../packs/be/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2026-01-01 | `be-ereporting`, not written yet, announced for 2028-01-01 |
-| Germany ([`de`](../packs/de/)) | `xrechnung`, not written yet | mandatory from 2025-01-01 | — |
+| Germany ([`de`](../packs/de/)) | [`xrechnung`](../packages/formats/invoice-formats/xrechnung/README.md) | mandatory from 2025-01-01 | — |
 | Danmark ([`dk`](../packs/dk/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
 | Estonia ([`ee`](../packs/ee/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | on request | — |
 | España ([`es`](../packs/es/)) | [`aeat-ubl`](../packages/formats/invoice-formats/aeat-ubl/README.md) | mandatory from 2027-10-06 | [`verifactu`](../packages/formats/invoice-formats/verifactu/README.md), from 2027-01-01 by stages |
