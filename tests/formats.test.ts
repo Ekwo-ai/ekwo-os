@@ -41,6 +41,7 @@ const deprecatedDir = join(formatsDir, 'deprecated');
  */
 const ALLOWED_IMPORTS: Record<string, readonly string[]> = {
   'aeat-ubl': ['peppol-ubl'],
+  xrechnung: ['peppol-ubl'],
   'xbrl-cbso': [],
   fec: [],
   'factur-x': ['pdf-lib'],

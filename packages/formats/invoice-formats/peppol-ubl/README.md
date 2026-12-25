@@ -198,8 +198,8 @@ payments, prepayment and self-billed invoices — the type is `380` or `381`.
 Ekwo OS has no column for any of them today. A document that needs one is a
 document this package cannot write yet, and it does not pretend to.
 
-Neighbouring profiles — XRechnung, a PINT, Factur-X in UBL — are other formats
-and would be other packages. Reading an incoming invoice is another job
+Neighbouring profiles — a PINT, Factur-X in UBL — are other formats and would
+be other packages; XRechnung is one, [`xrechnung`](../xrechnung/README.md). Reading an incoming invoice is another job
 altogether.
 
 ## What the source refuted

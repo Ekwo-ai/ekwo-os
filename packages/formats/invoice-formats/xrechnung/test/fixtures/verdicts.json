@@ -1,0 +1,205 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: what the published Schematrons said of each file beside this one. Not edited by hand.",
+  "played_on": "2026-12-25",
+  "release": "Validator configuration for XRechnung 3.0.2, v2026-08-31",
+  "sources": {
+    "xrechnung-3.0.2-validator-configuration-2026-08-31.zip": "2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8"
+  },
+  "processor": "2.7.0",
+  "verdicts": {
+    "broken-addresses": {
+      "fatal": [
+        "BR-DE-10",
+        "BR-DE-11",
+        "BR-DE-3",
+        "BR-DE-4",
+        "BR-DE-8",
+        "BR-DE-9"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-buyer-address": {
+      "fatal": [
+        "PEPPOL-EN16931-R010"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-buyer-reference": {
+      "fatal": [
+        "BR-DE-15"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-card": {
+      "fatal": [
+        "BR-DE-24-a",
+        "BR-DE-24-b"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-contact-email": {
+      "fatal": [
+        "BR-DE-7"
+      ],
+      "warning": [
+        "BR-DE-28"
+      ],
+      "information": []
+    },
+    "broken-contact-phone": {
+      "fatal": [
+        "BR-DE-6"
+      ],
+      "warning": [
+        "BR-DE-27"
+      ],
+      "information": []
+    },
+    "broken-direct-debit-other": {
+      "fatal": [
+        "PEPPOL-EN16931-R061"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-direct-debit": {
+      "fatal": [
+        "BR-DE-25-a",
+        "BR-DE-25-b",
+        "PEPPOL-EN16931-R061"
+      ],
+      "warning": [
+        "BR-DE-20"
+      ],
+      "information": []
+    },
+    "broken-discount": {
+      "fatal": [
+        "BR-DE-18"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-group-rate": {
+      "fatal": [
+        "BR-48",
+        "BR-CO-17",
+        "BR-DE-14",
+        "BR-S-09"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-no-breakdown": {
+      "fatal": [
+        "BR-CO-18",
+        "BR-S-01",
+        "PEPPOL-EN16931-R053",
+        "PEPPOL-EN16931-R054"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-no-contact": {
+      "fatal": [
+        "BR-DE-2",
+        "PEPPOL-EN16931-R020"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-no-payment": {
+      "fatal": [
+        "BR-DE-1"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-supply-abroad-seller": {
+      "fatal": [
+        "BR-IC-02"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-total": {
+      "fatal": [
+        "BR-CO-15"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "broken-transfer": {
+      "fatal": [
+        "BR-61",
+        "BR-DE-23-a"
+      ],
+      "warning": [
+        "BR-DE-19"
+      ],
+      "information": []
+    },
+    "broken-unidentified-seller": {
+      "fatal": [
+        "BR-DE-16",
+        "BR-S-02"
+      ],
+      "warning": [],
+      "information": []
+    },
+    "credit-note": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-discount": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-exempt": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-outside-scope-no-rate": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-outside-scope": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-public-buyer": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-reverse-charge": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-supply-abroad": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice-tax-number": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    },
+    "invoice": {
+      "fatal": [],
+      "warning": [],
+      "information": []
+    }
+  }
+}

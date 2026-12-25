@@ -423,12 +423,15 @@ export function check(model: DocumentModel): Violation[] {
 
     // BR-*-02: who has to be identified for VAT when a line is in this category.
     const sellerVat = model.seller.vatId !== null;
+    // A tax registration identifier (BT-32), which an extension writes, does as
+    // well, but on a supply to another country (K, G): there it is BT-31.
+    const sellerRegistered = (model.seller.taxSchemes ?? []).length > 0;
     const buyerVat = model.buyer.vatId !== null;
     if (category === 'O') {
       if (sellerVat || buyerVat) {
         out.push({ code: 'BR-O-02', message: 'A document outside the scope of VAT carries no VAT identifier, and this one carries one.' });
       }
-    } else if (!sellerVat) {
+    } else if (!sellerVat && !(category !== 'K' && category !== 'G' && sellerRegistered)) {
       out.push({ code: `BR-${family}-02`, message: `A line is in VAT category ${category} and the seller has no VAT identifier.` });
     } else if (category === 'K' && !buyerVat) {
       out.push({ code: 'BR-IC-02', message: 'A European Union supply names the VAT identifier of the buyer, and the buyer has none.' });

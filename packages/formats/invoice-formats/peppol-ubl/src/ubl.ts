@@ -29,9 +29,11 @@ export interface Specification {
   /**
    * Write the rate of zero of a group and a line outside the scope of VAT
    * (category O). EN 16931 wants none there (BR-O-05) and Peppol omits it; an
-   * extension that makes the rate of every group mandatory writes it.
+   * extension that makes the rate of every group mandatory writes it — on the
+   * groups and the lines, or with `'breakdown'` on the groups alone, for a
+   * specification that keeps the rule of the lines.
    */
-  rateOutsideScope?: boolean;
+  rateOutsideScope?: boolean | 'breakdown';
 }
 
 const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
@@ -110,14 +112,19 @@ function party(model: PartyModel): Node {
       leaf('cbc:CompanyLegalForm', model.legalForm),
     ]),
     model.contact &&
-      group('cac:Contact', [leaf('cbc:Telephone', model.contact.phone), leaf('cbc:ElectronicMail', model.contact.email)]),
+      group('cac:Contact', [
+        leaf('cbc:Name', model.contact.name ?? null),
+        leaf('cbc:Telephone', model.contact.phone),
+        leaf('cbc:ElectronicMail', model.contact.email),
+      ]),
   ]);
 }
 
 /** The rate of a category, where the category has one: outside the scope of VAT there is none (BR-O-05). */
-function percent(category: string | null, rate: Decimal | null, specification: Specification): Node {
+function percent(category: string | null, rate: Decimal | null, where: 'line' | 'breakdown', specification: Specification): Node {
   if (rate === null) return null;
-  if (category === 'O' && isZero(rate) && specification.rateOutsideScope !== true) return null;
+  const { rateOutsideScope } = specification;
+  if (category === 'O' && isZero(rate) && rateOutsideScope !== true && rateOutsideScope !== where) return null;
   return leaf('cbc:Percent', formatDecimal(rate));
 }
 
@@ -127,7 +134,7 @@ function subtotal(model: SubtotalModel, currency: string, specification: Specifi
     money('cbc:TaxAmount', model.tax, currency),
     group('cac:TaxCategory', [
       leaf('cbc:ID', model.category),
-      percent(model.category, model.rate, specification),
+      percent(model.category, model.rate, 'breakdown', specification),
       leaf('cbc:TaxExemptionReasonCode', model.reasonCode),
       leaf('cbc:TaxExemptionReason', model.reason),
       vatScheme,
@@ -147,7 +154,7 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
       group('cac:SellersItemIdentification', [leaf('cbc:ID', model.sellerItemId)]),
       group('cac:ClassifiedTaxCategory', [
         leaf('cbc:ID', model.category),
-        percent(model.category, model.rate, specification),
+        percent(model.category, model.rate, 'line', specification),
         model.category === null ? null : vatScheme,
       ]),
       ...(model.properties ?? []).map((each) =>

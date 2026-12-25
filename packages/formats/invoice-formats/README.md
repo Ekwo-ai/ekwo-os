@@ -27,6 +27,7 @@ The modules, each described in the README of its folder:
 - [`@ekwo-ai/invoice-formats/myinvois`](myinvois/README.md)
 - [`@ekwo-ai/invoice-formats/peppol-ubl`](peppol-ubl/README.md)
 - [`@ekwo-ai/invoice-formats/verifactu`](verifactu/README.md)
+- [`@ekwo-ai/invoice-formats/xrechnung`](xrechnung/README.md)
 
 Each format has its README in its folder, with the official pages it was read
 from, and its tests beside it. Every module reads or returns flat rows

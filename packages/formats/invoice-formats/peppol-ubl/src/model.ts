@@ -53,7 +53,12 @@ export interface PartyModel {
     region: string | null;
     country: string | null;
   } | null;
-  contact: { phone: string | null; email: string | null } | null;
+  /**
+   * BG-6 / BG-9. `name` is the contact point (BT-41), which the books hold no
+   * column for: a specification that makes it mandatory writes it. Absent,
+   * none is written.
+   */
+  contact: { name?: string | null; phone: string | null; email: string | null } | null;
   /**
    * The `cac:PartyTaxScheme` groups, where an extension of the standard writes
    * them otherwise than as the one VAT identifier (BT-31) — a tax

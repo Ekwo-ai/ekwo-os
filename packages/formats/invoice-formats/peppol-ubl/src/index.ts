@@ -54,7 +54,7 @@ export type {
  * envelope that names it — so this is the document's own number, with whatever
  * a file system would object to replaced.
  */
-function filenameOf(number: string, kind: 'Invoice' | 'CreditNote'): string {
+export function filenameOf(number: string, kind: 'Invoice' | 'CreditNote'): string {
   const safe = number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
   return `${kind === 'Invoice' ? 'invoice' : 'credit-note'}-${safe === '' ? 'document' : safe}.xml`;
 }
