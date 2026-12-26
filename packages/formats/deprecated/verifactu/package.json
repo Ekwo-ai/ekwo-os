@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/verifactu",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Deprecated: re-exports @ekwo-ai/invoice-formats/verifactu, where this format now lives. Import that subpath instead.",
   "keywords": [
     "verifactu",
@@ -49,7 +49,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ekwo-ai/invoice-formats": "^0.38.0"
+    "@ekwo-ai/invoice-formats": "^0.39.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
