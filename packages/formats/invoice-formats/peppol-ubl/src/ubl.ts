@@ -34,6 +34,13 @@ export interface Specification {
    * specification that keeps the rule of the lines.
    */
   rateOutsideScope?: boolean | 'breakdown';
+  /**
+   * Write every price with the quantity it is for (BT-149, one unit) and its
+   * gross price (BT-148), a discount of zero included, for an extension that
+   * makes both mandatory. Left out, a gross price is written where a discount
+   * stands between the two, and no base quantity.
+   */
+  completePrice?: boolean;
 }
 
 const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
@@ -108,7 +115,11 @@ function party(model: PartyModel): Node {
         )),
     group('cac:PartyLegalEntity', [
       leaf('cbc:RegistrationName', model.registrationName),
-      leaf('cbc:CompanyID', model.legalId, { schemeID: model.legalIdScheme }),
+      leaf('cbc:CompanyID', model.legalId, {
+        schemeID: model.legalIdScheme,
+        schemeAgencyID: model.legalIdAgency?.id ?? null,
+        schemeAgencyName: model.legalIdAgency?.name ?? null,
+      }),
       leaf('cbc:CompanyLegalForm', model.legalForm),
     ]),
     model.contact &&
@@ -142,6 +153,23 @@ function subtotal(model: SubtotalModel, currency: string, specification: Specifi
   ]);
 }
 
+/** BG-29. The gross price and the discount stand together, inside the price. */
+function price(model: LineModel, currency: string, complete: boolean): Node {
+  if (model.netPrice === null) return null;
+  const discounted = model.grossPrice !== null && model.priceDiscount !== null;
+  return group('cac:Price', [
+    leaf('cbc:PriceAmount', formatDecimal(model.netPrice), { currencyID: currency }),
+    complete ? leaf('cbc:BaseQuantity', '1', { unitCode: model.unitCode }) : null,
+    discounted || complete
+      ? group('cac:AllowanceCharge', [
+          leaf('cbc:ChargeIndicator', 'false'),
+          leaf('cbc:Amount', discounted ? formatDecimal(model.priceDiscount as Decimal) : '0', { currencyID: currency }),
+          leaf('cbc:BaseAmount', formatDecimal(discounted ? (model.grossPrice as Decimal) : model.netPrice), { currencyID: currency }),
+        ])
+      : null,
+  ]);
+}
+
 function line(model: LineModel, kind: DocumentModel['kind'], currency: string, specification: Specification): Node {
   const quantity = kind === 'Invoice' ? 'cbc:InvoicedQuantity' : 'cbc:CreditedQuantity';
   return group(kind === 'Invoice' ? 'cac:InvoiceLine' : 'cac:CreditNoteLine', [
@@ -152,9 +180,25 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
       leaf('cbc:Description', model.description),
       leaf('cbc:Name', model.name),
       group('cac:SellersItemIdentification', [leaf('cbc:ID', model.sellerItemId)]),
+      model.standardItemId === undefined
+        ? null
+        : group('cac:StandardItemIdentification', [leaf('cbc:ID', model.standardItemId.id, { schemeID: model.standardItemId.scheme })]),
+      model.additionalItemId === undefined
+        ? null
+        : group('cac:AdditionalItemIdentification', [leaf('cbc:ID', model.additionalItemId.id, { schemeID: model.additionalItemId.scheme })]),
+      model.commodity === undefined
+        ? null
+        : group('cac:CommodityClassification', [
+            leaf('cbc:NatureCode', model.commodity.natureCode),
+            leaf('cbc:CommodityCode', model.commodity.commodityCode),
+            leaf('cbc:ItemClassificationCode', model.commodity.itemClassification?.code ?? null, {
+              listID: model.commodity.itemClassification?.listId ?? null,
+            }),
+          ]),
       group('cac:ClassifiedTaxCategory', [
         leaf('cbc:ID', model.category),
         percent(model.category, model.rate, 'line', specification),
+        leaf('cbc:TaxExemptionReasonCode', model.exemptionCode ?? null),
         model.category === null ? null : vatScheme,
       ]),
       ...(model.properties ?? []).map((each) =>
@@ -165,17 +209,12 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
         ]),
       ),
     ]),
-    model.netPrice === null
+    price(model, currency, specification.completePrice === true),
+    model.priceExtension === undefined
       ? null
-      : group('cac:Price', [
-          leaf('cbc:PriceAmount', formatDecimal(model.netPrice), { currencyID: currency }),
-          model.grossPrice !== null && model.priceDiscount !== null
-            ? group('cac:AllowanceCharge', [
-                leaf('cbc:ChargeIndicator', 'false'),
-                leaf('cbc:Amount', formatDecimal(model.priceDiscount), { currencyID: currency }),
-                leaf('cbc:BaseAmount', formatDecimal(model.grossPrice), { currencyID: currency }),
-              ])
-            : null,
+      : group('cac:ItemPriceExtension', [
+          money('cbc:Amount', model.priceExtension.amount, model.priceExtension.currency),
+          group('cac:TaxTotal', [money('cbc:TaxAmount', model.priceExtension.tax, model.priceExtension.currency)]),
         ]),
   ]);
 }
@@ -203,6 +242,7 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
             leaf('cbc:StreetName', model.delivery.address.line1),
             leaf('cbc:CityName', model.delivery.address.city),
             leaf('cbc:PostalZone', model.delivery.address.postalCode),
+            leaf('cbc:CountrySubentity', model.delivery.address.region ?? null),
             group('cac:Country', [leaf('cbc:IdentificationCode', model.delivery.address.country)]),
           ]),
         ]),
@@ -245,35 +285,46 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
 
   const copyIndicator = model.copyIndicator === undefined ? null : leaf('cbc:CopyIndicator', String(model.copyIndicator));
 
+  const uuid = leaf('cbc:UUID', model.uuid ?? null);
+  const executed = leaf('cbc:ProfileExecutionID', model.profileExecutionId ?? null);
+  const taxCurrency = model.taxCurrency ?? null;
+
   const head: Node[] = invoice
     ? [
         leaf('cbc:CustomizationID', specification.customizationId),
         leaf('cbc:ProfileID', specification.profileId),
+        executed,
         leaf('cbc:ID', model.number),
         copyIndicator,
+        uuid,
         leaf('cbc:IssueDate', model.issueDate),
         leaf('cbc:DueDate', model.dueDate),
         leaf('cbc:InvoiceTypeCode', model.typeCode),
         leaf('cbc:Note', model.note),
         leaf('cbc:TaxPointDate', model.taxPointDate),
         leaf('cbc:DocumentCurrencyCode', currency),
+        leaf('cbc:TaxCurrencyCode', taxCurrency?.currency ?? null),
         leaf('cbc:BuyerReference', model.buyerReference),
       ]
     : [
         leaf('cbc:CustomizationID', specification.customizationId),
         leaf('cbc:ProfileID', specification.profileId),
+        executed,
         leaf('cbc:ID', model.number),
         copyIndicator,
+        uuid,
         leaf('cbc:IssueDate', model.issueDate),
         leaf('cbc:TaxPointDate', model.taxPointDate),
         leaf('cbc:CreditNoteTypeCode', model.typeCode),
         leaf('cbc:Note', model.note),
         leaf('cbc:DocumentCurrencyCode', currency),
+        leaf('cbc:TaxCurrencyCode', taxCurrency?.currency ?? null),
         leaf('cbc:BuyerReference', model.buyerReference),
       ];
 
   const body = group(kind, [
     ...head,
+    ...(model.creditReasons ?? []).map((code) => group('cac:DiscrepancyResponse', [leaf('cbc:ResponseCode', code)])),
     group('cac:OrderReference', [leaf('cbc:ID', model.orderReference)]),
     billingReference,
     group('cac:ContractDocumentReference', [leaf('cbc:ID', model.contractReference)]),
@@ -285,12 +336,19 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
     delivery,
     payment,
     group('cac:PaymentTerms', [leaf('cbc:Note', model.paymentTerms)]),
+    taxCurrency &&
+      group('cac:TaxExchangeRate', [
+        leaf('cbc:SourceCurrencyCode', currency),
+        leaf('cbc:TargetCurrencyCode', taxCurrency.currency),
+        leaf('cbc:CalculationRate', formatDecimal(taxCurrency.rate)),
+      ]),
     // The total VAT is the books' figure and is written with or without a
     // breakdown under it; a document without one is reported, not tidied.
     group('cac:TaxTotal', [
       money('cbc:TaxAmount', model.taxTotal, currency),
       ...model.subtotals.map((each) => subtotal(each, currency, specification)),
     ]),
+    taxCurrency && group('cac:TaxTotal', [money('cbc:TaxAmount', taxCurrency.taxTotal, taxCurrency.currency)]),
     group('cac:LegalMonetaryTotal', [
       money('cbc:LineExtensionAmount', model.lineTotal, currency),
       money('cbc:TaxExclusiveAmount', model.taxExclusive, currency),

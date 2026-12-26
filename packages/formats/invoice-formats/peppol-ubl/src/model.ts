@@ -45,6 +45,12 @@ export interface PartyModel {
   vatId: string | null;
   legalId: string | null;
   legalIdScheme: string | null;
+  /**
+   * `schemeAgencyID` and `schemeAgencyName` of the registration number, where
+   * an extension says what kind of register it comes from and who keeps it.
+   * Absent, neither is written.
+   */
+  legalIdAgency?: { id: string; name: string | null };
   address: {
     line1: string | null;
     line2: string | null;
@@ -84,6 +90,20 @@ export interface ItemPropertyModel {
   qualifier: string | null;
 }
 
+/** An identifier of an item and the scheme it is written in. */
+export interface ItemIdentifierModel {
+  scheme: string;
+  id: string;
+}
+
+/** `cac:CommodityClassification`: what an extension asks of the nature of an item. */
+export interface CommodityModel {
+  natureCode: string | null;
+  commodityCode: string | null;
+  /** BT-158, with the list it comes from. */
+  itemClassification: { listId: string; code: string } | null;
+}
+
 /** One `cac:AdditionalDocumentReference` (BG-24) an extension of the standard writes. */
 export interface AdditionalDocumentModel {
   id: string;
@@ -110,6 +130,19 @@ export interface LineModel {
   priceDiscount: Decimal | null;
   /** BG-32, where an extension of the standard writes item properties. Absent, none is written. */
   properties?: readonly ItemPropertyModel[];
+  /** BT-157, where an extension writes it. Absent, none is written. */
+  standardItemId?: ItemIdentifierModel;
+  /** `cac:AdditionalItemIdentification`, where an extension writes one. */
+  additionalItemId?: ItemIdentifierModel;
+  /** Where an extension writes the classification of the item. */
+  commodity?: CommodityModel;
+  /** The reason of an exemption on the line itself, where an extension asks for it there. */
+  exemptionCode?: string | null;
+  /**
+   * `cac:ItemPriceExtension`: the line with its tax, and its tax, where an
+   * extension asks for them line by line, in the currency it names.
+   */
+  priceExtension?: { currency: string; amount: Decimal; tax: Decimal | null };
 }
 
 export interface SubtotalModel {
@@ -133,6 +166,18 @@ export interface DocumentModel {
   typeCode: string;
   /** `cbc:CopyIndicator`, where an extension of the standard asks for it. Absent, it is not written. */
   copyIndicator?: boolean;
+  /** `cbc:ProfileExecutionID`, where an extension qualifies the transaction with it. */
+  profileExecutionId?: string;
+  /** `cbc:UUID`, where an extension asks for a unique identifier beside the number. */
+  uuid?: string;
+  /** `cac:DiscrepancyResponse/cbc:ResponseCode`: why a credit note credits, where an extension codes it. */
+  creditReasons?: readonly string[];
+  /**
+   * BT-6 and BT-111, where an extension writes the tax in a second currency:
+   * the currency, the tax in it, and the rate — units of it for one unit of
+   * the document's. Absent, none is written.
+   */
+  taxCurrency?: { currency: string; taxTotal: Decimal; rate: Decimal };
   /** BG-24, where an extension of the standard writes additional documents. Absent, only the project of a credit note is. */
   additionalDocuments?: readonly AdditionalDocumentModel[];
   number: string;
@@ -150,7 +195,8 @@ export interface DocumentModel {
   buyer: PartyModel;
   delivery: {
     date: string | null;
-    address: { line1: string | null; city: string | null; postalCode: string | null; country: string | null } | null;
+    /** `region` (BT-79) is a term the books hold no column for: written where an extension asks for it. */
+    address: { line1: string | null; city: string | null; postalCode: string | null; region?: string | null; country: string | null } | null;
   } | null;
   /**
    * BG-16. `accountScheme` is the `schemeID` of the account identifier

@@ -90,7 +90,9 @@ export function generatePeppolUbl(input: PeppolUblInput, options: PeppolUblOptio
 export { buildModel } from './model.js';
 export type {
   AdditionalDocumentModel,
+  CommodityModel,
   DocumentModel,
+  ItemIdentifierModel,
   ItemPropertyModel,
   LineModel,
   PartyModel,

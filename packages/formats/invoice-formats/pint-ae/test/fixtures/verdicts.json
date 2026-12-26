@@ -1,0 +1,121 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: the rules the published Schematrons said each file beside this one breaks. Not edited by hand.",
+  "played_on": "2026-12-26",
+  "release": "PINT AE Billing 1.0.4, 29 July 2026",
+  "sources": {
+    "resources.zip": "1e8b0bd595c672ac9d6fc886ddd0eb8027cb39a1d26bebdcb1ada37b7eee491f"
+  },
+  "processor": "2.7.0",
+  "verdicts": {
+    "broken-addresses": [
+      "ibr-144-ae"
+    ],
+    "broken-buyer-registration": [
+      "ibr-135-ae",
+      "ibr-149-ae",
+      "ibr-180-ae",
+      "ibr-183-ae"
+    ],
+    "broken-category": [
+      "ibr-139-ae"
+    ],
+    "broken-credit-note-reason": [
+      "ibr-001-ae",
+      "ibr-055-ae"
+    ],
+    "broken-credit-note": [
+      "ibr-055-ae",
+      "ibr-158-ae"
+    ],
+    "broken-exempt-line": [
+      "ibr-167-ae"
+    ],
+    "broken-export-delivery": [
+      "ibr-152-ae"
+    ],
+    "broken-issuers-other": [
+      "ibr-012-ae",
+      "ibr-101-ae"
+    ],
+    "broken-issuers": [
+      "ibr-010-ae",
+      "ibr-172-ae"
+    ],
+    "broken-line-amount": [
+      "ibr-147-ae"
+    ],
+    "broken-no-due-date": [
+      "ibr-127-ae"
+    ],
+    "broken-no-endpoint": [
+      "ibr-080"
+    ],
+    "broken-no-identifier": [
+      "ibr-193-ae"
+    ],
+    "broken-no-payment": [
+      "ibr-191-ae"
+    ],
+    "broken-no-rate": [
+      "ibr-104-ae",
+      "ibr-159-ae",
+      "ibr-175-ae",
+      "ibr-194-ae"
+    ],
+    "broken-outside-scope-buyer": [
+      "ibr-136-ae"
+    ],
+    "broken-payment-means": [],
+    "broken-reverse-charge-goods": [
+      "ibr-006-ae"
+    ],
+    "broken-reverse-charge": [
+      "ibr-103-ae",
+      "ibr-166-ae",
+      "ibr-174-ae"
+    ],
+    "broken-seller-address": [
+      "ibr-143-ae"
+    ],
+    "broken-seller": [
+      "ibr-134-ae",
+      "ibr-150-ae",
+      "ibr-co-26"
+    ],
+    "broken-standard-rate": [
+      "ibr-190-ae"
+    ],
+    "broken-tax-included-price": [
+      "ibr-026",
+      "ibr-027",
+      "ibr-147-ae"
+    ],
+    "broken-tax-number": [
+      "ibr-132-ae"
+    ],
+    "broken-total": [
+      "ibr-co-15"
+    ],
+    "broken-transfer": [
+      "ibr-192-ae"
+    ],
+    "broken-untyped-registrations": [
+      "ibr-173-ae",
+      "ibr-180-ae",
+      "ibr-181-ae"
+    ],
+    "credit-note-exempt": [],
+    "credit-note-volume-discount": [],
+    "credit-note": [],
+    "invoice-dollars": [],
+    "invoice-export-delivered": [],
+    "invoice-export": [],
+    "invoice-goods-and-services": [],
+    "invoice-outside-scope": [],
+    "invoice-passport": [],
+    "invoice-reverse-charge": [],
+    "invoice-transport": [],
+    "invoice-zero-rated": [],
+    "invoice": []
+  }
+}

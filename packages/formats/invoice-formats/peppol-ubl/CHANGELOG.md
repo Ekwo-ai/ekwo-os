@@ -22,8 +22,12 @@ All notable changes to this project are documented here. The format follows
   an extension may correct an invoice with an invoice (384).
   `Specification.rateOutsideScope` writes the rate of zero of a group and a
   line outside the scope of VAT, for an extension that makes the rate of
-  every group mandatory. A file of Peppol BIS Billing 3.0 is written byte
-  for byte as before.
+  every group mandatory. For a specification of Peppol International, the
+  model also takes a unique identifier of the document, a profile execution
+  identifier, the reasons of a credit note, a tax currency, the agency of a
+  registration number, the standard and commodity codes of an item, the
+  exemption code of a line and its amount in the accounting currency. A file
+  of Peppol BIS Billing 3.0 is written byte for byte as before.
 
 ### Changed
 - **A document wholly outside the scope of VAT is written without VAT
