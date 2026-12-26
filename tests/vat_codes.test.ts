@@ -408,13 +408,16 @@ describe('where the common system of VAT applies', () => {
     }
   });
 
-  it('leaves BT-121 empty in a pack it does not reach, and the article in its place', async () => {
+  it('leaves BT-121 empty in a pack it does not reach and whose country publishes no list, and the article in its place', async () => {
     const regimes = await Promise.all(allPacks.map((pack) => vatRegime(pack.manifest)));
     const outside = allPacks.filter((_, index) => !(regimes[index] as VatRegime).commonSystem);
 
     for (const pack of outside) {
       for (const levy of pack.taxes) {
-        expect(levy.exemption_code, `${pack.slug} ${levy.code}`).toBeNull();
+        // Unless the pack names the list its country publishes; the article is asked for either way.
+        if ((await vatRegime(pack.manifest)).reasonList === null) {
+          expect(levy.exemption_code, `${pack.slug} ${levy.code}`).toBeNull();
+        }
         const category = levy.vat_category;
         if (category !== null && CATEGORY_CODES[category]?.needsReason === true) {
           expect(levy.legal_reference, `${pack.slug} ${levy.code}`).toMatch(/\S/);
@@ -627,15 +630,11 @@ describe('which entry of a register publishes the reason codes', () => {
     );
   });
 
-  it('is claimed by no pack of this repository, because no such list is published', async () => {
-    // The field is provided for and its content does not exist yet: no country
-    // outside the European Union publishes exemption reason codes, and PINT is where one
-    // would surface. A pack that starts claiming it should have to say so here.
-    for (const pack of allPacks) {
-      expect(
-        pack.sources.filter((source) => source.reason_codes === true),
-        pack.slug,
-      ).toEqual([]);
-    }
+  it('is claimed only where the invoice of the country has such a list', async () => {
+    // Outside the European Union, PINT AE is the one format that publishes
+    // exemption reason codes. Another pack that starts claiming a list should
+    // have to say here which format publishes it.
+    const claiming = allPacks.filter((pack) => pack.sources.some((source) => source.reason_codes === true));
+    expect(claiming.map((pack) => (pack.manifest.einvoicing as { profile?: string } | undefined)?.profile)).toEqual(['pint-ae']);
   });
 });

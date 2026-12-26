@@ -2,7 +2,7 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "AE",
   "name": "United Arab Emirates",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "schema_min": "20261023124650",
   "seed_sequence": 60,
   "released_at": "2026-10-23",
@@ -48,6 +48,15 @@
         "url": "https://mof.gov.ae/wp-content/uploads/2026/06/UAE-Electronic-Invoicing-Guidelines_V-1.1-01June2026.pdf",
         "consulted_on": "2026-09-22",
         "kind": "guidance"
+      },
+      {
+        "key": "pint-ae-exemption-codes",
+        "title": "PINT AE Billing 1.0.4, code list « Reasons for exemption from tax » (Aligned-TaxExemptionCodes)",
+        "publisher": "OpenPeppol",
+        "url": "https://docs.peppol.eu/poac/ae/pint-ae/",
+        "consulted_on": "2026-12-26",
+        "kind": "standard",
+        "reason_codes": true
       },
       {
         "key": "fta-einvoicing-portal",

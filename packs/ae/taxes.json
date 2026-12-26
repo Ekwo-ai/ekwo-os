@@ -194,7 +194,7 @@
         }
       ]
     },
-    "exemption_code": null
+    "exemption_code": "DL8.46.1"
   },
   {
     "code": "AE-S-EX-RESI",
@@ -225,7 +225,7 @@
         }
       ]
     },
-    "exemption_code": null
+    "exemption_code": "DL8.46.2"
   },
   {
     "code": "AE-S-EX-LAND",
@@ -256,7 +256,7 @@
         }
       ]
     },
-    "exemption_code": null
+    "exemption_code": "DL8.46.3"
   },
   {
     "code": "AE-S-EX-TRANSPORT",
@@ -287,7 +287,7 @@
         }
       ]
     },
-    "exemption_code": null
+    "exemption_code": "DL8.46.4"
   },
   {
     "code": "AE-S-OS",

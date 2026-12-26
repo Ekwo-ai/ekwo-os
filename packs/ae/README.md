@@ -237,6 +237,12 @@ Out of scope, Reverse Charge, Zero rated, Margin scheme — and they are not
 the UNCL5305 letters `vat_category` holds. Each tax names its PINT AE
 category in its own `legal_reference`, for a renderer to map.
 
+**An exempt sale carries its reason code.** PINT AE refuses an exempt line
+that does not name one of the four codes of its list, one per clause of
+Article 46 of the Decree-Law (`DL8.46.1` to `DL8.46.4`); each exempt sale tax
+holds its own in `exemption_code`. The file is written by
+`@ekwo-ai/invoice-formats/pint-ae`; an Accredited Service Provider sends it.
+
 ## What this pack does not carry
 
 - **The Electronic Invoice's additional mandatory fields** (Guidelines,
