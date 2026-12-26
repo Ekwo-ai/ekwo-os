@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/bank-statement-formats",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Bank statements read in TypeScript, one module per format: ISO 20022 camt.053, CODA, CFONB 120, CSV described by a column profile, and the transactions of two account information APIs. Import only the format you use. Zero dependencies.",
   "keywords": [
     "account-information",

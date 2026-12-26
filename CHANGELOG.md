@@ -9,6 +9,8 @@ somewhere has already run it.
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-26
+
 ### Added
 
 - **XRechnung 3.0** (`@ekwo-ai/invoice-formats/xrechnung`, profile
@@ -42,6 +44,9 @@ somewhere has already run it.
 - **Pack `ae` 0.5.1**: each exempt sale tax carries the reason code of the list
   PINT AE publishes (`DL8.46.1` to `DL8.46.4`), without which an exempt line is
   refused.
+- **The schema stays at 0.38.0** (`20261213150000_schema_version_0_38_0`):
+  this release carries no migration, and the floor of the packages stays at
+  0.19.0.
 
 ## [0.38.0] — 2026-12-24
 

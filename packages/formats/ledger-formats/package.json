@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/ledger-formats",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Files written from the ledger or read into it, in TypeScript, one module per format: the FEC, XAF, XBRL annual accounts, SUENLACE.DAT, periodic VAT returns and recapitulative statements, and the CSV exports of books kept elsewhere. Import only the format you use. Zero dependencies.",
   "keywords": [
     "accounting",
