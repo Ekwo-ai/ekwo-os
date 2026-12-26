@@ -29,10 +29,13 @@ import { MYINVOIS, MyInvoisError } from '@ekwo-ai/invoice-formats/myinvois';
 import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generateXRechnung } from '@ekwo-ai/invoice-formats/xrechnung';
+import { CUSTOMIZATION_ID as PINT_AE_CUSTOMIZATION_ID, PintAeError, generatePintAe } from '@ekwo-ai/invoice-formats/pint-ae';
+import type { PintAeHeaderRow, PintAeLineRow, Registration, RegistrationType } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
 import { FATTURAPA, FatturaPAError } from '@ekwo-ai/invoice-formats/fatturapa';
 import { KSEF_FA3, KsefFa3Error } from '@ekwo-ai/invoice-formats/ksef-fa3';
 import { BooksError, type Row } from '../books/backend.js';
+import { addDecimals } from '../books/format.js';
 
 /** One rule of the format a file breaks, named as the brick or the published rule names it. */
 export interface EinvoiceViolation {
@@ -789,6 +792,71 @@ const XRECHNUNG: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// PINT AE — UBL 2.1, by @ekwo-ai/invoice-formats/pint-ae
+//
+// The rows are again the three views, and three things come from elsewhere:
+//
+//   - the registration of each party, in its `identifiers` under the code of
+//     its type (TL, EID, PAS, CD), with the authority that issued a licence
+//     under TL_AUTHORITY and the country of a passport under PAS_COUNTRY. A
+//     licence whose number is the company's `registration_number` needs only
+//     its authority;
+//   - what a line is sold as (`hs_code`, `service_accounting_code`, `gtin`,
+//     `reverse_charge_goods`) and why it is credited (`credit_reason`), in the
+//     attributes of the line, prefilled from its product;
+//   - the rate and the tax in the company's currency, as the entry posted them.
+// ---------------------------------------------------------------------------
+
+const PINT_AE_REGISTRATIONS: readonly RegistrationType[] = ['TL', 'EID', 'PAS', 'CD'];
+
+function pintAeRegistration(header: Row, side: 'seller' | 'buyer'): Registration | null {
+  const held = identifiersOf(header, side);
+  const issuer = (type: RegistrationType): string | null =>
+    (type === 'TL' ? held['TL_AUTHORITY'] : type === 'PAS' ? held['PAS_COUNTRY'] : undefined) ?? null;
+  const type = PINT_AE_REGISTRATIONS.find((each) => held[each] !== undefined);
+  if (type !== undefined) return { type, id: held[type] as string, issuer: issuer(type) };
+  const number = text(header[`${side}_registration_number`]);
+  return number === null || held['TL_AUTHORITY'] === undefined ? null : { type: 'TL', id: number, issuer: issuer('TL') };
+}
+
+const PINT_AE: EinvoiceFormat = {
+  profile: 'pint-ae',
+  brick: '@ekwo-ai/invoice-formats/pint-ae',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: PINT_AE_CUSTOMIZATION_ID,
+  readsRegime: true,
+  write(source) {
+    const credited = source.preceding;
+    const accounting = source.accounting ?? null;
+    try {
+      const written = generatePintAe(
+        {
+          header: source.header as unknown as PintAeHeaderRow,
+          lines: source.lines as unknown as PintAeLineRow[],
+          taxes: source.taxes as unknown as DocumentTaxRow[],
+        },
+        {
+          sellerRegistration: pintAeRegistration(source.header, 'seller'),
+          buyerRegistration: pintAeRegistration(source.header, 'buyer'),
+          accounting:
+            accounting === null
+              ? null
+              : { currency: accounting.currency, rate: accounting.rate, taxTotal: addDecimals(Object.values(accounting.taxes)) },
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof PintAeError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -798,6 +866,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [AEAT_UBL.profile]: AEAT_UBL,
   [KSEF_FA3_XML.profile]: KSEF_FA3_XML,
   [XRECHNUNG.profile]: XRECHNUNG,
+  [PINT_AE.profile]: PINT_AE,
 };
 
 /**

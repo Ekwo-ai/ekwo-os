@@ -105,7 +105,7 @@ publishes it, without the extension a country may add of its own.
 <!-- generated:einvoicing -->
 | Country | Invoice format | Between companies | Records or reports to the administration |
 |---|---|---|---|
-| United Arab Emirates ([`ae`](../packs/ae/)) | `pint-ae`, not written yet | mandatory from 2027-01-01 | — |
+| United Arab Emirates ([`ae`](../packs/ae/)) | [`pint-ae`](../packages/formats/invoice-formats/pint-ae/README.md) | mandatory from 2027-01-01 | — |
 | Austria ([`at`](../packs/at/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
 | Australia ([`au`](../packs/au/)) | `pint-aunz`, not written yet | none | — |
 | Belgium ([`be`](../packs/be/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2026-01-01 | `be-ereporting`, not written yet, announced for 2028-01-01 |

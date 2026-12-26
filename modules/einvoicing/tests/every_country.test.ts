@@ -52,6 +52,14 @@ const ASKED_BY: Record<string, (country: string) => Details> = {
       identifiers: { TIN: 'C98765432100' },
     },
   }),
+  'pint-ae': () => ({
+    company: { region: 'Dubai', tax_number: '199999999999903', identifiers: { TL_AUTHORITY: 'Invented Licensing Authority' } },
+    customer: {
+      region: 'Abu Dhabi',
+      tax_number: '188888888888803',
+      identifiers: { TL: 'INVENTED-1', TL_AUTHORITY: 'Invented Licensing Authority' },
+    },
+  }),
   xrechnung: () => ({
     company: { email: 'billing@seller.example.test', phone: '+49 30 0000000' },
     customer: {},

@@ -332,6 +332,7 @@ call.
 | `fatturapa` | `@ekwo-ai/invoice-formats/fatturapa` | FatturaPA XML 1.2 (schema 1.2.4), FPR12 or FPA12, the file the Italian SdI clears |
 | `ksef-fa3` | `@ekwo-ai/invoice-formats/ksef-fa3` | FA (3) XML (schema 1-0E), the structured invoice the Polish KSeF receives and numbers |
 | `xrechnung` | `@ekwo-ai/invoice-formats/xrechnung` | XRechnung 3.0 (UBL 2.1), the German specification of EN 16931 |
+| `pint-ae` | `@ekwo-ai/invoice-formats/pint-ae` | PINT AE Billing 1.0 (UBL 2.1), the Peppol International invoice of the United Arab Emirates |
 
 Every other profile a pack declares is refused by name until its brick exists.
 Adding one is an entry in `EINVOICE_FORMATS` (`packages/core/src/einvoicing/formats.ts`)

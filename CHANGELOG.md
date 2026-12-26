@@ -24,6 +24,25 @@ somewhere has already run it.
   `format_without_brick`; they now issue in it. No migration, no change to the
   pack; a card payment, a direct debit and sending are not written.
 
+- **PINT AE Billing 1.0** (`@ekwo-ai/invoice-formats/pint-ae`, profile
+  `pint-ae`), the Peppol International invoice of the United Arab Emirates, in
+  UBL: an invoice or a credit note written from a posted document, with every
+  rule it breaks named by its identifier. Its test files were played against
+  the two Schematrons OpenPeppol publishes for version 1.0.4, and the package
+  is held to their verdicts. The pack `ae` declared the profile already and its
+  companies were refused it by `format_without_brick`; they now issue in it. A
+  party is registered in its `identifiers` (`TL`, `EID`, `PAS` or `CD`, with
+  `TL_AUTHORITY` or `PAS_COUNTRY`); what a line is sold as and why it is
+  credited are read in its `attributes`. Free zones, the margin scheme and five
+  other kinds of transaction are not told apart, and sending is an Accredited
+  Service Provider's. No migration.
+
+### Changed
+
+- **Pack `ae` 0.5.1**: each exempt sale tax carries the reason code of the list
+  PINT AE publishes (`DL8.46.1` to `DL8.46.4`), without which an exempt line is
+  refused.
+
 ## [0.38.0] — 2026-12-24
 
 ### Added
