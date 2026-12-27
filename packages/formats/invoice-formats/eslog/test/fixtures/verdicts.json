@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by scripts/play-schema.mjs: the elements the published schema refused in each file beside this one. Not edited by hand.",
+  "played_on": "2026-12-27",
+  "release": "e-SLOG 2.0 electronic invoice, August 2020",
+  "sources": {
+    "e-SLOG-2.0-08-2020-EN.zip": "02094e3b114ccd0a130574f433357e82925c64d042d5ccade135d10fff6e1e47"
+  },
+  "verdicts": {
+    "broken-buyer-tax-number": [],
+    "broken-exemption-sentence": [],
+    "broken-exemption": [],
+    "broken-line-number": [
+      "D_1082"
+    ],
+    "broken-long-address": [
+      "D_3042",
+      "D_3164",
+      "D_3433"
+    ],
+    "broken-long-name": [
+      "D_7008"
+    ],
+    "broken-price": [
+      "D_5118"
+    ],
+    "broken-reverse-charge": [],
+    "broken-seller-vat-number": [],
+    "broken-total-decimals": [],
+    "broken-total": [],
+    "credit-note": [],
+    "invoice-construction": [],
+    "invoice-dollars": [],
+    "invoice-exempt": [],
+    "invoice-export": [],
+    "invoice-long-number": [],
+    "invoice-long-text": [],
+    "invoice-other-member-state": [],
+    "invoice-part-paid": [],
+    "invoice-services-abroad": [],
+    "invoice-small-business": [],
+    "invoice-two-exemptions": [],
+    "invoice": []
+  }
+}

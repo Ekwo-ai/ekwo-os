@@ -19,6 +19,7 @@ npm install @ekwo-ai/invoice-formats pdf-lib @pdf-lib/fontkit
 The modules, each described in the README of its folder:
 
 - [`@ekwo-ai/invoice-formats/aeat-ubl`](aeat-ubl/README.md)
+- [`@ekwo-ai/invoice-formats/eslog`](eslog/README.md)
 - [`@ekwo-ai/invoice-formats/factur-x`](factur-x/README.md)
 - [`@ekwo-ai/invoice-formats/factur-x/pdf`](factur-x/README.md)
 - [`@ekwo-ai/invoice-formats/fatturapa`](fatturapa/README.md)

@@ -113,6 +113,7 @@ export {
   multiply,
   parseDecimal,
   roundXPath,
+  significantScale,
   subtract,
   sum,
 } from './decimal.js';
