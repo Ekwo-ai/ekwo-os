@@ -89,3 +89,8 @@ All notable changes to this project are documented here. The format follows
 - No field of the rows is marked *not in the view today* but the net price of a
   line keyed with its tax in it. Same input, same file: the 100 fixtures and
   their recorded verdicts are unchanged.
+
+### Fixed
+- **A text of several lines keeps its lines as written.** The indentation of the
+  file was added to every line after the first; a line break is now written as
+  `&#10;`.

@@ -62,14 +62,21 @@ export function escapeXml(value: string): string {
 
 type Node = string | null;
 
+/**
+ * A line break of the books, written as a reference: the indentation of
+ * `group()` starts every line of the file, and would add its spaces to the
+ * second line of a note.
+ */
+const escapeText = (value: string): string => escapeXml(value).replace(/\r?\n/g, '&#10;');
+
 /** `<name attrs>text</name>`, or nothing where there is no text. */
 function leaf(name: string, value: string | null, attributes: Record<string, string | null> = {}): Node {
   if (value === null || value === '') return null;
   const attrs = Object.entries(attributes)
     .filter((entry): entry is [string, string] => entry[1] !== null && entry[1] !== '')
-    .map(([key, text]) => ` ${key}="${escapeXml(text)}"`)
+    .map(([key, text]) => ` ${key}="${escapeText(text)}"`)
     .join('');
-  return `<${name}${attrs}>${escapeXml(value)}</${name}>`;
+  return `<${name}${attrs}>${escapeText(value)}</${name}>`;
 }
 
 /** `<name>children</name>`, indented, or nothing where there are no children. */

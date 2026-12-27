@@ -13,3 +13,8 @@ All notable changes to this project are documented here. The format follows
   Billing 3.0, and the rules of EN 16931. Built on
   `@ekwo-ai/invoice-formats/peppol-ubl`, which carries everything the two
   share.
+
+### Fixed
+- **A text of several lines keeps its lines as written.** The indentation of the
+  file was added to every line after the first; a line break is now written as
+  `&#10;`.

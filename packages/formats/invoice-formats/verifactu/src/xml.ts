@@ -25,10 +25,17 @@ function escapeXml(value: string): string {
 
 type Node = string | null;
 
+/**
+ * A line break of the books, written as a reference: the indentation of
+ * `group()` starts every line of the file, and would add its spaces to the
+ * second line of a description.
+ */
+const escapeText = (value: string): string => escapeXml(value).replace(/\r?\n/g, '&#10;');
+
 /** `<sf:name>text</sf:name>`, or nothing where there is no text. */
 function leaf(name: string, value: string | null): Node {
   if (value === null || value === '') return null;
-  return `<sf:${name}>${escapeXml(value)}</sf:${name}>`;
+  return `<sf:${name}>${escapeText(value)}</sf:${name}>`;
 }
 
 /** `<sf:name>children</sf:name>`, indented, or nothing where there are no children. */

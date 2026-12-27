@@ -76,10 +76,7 @@
     </cac:PayeeFinancialAccount>
   </cac:PaymentMeans>
   <cac:PaymentTerms>
-    <cbc:Note>30 Tage netto
-    #SKONTO#TAGE=7#PROZENT=2.00#
-    #SKONTO#TAGE=14#PROZENT=1.00#BASISBETRAG=1535.00#
-    </cbc:Note>
+    <cbc:Note>30 Tage netto&#10;#SKONTO#TAGE=7#PROZENT=2.00#&#10;#SKONTO#TAGE=14#PROZENT=1.00#BASISBETRAG=1535.00#&#10;</cbc:Note>
   </cac:PaymentTerms>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="EUR">235.00</cbc:TaxAmount>

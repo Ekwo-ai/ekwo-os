@@ -11,3 +11,8 @@ All notable changes to this project are documented here. The format follows
   and *de anulación* (`RegistroAlta`, `RegistroAnulacion`, schema version
   1.0), its chained SHA-256 fingerprint, the URL of the QR code in both
   modes, and every rule of the AEAT the record breaks by its error code.
+
+### Fixed
+- **A text of several lines keeps its lines as written.** The indentation of the
+  file was added to every line after the first; a line break is now written as
+  `&#10;`.

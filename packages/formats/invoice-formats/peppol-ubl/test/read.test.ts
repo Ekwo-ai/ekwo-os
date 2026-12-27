@@ -532,3 +532,15 @@ describe('base64, as xs:base64Binary has it', () => {
     expect(decodeBase64(text)).toBeNull();
   });
 });
+
+describe('a text of several lines', () => {
+  it('reads back as the books hold it, without the indentation of the file', () => {
+    const first = CASES[0]!;
+    const note = 'First line & <second>\n  indented by hand\nlast';
+    const terms = '30 days net\n2% within 8 days';
+    const { file } = generatePeppolUbl({ ...first.input, header: { ...first.input.header, note, payment_terms: terms } }, first.options);
+    const read = readUbl(Buffer.from(file)).invoice;
+    expect(read.notes).toEqual([note]);
+    expect(read.paymentTerms).toBe(terms);
+  });
+});

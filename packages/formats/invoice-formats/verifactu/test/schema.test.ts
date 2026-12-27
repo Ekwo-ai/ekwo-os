@@ -69,6 +69,11 @@ describe('against SuministroInformacion.xsd, as the AEAT publishes it', () => {
     expect(await validate(written.content)).toEqual({ valid: true, errors: [] });
   });
 
+  it('keeps the lines of a description as the books hold them', () => {
+    const { content } = VERIFACTU.write(alta({ header: { ...INVOICE, note: 'Primera\nSegunda' } }));
+    expect(content).toContain('>Primera&#10;Segunda<');
+  });
+
   it('refuses, like the violations, a record missing what the books do not hold', async () => {
     const written = VERIFACTU.write(alta({ header: { ...CREDIT_NOTE, rectification_type: null }, generatedAt: '2026-03-20T16:00:00+01:00' }));
     expect(written.violations.map((each) => each.code)).toContain('input:rectification_type');

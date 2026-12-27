@@ -76,8 +76,7 @@
     </cac:PayeeFinancialAccount>
   </cac:PaymentMeans>
   <cac:PaymentTerms>
-    <cbc:Note>#SKONTO#TAGE=7#PROZENT=2.0#
-    </cbc:Note>
+    <cbc:Note>#SKONTO#TAGE=7#PROZENT=2.0#&#10;</cbc:Note>
   </cac:PaymentTerms>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="EUR">235.00</cbc:TaxAmount>

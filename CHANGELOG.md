@@ -61,6 +61,15 @@ somewhere has already run it.
   PINT AE publishes (`DL8.46.1` to `DL8.46.4`), without which an exempt line is
   refused.
 
+### Fixed
+
+- **A note or payment terms of several lines keep their lines as written.** The
+  indentation of the file was added to every line after the first, in each
+  format written in UBL (Peppol BIS Billing 3.0, XRechnung, PINT AE, the
+  Spanish UBL invoice) and in the VERI*FACTU record: a buyer read `    #SKONTO#`
+  where the books said `#SKONTO#`. A line break is now written as `&#10;`,
+  which every XML reader gives back as the same line break.
+
 ## [0.38.0] — 2026-12-24
 
 ### Added
