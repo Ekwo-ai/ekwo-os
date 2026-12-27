@@ -37,7 +37,25 @@ somewhere has already run it.
   other kinds of transaction are not told apart, and sending is an Accredited
   Service Provider's. No migration.
 
+- **e-SLOG 2.0** (`@ekwo-ai/invoice-formats/eslog`, profile `eslog-2.0`), the
+  Slovenian standard of the electronic invoice, in the XML of UN/EDIFACT
+  INVOIC: an invoice or a credit note written from a posted document, with
+  every rule of EN 16931 it breaks, every term the manual makes mandatory and
+  every element longer than its schema allows named. Its test files were
+  validated against the published schema, and the package is held to that
+  verdict. The pack `si` declared the profile already and its companies were
+  refused it by `format_without_brick`; they now issue in it. The tax number of
+  a party without a VAT number is read in its `identifiers` under `AHP`, and the
+  rate a buyer owes the tax at under the domestic reverse charge in the
+  `attributes` of the line or its product (`reverse_charge_rate`). The fiscal
+  verification of an invoice paid in cash, signing and sending are not written.
+  No migration.
+
 ### Changed
+
+- **Pack `si` 0.3.1**: the e-invoicing section says that the profile is
+  written, and what an invoice under the domestic reverse charge asks of its
+  lines. No account, tax or box changes.
 
 - **Pack `ae` 0.5.1**: each exempt sale tax carries the reason code of the list
   PINT AE publishes (`DL8.46.1` to `DL8.46.4`), without which an exempt line is

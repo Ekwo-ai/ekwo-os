@@ -124,7 +124,9 @@ pack moves past `community`.**
 točka a)** — the case every Slovenian bookkeeping guide leads with. Other
 operations 76.a člen and its Priloga IIIa cover (waste, scrap and recovered
 materials, among others) are not modelled until the full, current Priloga
-IIIa list is confirmed.
+IIIa list is confirmed. An electronic invoice under it states the base and the
+tax the buyer owes, by rate: give the line or its product the attribute
+`reverse_charge_rate` (`22`), without which the e-SLOG file is refused.
 
 **The exemption modelled is renting immovable property (44. člen).** The
 article exempts insurance, lending and the renting of immovable property

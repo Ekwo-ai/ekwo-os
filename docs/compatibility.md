@@ -80,6 +80,7 @@ is reached through Ekwo Cloud.
 |---|---|---|---|---|
 | AEAT B2B invoice | Spain's B2B electronic invoice of the AEAT public solution (annex I of Orden HAC/1028/2026): writes the UBL file and names every `BR-ES-*` rule and `SPFE-*` error it breaks | [`aeat-ubl`](../packages/formats/invoice-formats/aeat-ubl/README.md) | [Solución Pública de Facturación Electrónica](https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Solucion_Publica_de_Facturacion_Electronica__SPFE_/Solucion_Publica_de_Facturacion_Electronica__SPFE_.html) | available |
 | E-reporting, flux 10 | France's e-reporting: writes the flow 10 file of a period — its transactions or its payments — for the accredited platform that transmits it; sends nothing | [`fr-ereporting`](../packages/formats/invoice-formats/fr-ereporting/README.md) | [Spécifications externes B2B](https://www.impots.gouv.fr/specifications-externes-b2b) | available |
+| e-SLOG 2.0 | Slovenia's electronic invoice: writes the invoice or credit note in the XML of UN/EDIFACT INVOIC and names every rule of EN 16931, mandatory term and bound of the published schema it breaks; signing and sending are a transport's | [`eslog`](../packages/formats/invoice-formats/eslog/README.md) | [e-SLOG](https://www.epos.si/eslog) | available |
 | Factur-X | Writes the CII XML of an invoice and embeds it in a PDF/A-3; reads the XML back from a received PDF | [`factur-x`](../packages/formats/invoice-formats/factur-x/README.md) | [Factur-X](https://fnfe-mpe.org/factur-x/) | available |
 | FatturaPA | Italy's electronic invoice: writes the XML the Sistema di Interscambio clears (FPR12, FPA12) and names every check of its list the file breaks; transmission to the SdI goes through an accredited channel | [`fatturapa`](../packages/formats/invoice-formats/fatturapa/README.md) | [Formato FatturaPA](https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/) | available |
 | KSeF, FA(3) | Poland's structured invoice: writes the XML in the logical structure FA(3) the national system KSeF receives, checks and numbers, validated against the published schema, and names every rule of the structure the file breaks; authentication with KSeF and sending are a transport's | [`ksef-fa3`](../packages/formats/invoice-formats/ksef-fa3/README.md) | [Struktura logiczna FA(3)](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/struktura-logiczna-fa-3/) | available |
@@ -131,7 +132,7 @@ publishes it, without the extension a country may add of its own.
 | Polska ([`pl`](../packs/pl/)) | [`ksef-fa3`](../packages/formats/invoice-formats/ksef-fa3/README.md) | mandatory from 2026-02-01 | — |
 | Sverige ([`se`](../packs/se/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
 | Singapore ([`sg`](../packs/sg/)) | `pint-sg`, not written yet | none | — |
-| Slovenia ([`si`](../packs/si/)) | `eslog-2.0`, not written yet | mandatory from 2028-01-01 | — |
+| Slovenia ([`si`](../packs/si/)) | [`eslog-2.0`](../packages/formats/invoice-formats/eslog/README.md) | mandatory from 2028-01-01 | — |
 | Slovensko ([`sk`](../packs/sk/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2027-01-01 | — |
 <!-- /generated -->
 

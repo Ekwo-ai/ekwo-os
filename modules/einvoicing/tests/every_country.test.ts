@@ -32,6 +32,10 @@ const ASKED_BY: Record<string, (country: string) => Details> = {
     company: { postal_code: '20121', identifiers: { CF: '12345678903' } },
     customer: { postal_code: '10101', identifiers: { CF: '12345678903', SDI: 'INVENT1' } },
   }),
+  'eslog-2.0': () => ({
+    company: {},
+    customer: { identifiers: { AHP: '88888888' } },
+  }),
   'ksef-fa3': (country) => ({
     company: { tax_number: `${country}9876543210` },
     customer: { tax_number: `${country}1111111111` },

@@ -32,6 +32,8 @@ import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generat
 import { CUSTOMIZATION_ID as PINT_AE_CUSTOMIZATION_ID, PintAeError, generatePintAe } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { PintAeHeaderRow, PintAeLineRow, Registration, RegistrationType } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
+import { EslogError, SPECIFICATION_ID as ESLOG_SPECIFICATION_ID, generateEslog } from '@ekwo-ai/invoice-formats/eslog';
+import type { EslogLineRow, EslogTaxRow } from '@ekwo-ai/invoice-formats/eslog';
 import { FATTURAPA, FatturaPAError } from '@ekwo-ai/invoice-formats/fatturapa';
 import { KSEF_FA3, KsefFa3Error } from '@ekwo-ai/invoice-formats/ksef-fa3';
 import { BooksError, type Row } from '../books/backend.js';
@@ -857,6 +859,55 @@ const PINT_AE: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// e-SLOG 2.0 — EN 16931 in the XML of UN/EDIFACT INVOIC, by
+// @ekwo-ai/invoice-formats/eslog
+//
+// The rows are again the three views, each tax with its treatment, and three
+// things come from elsewhere:
+//
+//   - the tax number of a party that is not identified for VAT, in its
+//     `identifiers` under the qualifier the format gives it, `AHP`;
+//   - the rate the buyer owes the tax at under the domestic reverse charge
+//     (`reverse_charge_rate`), in the attributes of the line, prefilled from
+//     its product;
+//   - the tax in the company's currency, as the entry posted it.
+// ---------------------------------------------------------------------------
+
+const ESLOG: EinvoiceFormat = {
+  profile: 'eslog-2.0',
+  brick: '@ekwo-ai/invoice-formats/eslog',
+  syntax: 'e-SLOG 2.0 (UN/EDIFACT INVOIC D.01B in XML)',
+  mediaType: 'application/xml',
+  specification: ESLOG_SPECIFICATION_ID,
+  readsRegime: true,
+  write(source) {
+    const credited = source.preceding;
+    const accounting = source.accounting ?? null;
+    try {
+      const written = generateEslog(
+        {
+          header: source.header as unknown as DocumentHeaderRow,
+          lines: source.lines as unknown as EslogLineRow[],
+          taxes: source.taxes as unknown as EslogTaxRow[],
+        },
+        {
+          sellerTaxNumber: identifiersOf(source.header, 'seller')['AHP'] ?? null,
+          buyerTaxNumber: identifiersOf(source.header, 'buyer')['AHP'] ?? null,
+          accounting: accounting === null ? null : { currency: accounting.currency, taxTotal: addDecimals(Object.values(accounting.taxes)) },
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof EslogError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -867,6 +918,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [KSEF_FA3_XML.profile]: KSEF_FA3_XML,
   [XRECHNUNG.profile]: XRECHNUNG,
   [PINT_AE.profile]: PINT_AE,
+  [ESLOG.profile]: ESLOG,
 };
 
 /**
