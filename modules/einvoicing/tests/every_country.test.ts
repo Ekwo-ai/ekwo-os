@@ -68,6 +68,10 @@ const ASKED_BY: Record<string, (country: string) => Details> = {
     company: { identifiers: { ABN: '98999999999', NZBN: '9429999999996' } },
     customer: { identifiers: { ABN: '19888888888', NZBN: '9429888888882' } },
   }),
+  'pint-jp': () => ({
+    company: { tax_number: 'T9999999999999' },
+    customer: {},
+  }),
   xrechnung: () => ({
     company: { email: 'billing@seller.example.test', phone: '+49 30 0000000' },
     customer: {},

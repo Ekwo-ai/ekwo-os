@@ -24,7 +24,7 @@ import {
   type ServerOptions,
 } from '../../packages/mcp/src/index.js';
 import { directoryTransport, einvoiceChecksum } from '@ekwo-ai/core';
-import { packIssuing, packWithoutBrick, sale, seller } from '../../modules/einvoicing/tests/helpers.js';
+import { packIssuing, sale, seller, withUnwrittenProfile } from '../../modules/einvoicing/tests/helpers.js';
 import { book, declare, decimal, figures, goldenOf, taxCompany, type GoldenCompany } from '../../modules/corporate-tax/tests/helpers.js';
 import { listModules } from '../../packages/cli/src/module/read.js';
 import { asUser, freshDatabase, moduleCodes, one, repoRoot, rows } from '../helpers/db.js';
@@ -411,9 +411,12 @@ describe('the electronic invoicing tools', () => {
     await expect(call(client, 'einvoicing_issue', { document_id: await sale(db, s), send: true })).rejects.toThrow(/no_transport/);
     await client.close();
 
-    const unwritten = await seller(db, packWithoutBrick(), 'Seller without a brick');
+    const unwritten = await seller(db, packIssuing('peppol-bis-3'), 'Seller without a brick');
     const other = await connect(['einvoicing'], unwritten.backend);
-    await expect(call(other, 'einvoicing_validate', { document_id: await sale(db, unwritten) })).rejects.toThrow(/format_without_brick/);
+    const documentId = await sale(db, unwritten);
+    await withUnwrittenProfile(db, unwritten, () =>
+      expect(call(other, 'einvoicing_validate', { document_id: documentId })).rejects.toThrow(/format_without_brick/),
+    );
     await other.close();
   });
 

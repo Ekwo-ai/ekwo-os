@@ -23,11 +23,11 @@ import { backendFor } from '../../../tests/mcp/helpers.js';
 import {
   decimal,
   packIssuing,
-  packWithoutBrick,
   packWithoutProfile,
   profileOf,
   sale,
   seller,
+  withUnwrittenProfile,
   type Seller,
 } from './helpers.js';
 
@@ -175,15 +175,16 @@ describe('a posted invoice and a credit note, in the two profiles a brick writes
 
 describe('a profile no brick writes, and a pack that declares none', () => {
   it('is refused by name, and nothing is written in another format', async () => {
-    const pack = packWithoutBrick();
-    const s = await seller(db, pack, 'Unwritten Seller');
+    const s = await seller(db, packIssuing(PEPPOL), 'Unwritten Seller');
     const documentId = await sale(db, s);
-    const refused = await validateEinvoice(s.backend, { document_id: documentId }).catch((error: unknown) => error);
-    expect(refused).toBeInstanceOf(BooksError);
-    expect((refused as Error).message).toMatch(new RegExp(`^format_without_brick: .*${profileOf(pack) as string}`));
-    expect(await issueEinvoice(s.backend, { document_id: documentId }).catch((error: Error) => error.message)).toMatch(
-      /^format_without_brick:/,
-    );
+    await withUnwrittenProfile(db, s, async (profile) => {
+      const refused = await validateEinvoice(s.backend, { document_id: documentId }).catch((error: unknown) => error);
+      expect(refused).toBeInstanceOf(BooksError);
+      expect((refused as Error).message).toMatch(new RegExp(`^format_without_brick: .*${profile}`));
+      expect(await issueEinvoice(s.backend, { document_id: documentId }).catch((error: Error) => error.message)).toMatch(
+        /^format_without_brick:/,
+      );
+    });
     expect(await rows(db, `select 1 from einvoicing.issues where document_id = $1`, [documentId])).toEqual([]);
   });
 

@@ -16,7 +16,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXIT_ERROR, EXIT_REFUSED, EXIT_USAGE, run, validate, type OutputDocument } from '../../packages/cli/src/index.js';
 import { freshDatabase, one, repoRoot } from '../helpers/db.js';
-import { packIssuing, packWithoutBrick, sale, seller, type Seller } from '../../modules/einvoicing/tests/helpers.js';
+import { packIssuing, sale, seller, withUnwrittenProfile, type Seller } from '../../modules/einvoicing/tests/helpers.js';
 import { ANON_KEY, FAKE_URL, fakeSupabase, type FakeSupabase } from './fake-supabase.js';
 
 const PASSWORD = 'correct horse battery staple';
@@ -160,12 +160,15 @@ describe('ekwo einvoice', () => {
   });
 
   it('names a profile no brick writes, and writes nothing in its place', async () => {
-    const other = await seller(pg, packWithoutBrick(), 'Unwritten Seller');
+    const other = await seller(pg, packIssuing('peppol-bis-3'), 'Unwritten Seller');
     const email = (await one<{ email: string }>(pg, `select email from auth.users where id = $1`, [other.accountantId])).email;
     instance.addUser(other.accountantId, email, PASSWORD);
     const env = { EKWO_EMAIL: email, EKWO_PASSWORD: PASSWORD, SUPABASE_URL: FAKE_URL, SUPABASE_ANON_KEY: ANON_KEY };
-    const refused = await ekwo(['einvoice', 'validate', await sale(pg, other), '--company', 'Unwritten Seller'], env);
-    expect(refused.error?.name).toBe('format_without_brick');
-    expect(refused.error?.message).toContain(String(other.pack.documents.einvoice_profile));
+    const documentId = await sale(pg, other);
+    await withUnwrittenProfile(pg, other, async (profile) => {
+      const refused = await ekwo(['einvoice', 'validate', documentId, '--company', 'Unwritten Seller'], env);
+      expect(refused.error?.name).toBe('format_without_brick');
+      expect(refused.error?.message).toContain(profile);
+    });
   });
 });

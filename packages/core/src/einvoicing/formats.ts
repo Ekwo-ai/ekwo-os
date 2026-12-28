@@ -32,6 +32,8 @@ import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generat
 import { CUSTOMIZATION_ID as PINT_AE_CUSTOMIZATION_ID, PintAeError, generatePintAe } from '@ekwo-ai/invoice-formats/pint-ae';
 import { CUSTOMIZATION_ID as PINT_AUNZ_CUSTOMIZATION_ID, PintAunzError, generatePintAunz } from '@ekwo-ai/invoice-formats/pint-aunz';
 import { CUSTOMIZATION_ID as PINT_SG_CUSTOMIZATION_ID, PintSgError, generatePintSg } from '@ekwo-ai/invoice-formats/pint-sg';
+import { CUSTOMIZATION_ID as PINT_JP_CUSTOMIZATION_ID, PintJpError, generatePintJp } from '@ekwo-ai/invoice-formats/pint-jp';
+import type { PintJpTaxRow } from '@ekwo-ai/invoice-formats/pint-jp';
 import type { PintSgHeaderRow } from '@ekwo-ai/invoice-formats/pint-sg';
 import type { PintAeHeaderRow, PintAeLineRow, Registration, RegistrationType } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
@@ -997,6 +999,43 @@ const PINT_SG: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// PINT JP — UBL 2.1, by @ekwo-ai/invoice-formats/pint-jp
+//
+// The rows are the three views. A document in another currency states the tax
+// of each rate in the company's, as the entry posted it.
+// ---------------------------------------------------------------------------
+
+const PINT_JP: EinvoiceFormat = {
+  profile: 'pint-jp',
+  brick: '@ekwo-ai/invoice-formats/pint-jp',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: PINT_JP_CUSTOMIZATION_ID,
+  write(source) {
+    const credited = source.preceding;
+    try {
+      const written = generatePintJp(
+        {
+          header: source.header as unknown as DocumentHeaderRow,
+          lines: source.lines as unknown as DocumentLineRow[],
+          taxes: source.taxes as unknown as PintJpTaxRow[],
+        },
+        {
+          accounting: source.accounting ?? null,
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof PintJpError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -1010,6 +1049,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [ESLOG.profile]: ESLOG,
   [PINT_AUNZ.profile]: PINT_AUNZ,
   [PINT_SG.profile]: PINT_SG,
+  [PINT_JP.profile]: PINT_JP,
 };
 
 /**

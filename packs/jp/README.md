@@ -228,8 +228,16 @@ exchange electronic invoices, and art. 57-4(5) lets a qualified invoice be an
 electromagnetic record. A party is addressed by its corporate number (EAS
 0188), and the seller's tax identifier is its registration number (EAS 0221).
 JP PINT's category for the reduced rate is `AA`; the core accepts `S` only for a
-taxed domestic supply, so the reduced codes carry `S`, and the gap is written
-down.
+taxed domestic supply, so the reduced codes carry `S`, and the format states
+`AA` from the rate.
+
+**Sales are issued in the format** by
+[`pint-jp`](../../packages/formats/invoice-formats/pint-jp/README.md); sending
+them is an access point's. What it asks of the books: the registration number
+of the company (T and thirteen digits) as its tax identifier, and its corporate
+number as its registration number. A credit note is written as an invoice with
+negative quantities and amounts, which is how JP PINT writes one, and an invoice
+in another currency states the tax of each rate in yen, as its entry posted it.
 
 ## The golden year
 

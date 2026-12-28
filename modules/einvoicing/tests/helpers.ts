@@ -42,12 +42,22 @@ export function packIssuing(profile: string): Pack {
   );
 }
 
-/** A pack whose profile no brick of this release writes. */
-export function packWithoutBrick(): Pack {
-  return packWhere(
-    'declares an e-invoicing profile that no brick writes',
-    (pack) => profileOf(pack) !== null && EINVOICE_FORMATS[profileOf(pack) as string] === undefined && standardTaxOf(pack) !== undefined,
-  );
+/**
+ * Runs `run` while the country of a seller declares a profile no brick writes,
+ * under an invented name: every profile a pack declares today has its brick, and
+ * a pack may well be written before one. The declaration is put back afterwards.
+ */
+export async function withUnwrittenProfile<T>(db: PGlite, s: Seller, run: (profile: string) => Promise<T>): Promise<T> {
+  const profile = 'invented-profile';
+  if (EINVOICE_FORMATS[profile] !== undefined) throw new Error(`a brick writes ${profile}`);
+  const declare = (value: string | null) =>
+    db.query(`update country_defaults set einvoice_profile = $2 where country = $1`, [s.pack.manifest.country, value]);
+  await declare(profile);
+  try {
+    return await run(profile);
+  } finally {
+    await declare(profileOf(s.pack));
+  }
 }
 
 /** A pack that declares no profile at all. */

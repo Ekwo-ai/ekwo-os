@@ -76,6 +76,18 @@ somewhere has already run it.
   price keyed with GST in it is reported, and sending is an access point's. No
   migration.
 
+- **JP PINT 1.1.3** (`@ekwo-ai/invoice-formats/pint-jp`, profile `pint-jp`),
+  the Peppol International invoice of Japan, in UBL: written from a posted
+  document, with every rule it breaks named by its identifier. Its test files
+  were played against the two Schematrons OpenPeppol publishes, and the package
+  is held to their verdicts. The pack `jp` declared the profile already and its
+  companies were refused it by `format_without_brick`; they now issue in it.
+  The reduced rate is stated in the category the format has for it, yen have no
+  decimal part, a credit note is the negative invoice the specification asks
+  for, and an invoice in another currency states the tax of each rate in yen. A
+  retail price keyed with the tax in it is reported, and sending is an access
+  point's. No migration.
+
 ### Changed
 
 - **Pack `sg` 0.5.0**: exempt financial services are two taxes, those
@@ -84,6 +96,9 @@ somewhere has already run it.
   `ESN33`, as their exemption code. A company that recorded under
   `SG-S-ES-FIN` a financial service outside that list uses the new code from
   now on; both report in box 3.
+
+- **Pack `jp` 0.3.1**: how an invoice is issued in JP PINT, and what it asks of
+  the books. No code, box or account changes.
 
 - **Pack `nz` 0.2.1**: a New Zealand party is addressed on the Peppol network
   under scheme `0088`, which PINT A-NZ asks for with its NZBN; the pack left it
