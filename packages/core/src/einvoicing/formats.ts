@@ -229,8 +229,13 @@ function partyOf(
   return party;
 }
 
-/** The net price of a line, exactly, as the brick's number: the price as keyed less its discount. */
+/**
+ * The net price of a line, as the brick's number: the price as keyed less its
+ * discount, or, where it was keyed with its tax in it, the one the base of the
+ * line makes ({@link netUnitPrice}).
+ */
 function netPrice(line: Row): number {
+  if (line['unit_price_includes_tax'] === true) return Number(line['net_unit_price'] ?? 0);
   const price = Number(line['unit_price'] ?? 0);
   const discount = Number(line['discount_percent'] ?? 0);
   return discount === 0 ? price : (price * (100 - discount)) / 100;
@@ -307,11 +312,10 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
         line: id,
       });
     }
-    if (row['unit_price_includes_tax'] === true) {
+    if (row['unit_price_includes_tax'] === true && text(row['net_unit_price']) === null) {
       violations.push({
         code: 'BR-26',
-        message:
-          'The price of this line was keyed with its tax in it, and the books publish no net price for it (BT-146): working one out is a rounding the books have not made.',
+        message: 'The price of this line was keyed with its tax in it, and the line has no quantity to work its net price out from (BT-146).',
         line: id,
       });
     }
@@ -319,7 +323,7 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
       id,
       name: text(row['item_name']) ?? '',
       quantity: Number(row['quantity'] ?? 0),
-      unitPrice: row['unit_price_includes_tax'] === true ? 0 : netPrice(row),
+      unitPrice: netPrice(row),
       vatRate: Number(row['vat_rate'] ?? 0),
       netAmount: Number(row['amount_untaxed'] ?? 0),
     };
@@ -564,6 +568,50 @@ export function invertRate(rate: string, places = 8): string {
   return decimals === '' ? whole : `${whole}.${decimals}`;
 }
 
+/** Half a cent: what a line may differ from its quantity times its net price. */
+const HALF_A_CENT = { units: 5n, scale: 3 };
+
+/**
+ * The net price of a line whose price was keyed with its tax in it (BT-146):
+ * its base, as posted, divided by its quantity. The amounts of the books stay
+ * what they are; the price is written with the fewest decimals, two at least,
+ * that give the base back within half a cent, so that the file agrees with itself
+ * (PEPPOL-EN16931-R120 allows two cents). A discount is in the base already.
+ *
+ * Null where there is nothing to divide by, or what was given is not a decimal.
+ */
+export function netUnitPrice(base: unknown, quantity: unknown): string | null {
+  const net = decimalOf(base);
+  const count = decimalOf(quantity);
+  if (net === null || count === null || count.units === 0n) return null;
+  const size = (value: bigint) => (value < 0n ? -value : value);
+  const negative = net.units < 0n !== count.units < 0n;
+  const divisor = size(count.units) * 10n ** BigInt(net.scale);
+  for (let places = 2; ; places += 1) {
+    // Half up, on the size of the quotient.
+    const numerator = size(net.units) * 10n ** BigInt(count.scale + places);
+    const price = (2n * numerator + divisor) / (2n * divisor);
+    // |price × quantity − base|, on the scale of all three.
+    const gap = size(price * divisor - numerator);
+    const scale = count.scale + net.scale + places;
+    if (gap * 10n ** BigInt(HALF_A_CENT.scale) < HALF_A_CENT.units * 10n ** BigInt(scale)) {
+      const digits = price.toString().padStart(places + 1, '0');
+      return `${negative && price !== 0n ? '-' : ''}${digits.slice(0, -places)}.${digits.slice(-places)}`;
+    }
+  }
+}
+
+function decimalOf(value: unknown): { units: bigint; scale: number } | null {
+  const match = /^(-?\d+)(?:\.(\d+))?$/.exec(typeof value === 'number' || typeof value === 'string' ? String(value).trim() : '');
+  if (match === null) return null;
+  const fraction = match[2] ?? '';
+  return { units: BigInt(`${match[1] as string}${fraction}`), scale: fraction.length };
+}
+
+/** A discounted line of MyInvois states its price before the discount, which a base does not say. */
+const withoutDiscountedNetPrice = (line: Row): Row =>
+  Number(line['discount_percent'] ?? 0) === 0 ? line : { ...line, net_unit_price: null };
+
 function writeMyInvois(source: EinvoiceSource): WrittenEinvoice {
   const { header } = source;
   if (source.issuedAt === undefined) {
@@ -574,7 +622,7 @@ function writeMyInvois(source: EinvoiceSource): WrittenEinvoice {
   const activity = text(header['seller_activity_code']);
   const input: MyInvoisInput = {
     header,
-    lines: source.lines,
+    lines: source.lines.map(withoutDiscountedNetPrice),
     taxes: source.taxes,
     issuedAt: source.issuedAt,
     supplier: {

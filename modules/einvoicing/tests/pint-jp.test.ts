@@ -39,16 +39,15 @@ const amounts = (content: string, element: string, currency: string) =>
 describe('a sale issued in pint-jp', () => {
   it('issues under every sale tax of the pack, a rate below the highest in the category of a reduced one', async () => {
     for (const s of sellers) {
-      const { rows } = await db.query<{ code: string; price_include: boolean; tax_category: string; reduced: boolean }>(
-        `select code, price_include, tax_category, tax_category = 'S' and amount < max(amount) over () as reduced from taxes
+      const { rows } = await db.query<{ code: string; tax_category: string; reduced: boolean }>(
+        `select code, tax_category, tax_category = 'S' and amount < max(amount) over () as reduced from taxes
           where company_id = $1 and applies_to = 'sale' and (valid_to is null or valid_to >= $2::date) order by code`,
         [s.companyId, DATE],
       );
       expect(rows.some((each) => each.reduced)).toBe(true);
-      for (const { code, price_include, tax_category, reduced } of rows) {
+      for (const { code, tax_category, reduced } of rows) {
         const written = await produceEinvoice(s.backend, await sale(db, { ...s, tax: code }, { date: DATE }));
-        // The net price of a price keyed with its tax in it is not in the books.
-        expect(codes(written.violations), code).toEqual(price_include ? ['ibr-026', 'ibr-027'] : []);
+        expect(codes(written.violations), code).toEqual([]);
         expect(categories(written.content), code).toEqual([reduced ? 'AA' : tax_category]);
         // A unit price, and what is taken off it, may have a fraction of a yen; no amount has.
         expect(flat(written.content).replace(/<cac:Price>.*?<\/cac:Price>/g, ''), code).not.toMatch(/Amount currencyID="JPY">-?\d+\./);

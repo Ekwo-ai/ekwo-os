@@ -45,10 +45,9 @@ that has one: the rule of EN 16931 against it is not one of this format.
   describe in a guidance note of their own. The rows do not say that a sale
   bears one, so **no violation tells you**: do not issue such an invoice with
   this package.
-- **A price keyed with GST in it** (a retail sale) without the net price beside
-  it: `net_unit_price` of the line, which the views of Ekwo OS do not give. It
-  is reported (`ibr-026`) and not worked out, because dividing it is a
-  rounding the books have not made.
+- **A net price worked out**: for a price keyed with GST in it (a retail sale),
+  give it as `net_unit_price` of the line. Ekwo OS does, from the base of the
+  line and its quantity. Without it, the line is reported (`ibr-026`).
 - **The self-billing profile** (a recipient created tax invoice), and an
   invoice of negative amounts instead of a credit note: a credit note is
   written as one.

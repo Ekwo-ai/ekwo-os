@@ -172,7 +172,8 @@ no counterpart here.
 sale comes out with every rule met, with no join to a table and no option.
 Dates are selected `::text`. The brick reports, and leaves out of the invoice,
 what the views do not say yet: the net price of a line keyed
-with its tax in it (BT-146, BR-26), document and line allowances and charges,
+with its tax in it (BT-146, BR-26), which `@ekwo-ai/core` works out from the base
+and the quantity of the line when it issues, document and line allowances and charges,
 and a reason for a supply outside the scope of the tax where the pack gives it
 no code (BR-O-10).
 

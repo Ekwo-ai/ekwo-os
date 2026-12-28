@@ -40,10 +40,9 @@ JP PINT adds:
 
 ## What it does not write
 
-- **A price keyed with the tax in it** (a retail sale) without the net price
-  beside it: `net_unit_price` of the line, which the views of Ekwo OS do not
-  give. It is reported and not worked out, because dividing it is a rounding the
-  books have not made.
+- **A net price worked out**: for a price keyed with the tax in it (a retail sale),
+  give it as `net_unit_price` of the line. Ekwo OS does, from the base of the
+  line and its quantity. Without it, the line is reported (`ibr-026`).
 - **The two other specifications of Japan**: the invoice of a business that is
   not registered as an issuer of qualified invoices, and the self-billing
   invoice. A seller without a registration number is reported

@@ -57,16 +57,16 @@ describe('a sale issued in pint-aunz', () => {
     expect([...schemes].sort()).toEqual(['0088', '0151']);
   });
 
-  it('issues under every sale tax of the pack, and reports a price keyed with its tax in it, whose net price the books do not say', async () => {
+  it('issues under every sale tax of the pack, a price keyed with its tax in it included', async () => {
     for (const s of sellers) {
-      const { rows } = await db.query<{ code: string; price_include: boolean }>(
-        `select code, price_include from taxes where company_id = $1 and applies_to = 'sale' order by code`,
+      const { rows } = await db.query<{ code: string }>(
+        `select code from taxes where company_id = $1 and applies_to = 'sale' order by code`,
         [s.companyId],
       );
       expect(rows.length).toBeGreaterThan(5);
-      for (const { code, price_include } of rows) {
+      for (const { code } of rows) {
         const written = await produceEinvoice(s.backend, await sale(db, { ...s, tax: code }, { date: '2026-11-16' }));
-        expect(codes(written.violations), code).toEqual(price_include ? ['aligned-ibrp-053', 'ibr-026', 'ibr-027'] : []);
+        expect(codes(written.violations), code).toEqual([]);
         expect(flat(written.content), code).not.toContain('<cac:TaxScheme><cbc:ID>VAT<');
       }
     }

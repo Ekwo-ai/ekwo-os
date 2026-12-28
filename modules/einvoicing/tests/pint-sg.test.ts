@@ -33,17 +33,16 @@ const categories = (content: string) => [...new Set([...flat(content).matchAll(/
 describe('a sale issued in pint-sg', () => {
   it('issues under every sale tax of the pack, an exempt one in the category its exemption code names', async () => {
     for (const s of sellers) {
-      const { rows } = await db.query<{ code: string; price_include: boolean; exemption_code: string | null; exempt: boolean }>(
-        `select code, price_include, exemption_code, treatment = 'exempt' as exempt from taxes
+      const { rows } = await db.query<{ code: string; exemption_code: string | null; exempt: boolean }>(
+        `select code, exemption_code, treatment = 'exempt' as exempt from taxes
           where company_id = $1 and applies_to = 'sale' and (valid_to is null or valid_to >= $2::date) order by code`,
         [s.companyId, DATE],
       );
       expect(rows.filter((each) => each.exempt).length).toBeGreaterThan(1);
-      for (const { code, price_include, exemption_code, exempt } of rows) {
+      for (const { code, exemption_code, exempt } of rows) {
         const id = await sale(db, { ...s, tax: code }, { date: DATE });
         const written = await produceEinvoice(s.backend, id);
-        // The net price of a price keyed with its tax in it is not in the books.
-        expect(codes(written.violations), code).toEqual(price_include ? ['PEPPOL-EN16931-R120-SG', 'ibr-026', 'ibr-027'] : []);
+        expect(codes(written.violations), code).toEqual([]);
         expect(written.content, code).toContain(`<cbc:UUID>${id}<`);
         if (exempt) expect(categories(written.content), code).toEqual([exemption_code]);
       }

@@ -60,9 +60,8 @@ somewhere has already run it.
   the profile already and their companies were refused it by
   `format_without_brick`; they now issue in it. A party is named by its ABN or
   its NZBN: its registration number where that is one, else its `identifiers`
-  under `ABN` or `NZBN`. A retail price keyed with GST in it is reported, wine
-  equalisation tax and luxury car tax are not written, and sending is an
-  access point's. No migration.
+  under `ABN` or `NZBN`. Wine equalisation tax and luxury car tax are not
+  written, and sending is an access point's. No migration.
 
 - **PINT SG Billing 1.4** (`@ekwo-ai/invoice-formats/pint-sg`, profile
   `pint-sg`), the Peppol International invoice of Singapore and the format of
@@ -72,9 +71,8 @@ somewhere has already run it.
   1.4.1, and the package is held to their verdicts. The pack `sg` declared the
   profile already and its companies were refused it by `format_without_brick`;
   they now issue in it, a company that is not registered for GST included. An
-  invoice in another currency states its totals in Singapore dollars. A retail
-  price keyed with GST in it is reported, and sending is an access point's. No
-  migration.
+  invoice in another currency states its totals in Singapore dollars. Sending is
+  an access point's. No migration.
 
 - **JP PINT 1.1.3** (`@ekwo-ai/invoice-formats/pint-jp`, profile `pint-jp`),
   the Peppol International invoice of Japan, in UBL: written from a posted
@@ -84,9 +82,17 @@ somewhere has already run it.
   companies were refused it by `format_without_brick`; they now issue in it.
   The reduced rate is stated in the category the format has for it, yen have no
   decimal part, a credit note is the negative invoice the specification asks
-  for, and an invoice in another currency states the tax of each rate in yen. A
-  retail price keyed with the tax in it is reported, and sending is an access
-  point's. No migration.
+  for, and an invoice in another currency states the tax of each rate in yen.
+  Sending is an access point's. No migration.
+
+- **A sale keyed at a price with its tax in it is issued electronically.** Every
+  format states the price without the tax, and the file was refused for want of
+  one (`BR-26`, `ibr-026`). The core now works it out of what is posted, the base
+  of the line over its quantity, with the fewest decimals that give the base
+  back; no amount of the books changes. It serves the codes with the tax in the
+  price of the packs `au`, `gb`, `jp`, `nz` and `sg`, and Factur-X. FatturaPA, the
+  KSeF invoice and a discounted line of MyInvois still report such a price.
+  `netUnitPrice()` is exported by `@ekwo-ai/core`. No migration.
 
 ### Changed
 

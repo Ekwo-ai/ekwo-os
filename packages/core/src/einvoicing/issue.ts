@@ -30,7 +30,7 @@ import { BooksError, type Backend, type Row } from '../books/backend.js';
 import { addDecimals } from '../books/format.js';
 import { companyCurrency, cutAt, onlyVisible } from '../books/shared.js';
 import { fiscalRegime, generatedNow } from './fiscalisation.js';
-import { einvoiceFormat, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
+import { einvoiceFormat, netUnitPrice, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
 import {
   CLOSED_STATES,
   TransportError,
@@ -159,8 +159,12 @@ export async function readEinvoiceSource(backend: Backend, documentId: string): 
     if (original?.number) preceding = { number: original.number, issueDate: original.document_date ?? null, documentId: credited };
   }
   const accounting = documents[0] === undefined ? null : await accountingOf(backend, documents[0], header, taxes);
-  return { header, lines, taxes: await withTreatments(backend, taxes), preceding, issuedAt: generatedNow(), accounting };
+  return { header, lines: lines.map(withNetPrice), taxes: await withTreatments(backend, taxes), preceding, issuedAt: generatedNow(), accounting };
 }
+
+/** A line whose price was keyed with its tax in it, with the net price its base makes, which every format states. */
+const withNetPrice = (line: Row): Row =>
+  line['unit_price_includes_tax'] === true ? { ...line, net_unit_price: netUnitPrice(line['amount_untaxed'], line['quantity']) } : line;
 
 /**
  * Each tax row with the treatment of its tax (`taxes.treatment`) as
