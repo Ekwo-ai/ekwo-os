@@ -30,6 +30,7 @@ import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUb
 import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generateXRechnung } from '@ekwo-ai/invoice-formats/xrechnung';
 import { CUSTOMIZATION_ID as PINT_AE_CUSTOMIZATION_ID, PintAeError, generatePintAe } from '@ekwo-ai/invoice-formats/pint-ae';
+import { CUSTOMIZATION_ID as PINT_AUNZ_CUSTOMIZATION_ID, PintAunzError, generatePintAunz } from '@ekwo-ai/invoice-formats/pint-aunz';
 import type { PintAeHeaderRow, PintAeLineRow, Registration, RegistrationType } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
 import { EslogError, SPECIFICATION_ID as ESLOG_SPECIFICATION_ID, generateEslog } from '@ekwo-ai/invoice-formats/eslog';
@@ -908,6 +909,49 @@ const ESLOG: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// PINT A-NZ — UBL 2.1, by @ekwo-ai/invoice-formats/pint-aunz
+//
+// The rows are the three views. A party is named by the business number of its
+// country, which is its `registration_number` where that is one, and is kept
+// in its `identifiers` under ABN or NZBN where the registration number is
+// another register's. The tax in the company's currency is as the entry posted
+// it.
+// ---------------------------------------------------------------------------
+
+const PINT_AUNZ: EinvoiceFormat = {
+  profile: 'pint-aunz',
+  brick: '@ekwo-ai/invoice-formats/pint-aunz',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: PINT_AUNZ_CUSTOMIZATION_ID,
+  write(source) {
+    const credited = source.preceding;
+    const accounting = source.accounting ?? null;
+    try {
+      const written = generatePintAunz(
+        {
+          header: source.header as unknown as DocumentHeaderRow,
+          lines: source.lines as unknown as DocumentLineRow[],
+          taxes: source.taxes as unknown as DocumentTaxRow[],
+        },
+        {
+          sellerNumbers: identifiersOf(source.header, 'seller'),
+          buyerNumbers: identifiersOf(source.header, 'buyer'),
+          accounting: accounting === null ? null : { currency: accounting.currency, taxTotal: addDecimals(Object.values(accounting.taxes)) },
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof PintAunzError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -919,6 +963,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [XRECHNUNG.profile]: XRECHNUNG,
   [PINT_AE.profile]: PINT_AE,
   [ESLOG.profile]: ESLOG,
+  [PINT_AUNZ.profile]: PINT_AUNZ,
 };
 
 /**

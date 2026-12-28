@@ -259,6 +259,13 @@ Non-corporate Commonwealth entities have had to be able to receive them since
 2022, and are moving to eInvoicing as their default under a policy no statute
 enacts; both bind the buyer and not the supplier.
 
+The file is written by
+[`@ekwo-ai/invoice-formats/pint-aunz`](../../packages/formats/invoice-formats/pint-aunz/README.md).
+It names both parties by their ABN: the registration number where that is the
+ABN, else the `identifiers` of the company or the contact, under `ABN`, else the
+number it is registered for GST under, which starts with it. Wine equalisation
+tax and luxury car tax are not written.
+
 ## What this pack does not carry
 
 - **The calculation worksheet method** and its labels G4 to G9 and G12 to G20.

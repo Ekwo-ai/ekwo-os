@@ -64,6 +64,10 @@ const ASKED_BY: Record<string, (country: string) => Details> = {
       identifiers: { TL: 'INVENTED-1', TL_AUTHORITY: 'Invented Licensing Authority' },
     },
   }),
+  'pint-aunz': () => ({
+    company: { identifiers: { ABN: '98999999999', NZBN: '9429999999996' } },
+    customer: { identifiers: { ABN: '19888888888', NZBN: '9429888888882' } },
+  }),
   xrechnung: () => ({
     company: { email: 'billing@seller.example.test', phone: '+49 30 0000000' },
     customer: {},

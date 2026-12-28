@@ -87,6 +87,8 @@ is reached through Ekwo Cloud.
 | Flowin | A Peppol access point: sends and receives the Peppol files Ekwo writes | — | [Flowin](https://myflowin.com/) | operated by Ekwo Cloud |
 | MyInvois | Malaysia's e-Invoice: writes the document the Inland Revenue Board of Malaysia validates, in JSON or XML | [`myinvois`](../packages/formats/invoice-formats/myinvois/README.md) | [MyInvois SDK](https://sdk.myinvois.hasil.gov.my/) | available |
 | Peppol BIS Billing 3.0 | Writes the UBL invoice or credit note the Peppol network carries, checks it against the published rules, reads a received one; `ekwo peppol validate` and `ekwo peppol lookup` | [`peppol-ubl`](../packages/formats/invoice-formats/peppol-ubl/README.md) | [Peppol BIS Billing 3.0](https://docs.peppol.eu/poacc/billing/3.0/) | available |
+| PINT A-NZ | The Peppol invoice of Australia and New Zealand: writes the UBL invoice or credit note, names both parties by their ABN or NZBN and every rule it breaks, held to the verdicts of the Schematrons OpenPeppol publishes; sending is an access point's | [`pint-aunz`](../packages/formats/invoice-formats/pint-aunz/README.md) | [PINT A-NZ Billing](https://docs.peppol.eu/poac/aunz/pint-aunz/bis/) | available |
+| PINT AE | The Peppol invoice of the United Arab Emirates: writes the UBL invoice or credit note and names every rule it breaks, held to the verdicts of the Schematrons OpenPeppol publishes; sending is an Accredited Service Provider's | [`pint-ae`](../packages/formats/invoice-formats/pint-ae/README.md) | [PINT AE Billing](https://docs.peppol.eu/poac/ae/pint-ae/) | available |
 | Recommand | A Peppol access point: sends and receives the Peppol files Ekwo writes | — | [Recommand](https://recommand.eu/) | operated by Ekwo Cloud |
 | VERI\*FACTU | Spain's invoicing system: writes the record of every invoice issued, its chained fingerprint and the URL of its QR code | [`verifactu`](../packages/formats/invoice-formats/verifactu/README.md) | [VERI\*FACTU, technical information](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html) | available |
 | XRechnung 3.0 | Germany's specification (CIUS) of EN 16931: writes the UBL invoice or credit note and names every `BR-DE-*` rule it breaks, held to the verdicts of the validator KoSIT publishes; sending is a transport's | [`xrechnung`](../packages/formats/invoice-formats/xrechnung/README.md) | [XRechnung](https://xeinkauf.de/xrechnung/) | available |
@@ -108,7 +110,7 @@ publishes it, without the extension a country may add of its own.
 |---|---|---|---|
 | United Arab Emirates ([`ae`](../packs/ae/)) | [`pint-ae`](../packages/formats/invoice-formats/pint-ae/README.md) | mandatory from 2027-01-01 | — |
 | Austria ([`at`](../packs/at/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
-| Australia ([`au`](../packs/au/)) | `pint-aunz`, not written yet | none | — |
+| Australia ([`au`](../packs/au/)) | [`pint-aunz`](../packages/formats/invoice-formats/pint-aunz/README.md) | none | — |
 | Belgium ([`be`](../packs/be/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | mandatory from 2026-01-01 | `be-ereporting`, not written yet, announced for 2028-01-01 |
 | Germany ([`de`](../packs/de/)) | [`xrechnung`](../packages/formats/invoice-formats/xrechnung/README.md) | mandatory from 2025-01-01 | — |
 | Danmark ([`dk`](../packs/dk/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
@@ -128,7 +130,7 @@ publishes it, without the extension a country may add of its own.
 | Malaysia ([`my`](../packs/my/)) | [`myinvois`](../packages/formats/invoice-formats/myinvois/README.md) | mandatory from 2024-08-01 | [`myinvois`](../packages/formats/invoice-formats/myinvois/README.md), from 2024-08-01 by stages |
 | Nederland ([`nl`](../packs/nl/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | not stated | — |
 | Norge ([`no`](../packs/no/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
-| New Zealand ([`nz`](../packs/nz/)) | `pint-aunz`, not written yet | none | — |
+| New Zealand ([`nz`](../packs/nz/)) | [`pint-aunz`](../packages/formats/invoice-formats/pint-aunz/README.md) | none | — |
 | Polska ([`pl`](../packs/pl/)) | [`ksef-fa3`](../packages/formats/invoice-formats/ksef-fa3/README.md) | mandatory from 2026-02-01 | — |
 | Sverige ([`se`](../packs/se/)) | [`peppol-bis-3`](../packages/formats/invoice-formats/peppol-ubl/README.md) | none | — |
 | Singapore ([`sg`](../packs/sg/)) | `pint-sg`, not written yet | none | — |

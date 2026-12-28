@@ -2,7 +2,7 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "AU",
   "name": "Australia",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "schema_min": "20261023124650",
   "seed_sequence": 40,
   "released_at": "2026-10-23",

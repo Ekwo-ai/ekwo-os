@@ -245,11 +245,15 @@ The profile is `pint-aunz`, the PINT A-NZ Billing specification exchanged on
 the Peppol network New Zealand shares with Australia. `obligation` is `none`:
 no statute obliges a New Zealand business to send or receive an electronic
 invoice, though central government agencies are increasingly asked to under
-policy. `party_scheme` and `vat_scheme` are left **null**: a New Zealand party
-is addressed by its NZBN and taxed on its IRD/GST number, but the ISO 6523 ICD
-code of the NZBN on Peppol is not confirmed (the EAS code list at
-`docs.peppol.eu` does not name it). A reviewer who can confirm it should add
-it.
+policy. `party_scheme` is `0088`: an NZBN is a Global Location Number, and the
+rules of the specification ask for the NZBN of each party under that scheme.
+`vat_scheme` is **null**: the GST number is written in the invoice, and no
+electronic address is made of it.
+
+The file is written by
+[`@ekwo-ai/invoice-formats/pint-aunz`](../../packages/formats/invoice-formats/pint-aunz/README.md).
+It names both parties by their NZBN: the registration number of the company or
+the contact where that is the NZBN, else its `identifiers`, under `NZBN`.
 
 ## What this pack does not carry
 
@@ -285,23 +289,21 @@ first, roughly in the order the author is least sure of them:
    ss. 19E–19N, s. 8(4B), s. 11(1)(mb), s. 11(1)(m), s. 20(3) — should be
    checked against the consolidated text on `legislation.govt.nz`. See
    "Sources".
-2. **The ISO 6523 ICD code for the NZBN** on Peppol, left null — see
-   "Electronic invoicing".
-3. **Box 5 and Box 11 grossed to 115 % on the posting itself**, instead of
+2. **Box 5 and Box 11 grossed to 115 % on the posting itself**, instead of
    the form's own multiply-by-three-divide-by-23 worksheet arithmetic to
    reach Box 8 and Box 12 — see "The statement".
-4. **The imported-services reverse charge modelled as wholly non-creditable**,
+3. **The imported-services reverse charge modelled as wholly non-creditable**,
    with no partly-creditable case between 95 % and full non-creditability —
    see "Taxes".
-5. **The `bimonth` cadence anchored to the calendar year** rather than to a
+4. **The `bimonth` cadence anchored to the calendar year** rather than to a
    company's own balance date, which is what New Zealand law requires — see
    "The statement".
-6. **The 28th as the one declared deadline**, five weeks early for the period
+5. **The 28th as the one declared deadline**, five weeks early for the period
    ending 30 November and three weeks early for the period ending 31 March.
-7. **GST in trade and other receivables and payables**, rather than netted or
+6. **GST in trade and other receivables and payables**, rather than netted or
    under current tax.
-8. **The chart's mapping onto NZ IAS 1's minimum line items**, especially
+7. **The chart's mapping onto NZ IAS 1's minimum line items**, especially
    right-of-use assets inside property, plant and equipment and the credit
    card inside financial liabilities.
-9. **`numbering: free`**, which rests on ss. 19E–19N naming no document number
+8. **`numbering: free`**, which rests on ss. 19E–19N naming no document number
    among the particulars of taxable supply information.

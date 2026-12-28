@@ -51,7 +51,25 @@ somewhere has already run it.
   verification of an invoice paid in cash, signing and sending are not written.
   No migration.
 
+- **PINT A-NZ Billing 1.1** (`@ekwo-ai/invoice-formats/pint-aunz`, profile
+  `pint-aunz`), the Peppol International invoice Australia and New Zealand
+  share, in UBL: an invoice or a credit note written from a posted document,
+  with every rule it breaks named by its identifier. Its test files were
+  played against the two Schematrons OpenPeppol publishes for version 1.1.3,
+  and the package is held to their verdicts. The packs `au` and `nz` declared
+  the profile already and their companies were refused it by
+  `format_without_brick`; they now issue in it. A party is named by its ABN or
+  its NZBN: its registration number where that is one, else its `identifiers`
+  under `ABN` or `NZBN`. A retail price keyed with GST in it is reported, wine
+  equalisation tax and luxury car tax are not written, and sending is an
+  access point's. No migration.
+
 ### Changed
+
+- **Pack `nz` 0.2.1**: a New Zealand party is addressed on the Peppol network
+  under scheme `0088`, which PINT A-NZ asks for with its NZBN; the pack left it
+  empty for want of a source. **Pack `au` 0.5.1**: how an invoice names both
+  parties by their ABN. No account, tax or box changes.
 
 - **Pack `si` 0.3.1**: the e-invoicing section says that the profile is
   written, and what an invoice under the domestic reverse charge asks of its
