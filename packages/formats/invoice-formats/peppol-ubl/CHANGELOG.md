@@ -29,6 +29,11 @@ All notable changes to this project are documented here. The format follows
   exemption code of a line and its amount in the accounting currency, and
   `Specification.taxScheme` names the tax where it is not called VAT. A file
   of Peppol BIS Billing 3.0 is written byte for byte as before.
+- **The rules every PINT shares**, once for all of its national
+  specifications: `PINT_RULES`, `checkUnderPint()` and `sharedPintRules()`
+  name them by the identifier of the shared Schematron, and `divide()` works
+  out an amount in the currency of the books where a specification asks for
+  one.
 
 ### Changed
 - **A document wholly outside the scope of VAT is written without VAT

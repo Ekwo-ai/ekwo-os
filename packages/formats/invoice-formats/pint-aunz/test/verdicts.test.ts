@@ -30,9 +30,10 @@ describe('the verdict of the published Schematrons', () => {
     });
   }
 
-  it('is reached by every rule this package reads itself', () => {
+  it('is reached by every rule read beyond those of the standard', () => {
     const source = readFileSync(join(here, '..', 'src', 'rules.ts'), 'utf8');
-    const own = source.slice(source.indexOf('export function checkPintAunz'));
+    const shared = readFileSync(join(here, '..', '..', 'peppol-ubl', 'src', 'pint.ts'), 'utf8');
+    const own = source.slice(source.indexOf('export function checkPintAunz')) + shared.slice(shared.indexOf('export function sharedPintRules'));
     const named = [...new Set([...own.matchAll(/'((?:ibr|aligned-ibrp?)-[a-z0-9-]+)'/g)].map((match) => match[1] as string))];
     const said = new Set(Object.values(recorded.verdicts).flat());
     expect(named.length).toBeGreaterThan(9);

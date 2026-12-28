@@ -25,6 +25,7 @@ import {
   ZERO,
   add,
   buildModel,
+  divide,
   filenameOf,
   multiply,
   parseDecimal,
@@ -56,15 +57,6 @@ const text = (value: string | null | undefined): string | null => {
 };
 
 const isProduct = (line: PintAeLineRow): boolean => (line.line_type ?? 'product') === 'product';
-
-/** `a ÷ b` to `places` decimals, half away from zero, in exact arithmetic. */
-function divide(a: Decimal, b: Decimal, places: number): Decimal {
-  const numerator = a.units * 10n ** BigInt(b.scale + places);
-  const denominator = b.units * 10n ** BigInt(a.scale);
-  const negative = numerator < 0n;
-  const units = (2n * (negative ? -numerator : numerator) + denominator) / (2n * denominator);
-  return { units: negative ? -units : units, scale: places };
-}
 
 const ONE: Decimal = { units: 1n, scale: 0 };
 

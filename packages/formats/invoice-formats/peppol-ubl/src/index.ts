@@ -101,6 +101,7 @@ export type {
 } from './model.js';
 export { check } from './rules.js';
 export { writeUbl, type Specification } from './ubl.js';
+export { PINT_RULES, type RuleNames, checkUnderPint, divide, sharedPintRules } from './pint.js';
 export {
   type Decimal,
   ZERO,

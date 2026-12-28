@@ -4,8 +4,9 @@
  * PINT AE comes with two Schematrons: the rules every PINT shares (`ibr-*`)
  * and those of the Emirates (`ibr-*-ae`, `aligned-ibrp-*`). A good part of both
  * says of PINT what a rule of EN 16931 says of the standard; those are read by
- * `peppol-ubl`'s `check()` and named here by the identifier PINT publishes them
- * under ({@link FROM_THE_STANDARD}). The others are below, each under its own.
+ * `peppol-ubl`, which names them by the identifier PINT publishes them under,
+ * and here by the one the country does ({@link NATIONAL}). The others are
+ * below, each under its own.
  *
  * `test/verdicts.test.ts` holds this file to what the published Schematrons
  * said of every committed file.
@@ -15,10 +16,11 @@ import {
   type DocumentModel,
   type LineModel,
   type PartyModel,
+  type RuleNames,
   type Violation,
   COUNTRY_CODES,
   ZERO,
-  check,
+  checkUnderPint,
   equal,
   formatDecimal,
   multiply,
@@ -26,41 +28,9 @@ import {
 } from '../../peppol-ubl/src/index.js';
 import { CATEGORIES, CREDIT_REASONS, EMIRATE_CODES, PAYMENT_MEANS, REGISTRATION_TYPES, REVERSE_CHARGE_GOODS } from './codes.js';
 
-/** A rule of EN 16931 or of Peppol, by the identifier of the PINT rule that asks the same thing. */
-const FROM_THE_STANDARD: Readonly<Record<string, string>> = {
-  'BR-06': 'ibr-006',
-  'BR-07': 'ibr-007',
-  'BR-08': 'ibr-008',
-  'BR-09': 'ibr-009',
-  'BR-10': 'ibr-010',
-  'BR-11': 'ibr-011',
-  'BR-22': 'ibr-022',
-  'BR-23': 'ibr-023',
-  'BR-25': 'ibr-025',
-  'BR-26': 'ibr-026',
-  'BR-27': 'ibr-027',
-  'BR-28': 'ibr-028',
-  'BR-57': 'ibr-057',
-  'BR-62': 'ibr-062',
-  'BR-63': 'ibr-063',
-  'BR-CL-04': 'ibr-cl-04',
-  'BR-CL-03': 'ibr-cl-03',
-  'BR-CL-14': 'ibr-cl-14',
-  'BR-CL-23': 'ibr-cl-23',
-  'BR-CL-25': 'ibr-cl-25',
+/** A rule of EN 16931 or of Peppol, by the identifier the country gives the rule that asks the same thing. */
+const NATIONAL: RuleNames = {
   'BR-CO-04': 'ibr-145-ae',
-  'BR-CO-10': 'ibr-co-10',
-  'BR-CO-14': 'ibr-co-14',
-  'BR-CO-15': 'ibr-co-15',
-  'BR-CO-16': 'ibr-co-16',
-  'BR-CO-26': 'ibr-co-26',
-  'BR-DEC-12': 'ibr-123',
-  'BR-DEC-14': 'ibr-125',
-  'BR-DEC-18': 'ibr-091',
-  'PEPPOL-EN16931-R010': 'ibr-080',
-  'PEPPOL-EN16931-R020': 'ibr-081',
-  'PEPPOL-COMMON-R040': 'ibr-068',
-  'PEPPOL-COMMON-R043': 'ibr-113',
   'BR-S-01': 'aligned-ibrp-s-01',
   'BR-S-05': 'aligned-ibrp-s-05',
   'BR-S-08': 'aligned-ibrp-s-08',
@@ -79,15 +49,11 @@ const FROM_THE_STANDARD: Readonly<Record<string, string>> = {
   'BR-AE-01': 'aligned-ibrp-ae-01-ae',
   'BR-AE-08': 'aligned-ibrp-ae-08-ae',
   'BR-AE-09': 'aligned-ibrp-ae-09-ae',
-  'payment-means-missing': 'payment-means-missing',
 };
 
 /** Every published rule the document breaks. */
 export function checkPintAe(model: DocumentModel): Violation[] {
-  const out: Violation[] = check(model).flatMap((each) => {
-    const code = FROM_THE_STANDARD[each.code];
-    return code === undefined ? [] : [{ ...each, code }];
-  });
+  const out = checkUnderPint(model, NATIONAL);
   const rule = (broken: boolean, code: string, message: string, line?: string): void => {
     if (broken) out.push({ code, message, ...(line === undefined ? {} : { line }) });
   };

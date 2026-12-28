@@ -1,7 +1,7 @@
 {
   "name": "@ekwo-ai/invoice-formats",
   "version": "0.38.0",
-  "description": "Electronic invoices in TypeScript, one module per format: Peppol BIS Billing 3.0, Factur-X / ZUGFeRD, FatturaPA, the AEAT UBL invoice, XRechnung, PINT AE, PINT A-NZ, e-SLOG 2.0, MyInvois, the KSeF structured invoice FA(3), VERI*FACTU records, e-reporting of a period, and the visual PDF of an invoice. Import only the format you use.",
+  "description": "Electronic invoices in TypeScript, one module per format: Peppol BIS Billing 3.0, Factur-X / ZUGFeRD, FatturaPA, the AEAT UBL invoice, XRechnung, PINT AE, PINT A-NZ, PINT SG, e-SLOG 2.0, MyInvois, the KSeF structured invoice FA(3), VERI*FACTU records, e-reporting of a period, and the visual PDF of an invoice. Import only the format you use.",
   "keywords": [
     "aeat",
     "agenzia-delle-entrate",
@@ -45,6 +45,7 @@
     "pint",
     "pint-ae",
     "pint-aunz",
+    "pint-sg",
     "plateforme-agreee",
     "qr",
     "registro-de-facturacion",
@@ -134,6 +135,10 @@
     "./pint-aunz": {
       "types": "./dist/pint-aunz/src/index.d.ts",
       "import": "./dist/pint-aunz/src/index.js"
+    },
+    "./pint-sg": {
+      "types": "./dist/pint-sg/src/index.d.ts",
+      "import": "./dist/pint-sg/src/index.js"
     },
     "./verifactu": {
       "types": "./dist/verifactu/src/index.d.ts",

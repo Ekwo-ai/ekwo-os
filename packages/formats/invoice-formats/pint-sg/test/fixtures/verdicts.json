@@ -1,0 +1,142 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: the rules the published Schematrons said each file beside this one breaks. Not edited by hand.",
+  "played_on": "2026-12-28",
+  "release": "PINT SG Billing 1.4.1, 25 May 2026",
+  "sources": {
+    "resources.zip": "584353b4fed58474d3ec7e32cc99d24eb8f50c812ac7d4a4ae72e6e0566b2670"
+  },
+  "processor": "2.7.0",
+  "verdicts": {
+    "broken-abn": [
+      "ibr-120"
+    ],
+    "broken-address": [
+      "BR-106-GST-SG",
+      "BR-107-GST-SG"
+    ],
+    "broken-category": [
+      "BR-CL-17-GST-SG",
+      "BR-CL-18-GST-SG"
+    ],
+    "broken-decimals": [
+      "ibr-124",
+      "ibr-co-14"
+    ],
+    "broken-exempt": [
+      "BR-CL-17-GST-SG",
+      "BR-CL-18-GST-SG"
+    ],
+    "broken-groups": [
+      "BR-CO-14-GST-SG",
+      "ibr-co-14"
+    ],
+    "broken-line-amount": [
+      "PEPPOL-EN16931-R120-SG"
+    ],
+    "broken-lines": [
+      "BR-CO-10-SG",
+      "ibr-co-10"
+    ],
+    "broken-no-breakdown": [
+      "BR-CO-18-GST-SG",
+      "PEPPOL-EN16931-R053-SG",
+      "PEPPOL-EN16931-R054-SG"
+    ],
+    "broken-no-category": [
+      "BR-CO-04-GST-SG"
+    ],
+    "broken-no-country": [
+      "BR-11-SG",
+      "ibr-011"
+    ],
+    "broken-no-dollars": [
+      "BR-113-GST-SG"
+    ],
+    "broken-no-due-date": [
+      "BR-CO-25-SG"
+    ],
+    "broken-no-endpoint": [
+      "ibr-080",
+      "ibr-081"
+    ],
+    "broken-no-gst-number": [
+      "BR-105-GST-SG"
+    ],
+    "broken-no-price": [
+      "PEPPOL-EN16931-R120-SG",
+      "ibr-026",
+      "ibr-027"
+    ],
+    "broken-no-reference": [
+      "PEPPOL-EN16931-R003-SG"
+    ],
+    "broken-no-uen": [
+      "BR-112-GST-SG"
+    ],
+    "broken-no-uuid": [
+      "BR-108-GST-SG"
+    ],
+    "broken-payable": [
+      "BR-CO-16-GST-SG",
+      "ibr-co-16"
+    ],
+    "broken-payment-means": [
+      "BR-CL-16-SG",
+      "ibr-cl-16"
+    ],
+    "broken-seller": [
+      "BR-105-GST-SG",
+      "BR-112-GST-SG",
+      "BR-CO-26-GST-SG",
+      "ibr-co-26"
+    ],
+    "broken-tax-sign": [
+      "ibr-084"
+    ],
+    "broken-tax": [
+      "BR-CO-17-GST-SG"
+    ],
+    "broken-total": [
+      "BR-CO-15-GST-SG",
+      "ibr-co-15"
+    ],
+    "broken-unregistered-base": [
+      "BR-CO-10-SG",
+      "BR-NG-08-GST-SG",
+      "ibr-co-10"
+    ],
+    "broken-unregistered-group": [
+      "BR-NG-01-GST-SG",
+      "BR-NG-02-GST-SG"
+    ],
+    "broken-unregistered-tax": [
+      "BR-CO-17-GST-SG",
+      "BR-NG-09-GST-SG"
+    ],
+    "broken-unregistered": [
+      "BR-NG-02-GST-SG",
+      "BR-NG-11-GST-SG",
+      "BR-NG-12-GST-SG"
+    ],
+    "broken-uuid": [
+      "BR-109-GST-SG"
+    ],
+    "credit-note-dollars": [],
+    "credit-note-no-reason": [],
+    "credit-note": [],
+    "invoice-customer-accounting": [],
+    "invoice-dollars": [],
+    "invoice-export": [],
+    "invoice-outside-scope": [],
+    "invoice-part-paid": [],
+    "invoice-rent": [],
+    "invoice-tax-included-price": [],
+    "invoice-tax-off": [],
+    "invoice-terms": [],
+    "invoice-two-exemptions": [],
+    "invoice-unregistered-coded": [],
+    "invoice-unregistered": [],
+    "invoice-zero-rated": [],
+    "invoice": []
+  }
+}
