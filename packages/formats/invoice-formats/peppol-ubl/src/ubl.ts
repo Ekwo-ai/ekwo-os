@@ -46,6 +46,12 @@ export interface Specification {
    * not called VAT: `GST`, in a specification of a country that levies one.
    */
   taxScheme?: string;
+  /**
+   * The currencies whose amounts are written without a decimal part, where a
+   * specification refuses one: `JPY`, which has no cent. Every other amount is
+   * written with two decimals at least.
+   */
+  wholeCurrencies?: readonly string[];
 }
 
 const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
@@ -97,8 +103,9 @@ function group(name: string, children: Node[]): Node {
  * standard writes an amount; more where more were given, because a digit is not
  * dropped here — the rule it breaks is reported instead (BR-DEC-*).
  */
-function money(name: string, value: Decimal | null, currency: string): Node {
-  return value === null ? null : leaf(name, formatDecimal(value, 2), { currencyID: currency });
+function money(name: string, value: Decimal | null, currency: string, specification: Specification): Node {
+  const places = specification.wholeCurrencies?.includes(currency) ? 0 : 2;
+  return value === null ? null : leaf(name, formatDecimal(value, places), { currencyID: currency });
 }
 
 const scheme = (name = 'VAT'): Node => group('cac:TaxScheme', [leaf('cbc:ID', name)]);
@@ -151,15 +158,19 @@ function percent(category: string | null, rate: Decimal | null, where: 'line' | 
   return leaf('cbc:Percent', formatDecimal(rate));
 }
 
-function subtotal(model: SubtotalModel, currency: string, specification: Specification): Node {
+/** The tax of a group in the currency of the books: a group that says its base in the document's currency alone. */
+type AccountingSubtotal = NonNullable<NonNullable<DocumentModel['taxCurrency']>['subtotals']>[number];
+
+function subtotal(model: SubtotalModel | AccountingSubtotal, currency: string, specification: Specification): Node {
+  const { base, reasonCode, reason } = { base: null, reasonCode: null, reason: null, ...model };
   return group('cac:TaxSubtotal', [
-    money('cbc:TaxableAmount', model.base, currency),
-    money('cbc:TaxAmount', model.tax, currency),
+    money('cbc:TaxableAmount', base, currency, specification),
+    money('cbc:TaxAmount', model.tax, currency, specification),
     group('cac:TaxCategory', [
       leaf('cbc:ID', model.category),
       percent(model.category, model.rate, 'breakdown', specification),
-      leaf('cbc:TaxExemptionReasonCode', model.reasonCode),
-      leaf('cbc:TaxExemptionReason', model.reason),
+      leaf('cbc:TaxExemptionReasonCode', reasonCode),
+      leaf('cbc:TaxExemptionReason', reason),
       scheme(specification.taxScheme),
     ]),
   ]);
@@ -187,7 +198,7 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
   return group(kind === 'Invoice' ? 'cac:InvoiceLine' : 'cac:CreditNoteLine', [
     leaf('cbc:ID', model.id),
     model.quantity === null ? null : leaf(quantity, formatDecimal(model.quantity), { unitCode: model.unitCode }),
-    money('cbc:LineExtensionAmount', model.netAmount, currency),
+    money('cbc:LineExtensionAmount', model.netAmount, currency, specification),
     group('cac:Item', [
       leaf('cbc:Description', model.description),
       leaf('cbc:Name', model.name),
@@ -225,8 +236,8 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
     model.priceExtension === undefined
       ? null
       : group('cac:ItemPriceExtension', [
-          money('cbc:Amount', model.priceExtension.amount, model.priceExtension.currency),
-          group('cac:TaxTotal', [money('cbc:TaxAmount', model.priceExtension.tax, model.priceExtension.currency)]),
+          money('cbc:Amount', model.priceExtension.amount, model.priceExtension.currency, specification),
+          group('cac:TaxTotal', [money('cbc:TaxAmount', model.priceExtension.tax, model.priceExtension.currency, specification)]),
         ]),
   ]);
 }
@@ -336,6 +347,9 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
 
   const body = group(kind, [
     ...head,
+    model.period === undefined
+      ? null
+      : group('cac:InvoicePeriod', [leaf('cbc:StartDate', model.period.start), leaf('cbc:EndDate', model.period.end)]),
     ...(model.creditReasons ?? []).map((code) => group('cac:DiscrepancyResponse', [leaf('cbc:ResponseCode', code)])),
     group('cac:OrderReference', [leaf('cbc:ID', model.orderReference)]),
     billingReference,
@@ -358,16 +372,20 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
     // The total VAT is the books' figure and is written with or without a
     // breakdown under it; a document without one is reported, not tidied.
     group('cac:TaxTotal', [
-      money('cbc:TaxAmount', model.taxTotal, currency),
+      money('cbc:TaxAmount', model.taxTotal, currency, specification),
       ...model.subtotals.map((each) => subtotal(each, currency, specification)),
     ]),
-    taxCurrency && group('cac:TaxTotal', [money('cbc:TaxAmount', taxCurrency.taxTotal, taxCurrency.currency)]),
+    taxCurrency &&
+      group('cac:TaxTotal', [
+        money('cbc:TaxAmount', taxCurrency.taxTotal, taxCurrency.currency, specification),
+        ...(taxCurrency.subtotals ?? []).map((each) => subtotal(each, taxCurrency.currency, specification)),
+      ]),
     group('cac:LegalMonetaryTotal', [
-      money('cbc:LineExtensionAmount', model.lineTotal, currency),
-      money('cbc:TaxExclusiveAmount', model.taxExclusive, currency),
-      money('cbc:TaxInclusiveAmount', model.taxInclusive, currency),
-      money('cbc:PrepaidAmount', model.prepaid, currency),
-      money('cbc:PayableAmount', model.payable, currency),
+      money('cbc:LineExtensionAmount', model.lineTotal, currency, specification),
+      money('cbc:TaxExclusiveAmount', model.taxExclusive, currency, specification),
+      money('cbc:TaxInclusiveAmount', model.taxInclusive, currency, specification),
+      money('cbc:PrepaidAmount', model.prepaid, currency, specification),
+      money('cbc:PayableAmount', model.payable, currency, specification),
     ]),
     ...model.lines.map((each) => line(each, kind, currency, specification)),
   ]) as string;

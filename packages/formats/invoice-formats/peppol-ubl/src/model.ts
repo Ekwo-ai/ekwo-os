@@ -178,7 +178,15 @@ export interface DocumentModel {
    * the document's, null where the extension has no term for it. Absent, none
    * is written.
    */
-  taxCurrency?: { currency: string; taxTotal: Decimal; rate: Decimal | null };
+  taxCurrency?: {
+    currency: string;
+    taxTotal: Decimal;
+    rate: Decimal | null;
+    /** The tax of each group in it, where the extension breaks it down. */
+    subtotals?: readonly { category: string | null; rate: Decimal | null; tax: Decimal }[];
+  };
+  /** BG-14, the days the document invoices, where an extension asks for them. Absent, none is written. */
+  period?: { start: string; end: string };
   /** BG-24, where an extension of the standard writes additional documents. Absent, only the project of a credit note is. */
   additionalDocuments?: readonly AdditionalDocumentModel[];
   number: string;

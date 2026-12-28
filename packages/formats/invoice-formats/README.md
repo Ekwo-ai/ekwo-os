@@ -29,6 +29,7 @@ The modules, each described in the README of its folder:
 - [`@ekwo-ai/invoice-formats/peppol-ubl`](peppol-ubl/README.md)
 - [`@ekwo-ai/invoice-formats/pint-ae`](pint-ae/README.md)
 - [`@ekwo-ai/invoice-formats/pint-aunz`](pint-aunz/README.md)
+- [`@ekwo-ai/invoice-formats/pint-jp`](pint-jp/README.md)
 - [`@ekwo-ai/invoice-formats/pint-sg`](pint-sg/README.md)
 - [`@ekwo-ai/invoice-formats/verifactu`](verifactu/README.md)
 - [`@ekwo-ai/invoice-formats/xrechnung`](xrechnung/README.md)

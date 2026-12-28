@@ -1,0 +1,87 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: the rules the published Schematrons said each file beside this one breaks. Not edited by hand.",
+  "played_on": "2026-12-28",
+  "release": "JP PINT 1.1.3, 18 May 2026",
+  "sources": {
+    "resources.zip": "2d0bb36c14106649f8c14c3e2377c0bd027fb434bd908afeb06900ee620aa570"
+  },
+  "processor": "2.7.0",
+  "verdicts": {
+    "broken-abn": [
+      "ibr-120"
+    ],
+    "broken-category": [
+      "aligned-ibrp-cl-01-jp"
+    ],
+    "broken-decimals": [
+      "ibr-091",
+      "ibr-124",
+      "ibr-125",
+      "ibr-co-14",
+      "ibr-co-15"
+    ],
+    "broken-exempt-tax": [
+      "aligned-ibrp-051-jp",
+      "aligned-ibrp-e-09"
+    ],
+    "broken-lines": [
+      "ibr-co-10"
+    ],
+    "broken-no-country": [
+      "ibr-011"
+    ],
+    "broken-no-endpoint": [
+      "ibr-080",
+      "ibr-081"
+    ],
+    "broken-no-group": [
+      "aligned-ibrp-e-01"
+    ],
+    "broken-no-number": [
+      "aligned-ibr-jp-04"
+    ],
+    "broken-no-price": [
+      "ibr-026",
+      "ibr-027"
+    ],
+    "broken-number": [
+      "aligned-ibr-jp-01"
+    ],
+    "broken-payable": [
+      "ibr-co-16"
+    ],
+    "broken-payment-means": [
+      "ibr-cl-16"
+    ],
+    "broken-seller": [
+      "aligned-ibr-jp-04",
+      "ibr-co-26"
+    ],
+    "broken-tax-in-yen": [
+      "aligned-ibr-jp-06"
+    ],
+    "broken-tax-sign": [
+      "ibr-084"
+    ],
+    "broken-tax": [
+      "aligned-ibrp-051-jp"
+    ],
+    "broken-total": [
+      "ibr-co-15"
+    ],
+    "credit-note-dollars": [],
+    "credit-note": [],
+    "invoice-discount": [],
+    "invoice-dollars": [],
+    "invoice-exempt": [],
+    "invoice-export": [],
+    "invoice-no-delivery": [],
+    "invoice-outside-scope": [],
+    "invoice-part-paid": [],
+    "invoice-rounded-up": [],
+    "invoice-sole-trader": [],
+    "invoice-tax-decimals": [],
+    "invoice-tax-included-price": [],
+    "invoice": []
+  }
+}

@@ -34,6 +34,10 @@ All notable changes to this project are documented here. The format follows
   name them by the identifier of the shared Schematron, and `divide()` works
   out an amount in the currency of the books where a specification asks for
   one.
+- **What JP PINT asks of the shared writer.** `Specification.wholeCurrencies`
+  names the currencies a file writes without a decimal part, the model takes an
+  invoicing period (BG-14), and a tax currency its own tax per group. A file
+  that gives none of them is written byte for byte as before.
 
 ### Changed
 - **A document wholly outside the scope of VAT is written without VAT
