@@ -41,6 +41,11 @@ export interface Specification {
    * stands between the two, and no base quantity.
    */
   completePrice?: boolean;
+  /**
+   * The tax the categories of the groups and the lines belong to, where it is
+   * not called VAT: `GST`, in a specification of a country that levies one.
+   */
+  taxScheme?: string;
 }
 
 const PEPPOL: Specification = { customizationId: CUSTOMIZATION_ID, profileId: PROFILE_ID };
@@ -96,7 +101,7 @@ function money(name: string, value: Decimal | null, currency: string): Node {
   return value === null ? null : leaf(name, formatDecimal(value, 2), { currencyID: currency });
 }
 
-const vatScheme = group('cac:TaxScheme', [leaf('cbc:ID', 'VAT')]);
+const scheme = (name = 'VAT'): Node => group('cac:TaxScheme', [leaf('cbc:ID', name)]);
 
 function party(model: PartyModel): Node {
   const a = model.address;
@@ -113,11 +118,11 @@ function party(model: PartyModel): Node {
         group('cac:Country', [leaf('cbc:IdentificationCode', a.country)]),
       ]),
     ...(model.taxSchemes === undefined
-      ? [model.vatId === null ? null : group('cac:PartyTaxScheme', [leaf('cbc:CompanyID', model.vatId), vatScheme])]
+      ? [model.vatId === null ? null : group('cac:PartyTaxScheme', [leaf('cbc:CompanyID', model.vatId), scheme()])]
       : model.taxSchemes.map((each) =>
           group('cac:PartyTaxScheme', [
             leaf('cbc:CompanyID', each.companyId, { schemeID: each.schemeId }),
-            group('cac:TaxScheme', [leaf('cbc:ID', each.taxScheme)]),
+            scheme(each.taxScheme),
           ]),
         )),
     group('cac:PartyLegalEntity', [
@@ -155,7 +160,7 @@ function subtotal(model: SubtotalModel, currency: string, specification: Specifi
       percent(model.category, model.rate, 'breakdown', specification),
       leaf('cbc:TaxExemptionReasonCode', model.reasonCode),
       leaf('cbc:TaxExemptionReason', model.reason),
-      vatScheme,
+      scheme(specification.taxScheme),
     ]),
   ]);
 }
@@ -206,7 +211,7 @@ function line(model: LineModel, kind: DocumentModel['kind'], currency: string, s
         leaf('cbc:ID', model.category),
         percent(model.category, model.rate, 'line', specification),
         leaf('cbc:TaxExemptionReasonCode', model.exemptionCode ?? null),
-        model.category === null ? null : vatScheme,
+        model.category === null ? null : scheme(specification.taxScheme),
       ]),
       ...(model.properties ?? []).map((each) =>
         group('cac:AdditionalItemProperty', [
@@ -343,12 +348,13 @@ export function writeUbl(model: DocumentModel, specification: Specification = PE
     delivery,
     payment,
     group('cac:PaymentTerms', [leaf('cbc:Note', model.paymentTerms)]),
-    taxCurrency &&
-      group('cac:TaxExchangeRate', [
-        leaf('cbc:SourceCurrencyCode', currency),
-        leaf('cbc:TargetCurrencyCode', taxCurrency.currency),
-        leaf('cbc:CalculationRate', formatDecimal(taxCurrency.rate)),
-      ]),
+    taxCurrency === null || taxCurrency.rate === null
+      ? null
+      : group('cac:TaxExchangeRate', [
+          leaf('cbc:SourceCurrencyCode', currency),
+          leaf('cbc:TargetCurrencyCode', taxCurrency.currency),
+          leaf('cbc:CalculationRate', formatDecimal(taxCurrency.rate)),
+        ]),
     // The total VAT is the books' figure and is written with or without a
     // breakdown under it; a document without one is reported, not tidied.
     group('cac:TaxTotal', [

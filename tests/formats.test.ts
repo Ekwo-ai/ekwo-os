@@ -43,6 +43,7 @@ const ALLOWED_IMPORTS: Record<string, readonly string[]> = {
   'aeat-ubl': ['peppol-ubl'],
   xrechnung: ['peppol-ubl'],
   'pint-ae': ['peppol-ubl'],
+  'pint-aunz': ['peppol-ubl'],
   eslog: ['peppol-ubl'],
   'xbrl-cbso': [],
   fec: [],

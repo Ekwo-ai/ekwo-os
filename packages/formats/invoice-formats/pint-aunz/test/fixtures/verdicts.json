@@ -1,0 +1,105 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: the rules the published Schematrons said each file beside this one breaks. Not edited by hand.",
+  "played_on": "2026-12-28",
+  "release": "PINT A-NZ Billing 1.1.3, 8 June 2026",
+  "sources": {
+    "resources.zip": "277206b650f22689b6f71de38e7e92619de315625910efb3fd89a4d1e039ea5d"
+  },
+  "processor": "2.7.0",
+  "verdicts": {
+    "broken-abn": [
+      "ibr-120"
+    ],
+    "broken-base": [
+      "aligned-ibrp-e-08-aunz",
+      "aligned-ibrp-s-08-aunz",
+      "ibr-co-10"
+    ],
+    "broken-category": [
+      "aligned-ibrp-cl-01-aunz"
+    ],
+    "broken-decimals": [
+      "aligned-ibrp-005",
+      "ibr-124",
+      "ibr-co-14"
+    ],
+    "broken-exempt-tax": [
+      "aligned-ibrp-051-aunz",
+      "aligned-ibrp-e-09-aunz"
+    ],
+    "broken-line-amount": [
+      "aligned-ibrp-053"
+    ],
+    "broken-no-abn": [
+      "aligned-ibr-001-aunz",
+      "aligned-ibr-004-aunz"
+    ],
+    "broken-no-breakdown": [
+      "aligned-ibrp-021",
+      "aligned-ibrp-022",
+      "aligned-ibrp-e-01-aunz",
+      "aligned-ibrp-s-01-aunz"
+    ],
+    "broken-no-due-date": [
+      "aligned-ibrp-061"
+    ],
+    "broken-no-endpoint": [
+      "ibr-080",
+      "ibr-081"
+    ],
+    "broken-no-nzbn": [
+      "aligned-ibr-002-aunz",
+      "aligned-ibr-005-aunz"
+    ],
+    "broken-no-reference": [
+      "aligned-ibrp-003"
+    ],
+    "broken-nzbn": [
+      "ibr-068"
+    ],
+    "broken-outside-scope": [
+      "aligned-ibrp-o-11-aunz",
+      "aligned-ibrp-o-12-aunz"
+    ],
+    "broken-payment-means": [
+      "ibr-cl-16"
+    ],
+    "broken-rate": [
+      "aligned-ibrp-s-05-aunz"
+    ],
+    "broken-seller": [
+      "aligned-ibr-001-aunz",
+      "ibr-co-26"
+    ],
+    "broken-tax-sign": [
+      "ibr-084"
+    ],
+    "broken-tax": [
+      "aligned-ibrp-051-aunz",
+      "aligned-ibrp-s-09-aunz"
+    ],
+    "broken-total": [
+      "ibr-co-15"
+    ],
+    "broken-transfer": [
+      "aligned-ibrp-018"
+    ],
+    "broken-zero-rated-reason": [
+      "aligned-ibrp-z-10-aunz"
+    ],
+    "credit-note-dollars": [],
+    "credit-note": [],
+    "invoice-across-the-tasman": [],
+    "invoice-branch": [],
+    "invoice-dollars": [],
+    "invoice-export": [],
+    "invoice-new-zealand": [],
+    "invoice-outside-scope": [],
+    "invoice-part-paid": [],
+    "invoice-tax-included-price": [],
+    "invoice-tax-one-off": [],
+    "invoice-terms": [],
+    "invoice-zero-rated": [],
+    "invoice": []
+  }
+}

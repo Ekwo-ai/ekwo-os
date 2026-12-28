@@ -65,6 +65,7 @@ it.
 | [`invoice-formats/aeat-ubl`](invoice-formats/aeat-ubl/) | The Spanish B2B invoice of the AEAT public solution (Orden HAC/1028/2026, annex I): EN 16931 in UBL, built on `peppol-ubl` |
 | [`invoice-formats/xrechnung`](invoice-formats/xrechnung/) | XRechnung 3.0, the German specification of EN 16931, in UBL: invoices and credit notes, every `BR-DE-*` rule by its identifier, built on `peppol-ubl` |
 | [`invoice-formats/pint-ae`](invoice-formats/pint-ae/) | PINT AE Billing 1.0, the Peppol International invoice of the United Arab Emirates, in UBL: written, not read; every rule by its identifier, built on `peppol-ubl` |
+| [`invoice-formats/pint-aunz`](invoice-formats/pint-aunz/) | PINT A-NZ Billing 1.1, the Peppol International invoice of Australia and New Zealand, in UBL: written, not read; every rule by its identifier, built on `peppol-ubl` |
 | [`invoice-formats/eslog`](invoice-formats/eslog/) | e-SLOG 2.0, the Slovenian invoice: the model of EN 16931 in the XML of UN/EDIFACT INVOIC; written, not read; the rules and the model are `peppol-ubl`'s |
 | [`invoice-formats/factur-x`](invoice-formats/factur-x/) | Factur-X and ZUGFeRD: EN 16931 CII XML, embedded in and extracted from a PDF/A-3 |
 

@@ -175,9 +175,10 @@ export interface DocumentModel {
   /**
    * BT-6 and BT-111, where an extension writes the tax in a second currency:
    * the currency, the tax in it, and the rate — units of it for one unit of
-   * the document's. Absent, none is written.
+   * the document's, null where the extension has no term for it. Absent, none
+   * is written.
    */
-  taxCurrency?: { currency: string; taxTotal: Decimal; rate: Decimal };
+  taxCurrency?: { currency: string; taxTotal: Decimal; rate: Decimal | null };
   /** BG-24, where an extension of the standard writes additional documents. Absent, only the project of a credit note is. */
   additionalDocuments?: readonly AdditionalDocumentModel[];
   number: string;

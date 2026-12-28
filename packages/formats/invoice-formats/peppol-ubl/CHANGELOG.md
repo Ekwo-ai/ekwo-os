@@ -26,7 +26,8 @@ All notable changes to this project are documented here. The format follows
   model also takes a unique identifier of the document, a profile execution
   identifier, the reasons of a credit note, a tax currency, the agency of a
   registration number, the standard and commodity codes of an item, the
-  exemption code of a line and its amount in the accounting currency. A file
+  exemption code of a line and its amount in the accounting currency, and
+  `Specification.taxScheme` names the tax where it is not called VAT. A file
   of Peppol BIS Billing 3.0 is written byte for byte as before.
 
 ### Changed
