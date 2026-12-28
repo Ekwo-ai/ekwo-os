@@ -2,7 +2,7 @@
   "$schema": "https://ekwo.ai/schemas/pack/1.json",
   "country": "SG",
   "name": "Singapore",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "schema_min": "20261023124650",
   "seed_sequence": 50,
   "released_at": "2026-10-23",
@@ -174,8 +174,17 @@
         "title": "PINT SG Billing v1.4.1 — Singapore billing specification, with its GST category code list",
         "publisher": "OpenPeppol, with IMDA as the Singapore Peppol Authority",
         "url": "https://docs.peppol.eu/poac/sg/pint-sg/bis/",
-        "consulted_on": "2026-09-21",
-        "kind": "standard"
+        "consulted_on": "2026-12-28",
+        "kind": "standard",
+        "reason_codes": true
+      },
+      {
+        "key": "iras-partial-exemption",
+        "title": "IRAS e-Tax Guide, GST: Partial Exemption and Input Tax Recovery, ninth edition, 30 January 2026",
+        "publisher": "Inland Revenue Authority of Singapore",
+        "url": "https://www.iras.gov.sg/docs/default-source/e-tax/etax-guide-on-partial-exemption-and-input-tax-recovery-6th-edition.pdf",
+        "consulted_on": "2026-12-28",
+        "kind": "guidance"
       },
       {
         "key": "peppol-eas",
@@ -372,7 +381,7 @@
     "obligation": "none",
     "party_scheme": "0195",
     "vat_scheme": null,
-    "legal_reference": "No Singapore statute obliges a business to send an electronic invoice to another business or to accept one, so the obligation is `none` and mandatory_from is empty. What Singapore has instead is the GST InvoiceNow Requirement: a GST-registered business submits the data of its sales and purchase invoices to IRAS through InvoiceNow, the Peppol network IMDA runs as the Singapore Peppol Authority, by the earlier of the day it files the relevant GST return and that return's due date. IRAS, GST InvoiceNow Requirement, and its e-Tax Guide (second edition, 9 March 2026, paragraph 2.3): from 1 November 2025 for companies registering voluntarily within six months of incorporation, from 1 April 2026 for every new voluntary registrant, as a condition of voluntary registration; then, in phases on 1 April 2028 (new compulsory registrants, and existing ones with annual supplies up to $200,000), 1 April 2029 (up to $1 million), 1 April 2030 (up to $4 million) and 1 April 2031 (the rest), by legislative amendments the e-Tax Guide says will be enacted at a later date. It is a transmission to the tax administration, which a buyer's invoice may or may not travel with, and not an exchange between businesses; the vocabulary has no word for it, which docs/international.md records. The profile is PINT SG Billing (customization urn:peppol:pint:billing-1@sg-1), the data format of the requirement. A party is addressed by its UEN under ICD 0195, Singapore Nationwide E-Invoice Framework, the Peppol ID the e-Tax Guide asks every business to register in the SG Peppol Directory. The GST registration number — the UEN for most companies, an M-prefixed number for others — has no ISO 6523 scheme of its own, so vat_scheme is empty. PINT SG carries its own GST category codes (SR, ZR, ES33, ESN33, OS, NG, SRCA-S, SRCA-C, SRRC and others), which are not the UNCL5305 letters vat_category holds: each tax names its PINT SG code in its legal_reference.",
+    "legal_reference": "No Singapore statute obliges a business to send an electronic invoice to another business or to accept one, so the obligation is `none` and mandatory_from is empty. What Singapore has instead is the GST InvoiceNow Requirement: a GST-registered business submits the data of its sales and purchase invoices to IRAS through InvoiceNow, the Peppol network IMDA runs as the Singapore Peppol Authority, by the earlier of the day it files the relevant GST return and that return's due date. IRAS, GST InvoiceNow Requirement, and its e-Tax Guide (second edition, 9 March 2026, paragraph 2.3): from 1 November 2025 for companies registering voluntarily within six months of incorporation, from 1 April 2026 for every new voluntary registrant, as a condition of voluntary registration; then, in phases on 1 April 2028 (new compulsory registrants, and existing ones with annual supplies up to $200,000), 1 April 2029 (up to $1 million), 1 April 2030 (up to $4 million) and 1 April 2031 (the rest), by legislative amendments the e-Tax Guide says will be enacted at a later date. It is a transmission to the tax administration, which a buyer's invoice may or may not travel with, and not an exchange between businesses; the vocabulary has no word for it, which docs/international.md records. The profile is PINT SG Billing (customization urn:peppol:pint:billing-1@sg-1), the data format of the requirement. A party is addressed by its UEN under ICD 0195, Singapore Nationwide E-Invoice Framework, the Peppol ID the e-Tax Guide asks every business to register in the SG Peppol Directory. The GST registration number — the UEN for most companies, an M-prefixed number for others — has no ISO 6523 scheme of its own, so vat_scheme is empty. PINT SG carries its own GST category codes (SR, ZR, ES33, ESN33, OS, NG, SRCA-S, SRCA-C, SRRC and others), which are not the UNCL5305 letters vat_category holds: each tax names its PINT SG code in its legal_reference, the format works it out from the letter, and an exempt sale carries it, ES33 or ESN33, as its exemption_code. A company without a GST registration number issues in category NG.",
     "source": "iras-invoicenow-guide"
   }
 }

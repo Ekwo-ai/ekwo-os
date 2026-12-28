@@ -19,7 +19,7 @@ What the core cannot say yet is in
 
 Every tax, box, mention and statement line carries its own `legal_reference`,
 and beside it the key of the text that article is in. The register in
-`pack.json` holds twenty-eight texts: the statutes on Singapore Statutes
+`pack.json` holds twenty-nine texts: the statutes on Singapore Statutes
 Online, IRAS's pages and e-Tax Guide on iras.gov.sg, the Peppol specification
 on docs.peppol.eu. The main ones:
 
@@ -84,7 +84,7 @@ accounting on 1 January 2019, so their codes start then.
 | Standard-rated | `SG-S-SR-*`, `SG-S-SR-INC-*` (price with GST in it, as reg. 77 requires prices to be displayed) | 1, GST in 6 | S |
 | Zero-rated export of goods, s. 21(1) | `SG-S-ZR-EXP` | 2 | G |
 | Zero-rated international service, s. 21(3) | `SG-S-ZR-INTL` | 2 | G |
-| Exempt: financial services, residential property (Fourth Schedule) | `SG-S-ES-FIN`, `SG-S-ES-RES` | 3 | E |
+| Exempt: financial services of regulation 33, the other ones, residential property (Fourth Schedule) | `SG-S-ES-FIN`, `SG-S-ES-FIN-N33`, `SG-S-ES-RES` | 3 | E |
 | Out of scope | `SG-S-OS` | none | O |
 | Customer accounting, supplier side (s. 38A) | `SG-S-CA` | 1, nothing in 6 | AE |
 
@@ -236,10 +236,27 @@ to be enacted. It is a report to the tax administration, not an exchange
 between businesses, and `obligation` has no word for it. Every date is in the
 pack's legal reference.
 
+**Sales are issued in the format** by
+[`pint-sg`](../../packages/formats/invoice-formats/pint-sg/README.md); sending
+them, and the transmission to IRAS, is an access point's. What it asks of the
+books: the UEN of the company as its registration number, its GST registration
+number, a street and a postal code on both sides, and on a credit note the
+reason for it, in its note. An invoice in another currency states its totals in
+Singapore dollars.
+
 **PINT SG has its own GST categories** — SR, ZR, ES33, ESN33, OS, NG, SRCA-S,
 SRCA-C, SRRC and others — and `vat_category` holds UNCL5305 letters of at most
 two characters. Each tax carries the UNCL5305 letter its treatment requires and
-names its PINT SG code in its legal reference, for a renderer to map.
+the format works its own category out from it. The letter does not say which of
+the two exempt categories a supply is in, so the three exempt sales carry it as
+their `exemption_code`: `ES33` for the financial services regulation 33 lists,
+which are the ones a trading company makes — the interest it charges a customer
+who pays late, a deposit, an exchange of currency — and `ESN33` for the others
+and for residential property. Regulation 33 is read through IRAS's e-Tax Guide
+on partial exemption.
+
+**A company that is not registered for GST** has no GST registration number in
+its books and puts no tax on its lines: its invoices are issued in category NG.
 
 ## What this pack does not carry
 
@@ -369,7 +386,8 @@ roughly in the order the author is least sure of them:
 5. **The two withholding codes**, their rates before any treaty, and their
    dating from 2026.
 6. **`half_year` in the cadences**, for the six-month periods of reg. 52(3)(a)(iii).
-7. **The PINT SG code named on each tax**, and `vat_scheme` left empty.
+7. **The PINT SG code named on each tax**, the split of exempt financial
+   services between `ES33` and `ESN33`, and `vat_scheme` left empty.
 8. **`numbering: sequential`**, which rests on reg. 11(1)(b).
 9. **The chart's mapping** onto the statements, especially amounts due to
    directors among current borrowings and the GST, CPF and levy accounts among

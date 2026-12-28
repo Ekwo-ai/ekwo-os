@@ -334,6 +334,7 @@ call.
 | `xrechnung` | `@ekwo-ai/invoice-formats/xrechnung` | XRechnung 3.0 (UBL 2.1), the German specification of EN 16931 |
 | `pint-ae` | `@ekwo-ai/invoice-formats/pint-ae` | PINT AE Billing 1.0 (UBL 2.1), the Peppol International invoice of the United Arab Emirates |
 | `pint-aunz` | `@ekwo-ai/invoice-formats/pint-aunz` | PINT A-NZ Billing 1.1 (UBL 2.1), the Peppol International invoice of Australia and New Zealand |
+| `pint-sg` | `@ekwo-ai/invoice-formats/pint-sg` | PINT SG Billing 1.4 (UBL 2.1), the Peppol International invoice of Singapore (InvoiceNow) |
 | `eslog-2.0` | `@ekwo-ai/invoice-formats/eslog` | e-SLOG 2.0 (UN/EDIFACT INVOIC D.01B in XML), the Slovenian standard, on the model of EN 16931 |
 
 Every other profile a pack declares is refused by name until its brick exists.

@@ -64,7 +64,26 @@ somewhere has already run it.
   equalisation tax and luxury car tax are not written, and sending is an
   access point's. No migration.
 
+- **PINT SG Billing 1.4** (`@ekwo-ai/invoice-formats/pint-sg`, profile
+  `pint-sg`), the Peppol International invoice of Singapore and the format of
+  InvoiceNow, in UBL: an invoice or a credit note written from a posted
+  document, with every rule it breaks named by its identifier. Its test files
+  were played against the two Schematrons OpenPeppol publishes for version
+  1.4.1, and the package is held to their verdicts. The pack `sg` declared the
+  profile already and its companies were refused it by `format_without_brick`;
+  they now issue in it, a company that is not registered for GST included. An
+  invoice in another currency states its totals in Singapore dollars. A retail
+  price keyed with GST in it is reported, and sending is an access point's. No
+  migration.
+
 ### Changed
+
+- **Pack `sg` 0.5.0**: exempt financial services are two taxes, those
+  regulation 33 lists (`SG-S-ES-FIN`) and the others (`SG-S-ES-FIN-N33`, new),
+  and the exempt sales carry the category the invoice states, `ES33` or
+  `ESN33`, as their exemption code. A company that recorded under
+  `SG-S-ES-FIN` a financial service outside that list uses the new code from
+  now on; both report in box 3.
 
 - **Pack `nz` 0.2.1**: a New Zealand party is addressed on the Peppol network
   under scheme `0088`, which PINT A-NZ asks for with its NZBN; the pack left it

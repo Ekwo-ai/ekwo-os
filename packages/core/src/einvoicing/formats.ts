@@ -31,6 +31,8 @@ import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-fo
 import { CUSTOMIZATION_ID as XRECHNUNG_CUSTOMIZATION_ID, XRechnungError, generateXRechnung } from '@ekwo-ai/invoice-formats/xrechnung';
 import { CUSTOMIZATION_ID as PINT_AE_CUSTOMIZATION_ID, PintAeError, generatePintAe } from '@ekwo-ai/invoice-formats/pint-ae';
 import { CUSTOMIZATION_ID as PINT_AUNZ_CUSTOMIZATION_ID, PintAunzError, generatePintAunz } from '@ekwo-ai/invoice-formats/pint-aunz';
+import { CUSTOMIZATION_ID as PINT_SG_CUSTOMIZATION_ID, PintSgError, generatePintSg } from '@ekwo-ai/invoice-formats/pint-sg';
+import type { PintSgHeaderRow } from '@ekwo-ai/invoice-formats/pint-sg';
 import type { PintAeHeaderRow, PintAeLineRow, Registration, RegistrationType } from '@ekwo-ai/invoice-formats/pint-ae';
 import type { MyInvoisInput, PartyIdentifiers, RegistrationScheme } from '@ekwo-ai/invoice-formats/myinvois';
 import { EslogError, SPECIFICATION_ID as ESLOG_SPECIFICATION_ID, generateEslog } from '@ekwo-ai/invoice-formats/eslog';
@@ -952,6 +954,49 @@ const PINT_AUNZ: EinvoiceFormat = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// PINT SG — UBL 2.1, by @ekwo-ai/invoice-formats/pint-sg
+//
+// The rows are the three views. The category of an exempt supply is the
+// exemption code the pack gives its tax, the unique identifier is the
+// document's own, and the totals in the company's currency come from the rate
+// and the tax of the entry.
+// ---------------------------------------------------------------------------
+
+const PINT_SG: EinvoiceFormat = {
+  profile: 'pint-sg',
+  brick: '@ekwo-ai/invoice-formats/pint-sg',
+  syntax: 'UBL 2.1',
+  mediaType: 'application/xml',
+  specification: PINT_SG_CUSTOMIZATION_ID,
+  write(source) {
+    const credited = source.preceding;
+    const accounting = source.accounting ?? null;
+    try {
+      const written = generatePintSg(
+        {
+          header: source.header as unknown as PintSgHeaderRow,
+          lines: source.lines as unknown as DocumentLineRow[],
+          taxes: source.taxes as unknown as DocumentTaxRow[],
+        },
+        {
+          accounting:
+            accounting === null
+              ? null
+              : { currency: accounting.currency, rate: accounting.rate, taxTotal: addDecimals(Object.values(accounting.taxes)) },
+          ...(credited === null
+            ? {}
+            : { precedingInvoice: { number: credited.number, ...(credited.issueDate === null ? {} : { issueDate: credited.issueDate }) } }),
+        },
+      );
+      return { content: written.file, filename: written.filename, violations: written.violations };
+    } catch (error) {
+      if (error instanceof PintSgError) throw new BooksError(`einvoice_unwritable: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** Every profile a brick of this release writes, by the name a pack declares it under. */
 export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PEPPOL_BIS_3.profile]: PEPPOL_BIS_3,
@@ -964,6 +1009,7 @@ export const EINVOICE_FORMATS: Readonly<Record<string, EinvoiceFormat>> = {
   [PINT_AE.profile]: PINT_AE,
   [ESLOG.profile]: ESLOG,
   [PINT_AUNZ.profile]: PINT_AUNZ,
+  [PINT_SG.profile]: PINT_SG,
 };
 
 /**

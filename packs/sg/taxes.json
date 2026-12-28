@@ -313,8 +313,8 @@
   },
   {
     "code": "SG-S-ES-FIN",
-    "name": "Financial service, exempt",
-    "description": "An exempt supply of financial services",
+    "name": "Financial service of regulation 33, exempt",
+    "description": "Interest on a trade receivable or on a bond, a deposit, an exchange of currency, a first issue of shares or bonds, a loan to an employee, the assignment of a trade receivable",
     "kind": "gst",
     "rate": 0,
     "scope": "sale",
@@ -323,9 +323,10 @@
     "conditions": [
       "supply_nature"
     ],
-    "legal_reference": "Goods and Services Tax Act 1993, s. 22(1) and Fourth Schedule, Part 1, paragraph 1 — the financial services listed there, among them the operation of an account, the exchange of currency, the issue or transfer of a debt or equity security and the provision of any loan, advance or credit, are exempt supplies. Box 3 of form GST F5. PINT SG category ES33 or ESN33, as reg. 33 of the GST (General) Regulations classifies the supply.",
+    "legal_reference": "Goods and Services Tax Act 1993, s. 22(1) and Fourth Schedule, Part 1, paragraph 1 — the financial services listed there, among them the operation of an account, the exchange of currency, the issue or transfer of a debt or equity security and the provision of any loan, advance or credit, are exempt supplies. Box 3 of form GST F5. The ones regulation 33 of the GST (General) Regulations lists count as incidental to taxable supplies when input tax is recovered (IRAS, GST: Partial Exemption and Input Tax Recovery, ninth edition, paragraph 4.1, which gives the list, the interest charged to a customer who pays late among them). PINT SG category ES33, for the exempt supplies of that list.",
     "source": "gst-act",
     "vat_category": "E",
+    "exemption_code": "ES33",
     "postings": {
       "invoice": [
         {
@@ -344,6 +345,39 @@
     "sequence": 90
   },
   {
+    "code": "SG-S-ES-FIN-N33",
+    "name": "Other financial service, exempt",
+    "description": "A financial service that is not in the list of regulation 33: a loan to somebody who is not an employee, the sale of shares or bonds already issued",
+    "kind": "gst",
+    "rate": 0,
+    "scope": "sale",
+    "treatment": "exempt",
+    "valid_from": "2007-07-01",
+    "conditions": [
+      "supply_nature"
+    ],
+    "legal_reference": "Goods and Services Tax Act 1993, s. 22(1) and Fourth Schedule, Part 1, paragraph 1 — the financial services listed there, among them the operation of an account, the exchange of currency, the issue or transfer of a debt or equity security and the provision of any loan, advance or credit, are exempt supplies. Box 3 of form GST F5. A financial service regulation 33 of the GST (General) Regulations does not list (the list is in IRAS, GST: Partial Exemption and Input Tax Recovery, ninth edition, paragraph 4.1). PINT SG category ESN33, exempt supplies other than those of regulation 33.",
+    "source": "gst-act",
+    "vat_category": "E",
+    "exemption_code": "ESN33",
+    "postings": {
+      "invoice": [
+        {
+          "type": "base",
+          "box": "3"
+        }
+      ],
+      "credit_note": [
+        {
+          "type": "base",
+          "box": "3",
+          "box_factor": -100
+        }
+      ]
+    },
+    "sequence": 95
+  },
+  {
     "code": "SG-S-ES-RES",
     "name": "Sale or lease of residential property, exempt",
     "description": "An exempt supply of residential land or buildings",
@@ -355,9 +389,10 @@
     "conditions": [
       "supply_nature"
     ],
-    "legal_reference": "Goods and Services Tax Act 1993, s. 22(1) and Fourth Schedule, Part 1, paragraph 2 — the grant, assignment or surrender of an interest in or right over land used or to be used principally for residential purposes, or of a licence to occupy it, is an exempt supply, the letting of a flat included. Box 3 of form GST F5. PINT SG category ESN33.",
+    "legal_reference": "Goods and Services Tax Act 1993, s. 22(1) and Fourth Schedule, Part 1, paragraph 2 — the grant, assignment or surrender of an interest in or right over land used or to be used principally for residential purposes, or of a licence to occupy it, is an exempt supply, the letting of a flat included. Box 3 of form GST F5. The list of regulation 33 of the GST (General) Regulations holds no supply of property. PINT SG category ESN33.",
     "source": "gst-act",
     "vat_category": "E",
+    "exemption_code": "ESN33",
     "postings": {
       "invoice": [
         {

@@ -631,10 +631,11 @@ describe('which entry of a register publishes the reason codes', () => {
   });
 
   it('is claimed only where the invoice of the country has such a list', async () => {
-    // Outside the European Union, PINT AE is the one format that publishes
-    // exemption reason codes. Another pack that starts claiming a list should
-    // have to say here which format publishes it.
+    // Outside the European Union, PINT AE publishes exemption reason codes, and
+    // PINT SG two categories of exempt supply the letter E does not tell apart.
+    // Another pack that starts claiming a list should have to say here which
+    // format publishes it.
     const claiming = allPacks.filter((pack) => pack.sources.some((source) => source.reason_codes === true));
-    expect(claiming.map((pack) => (pack.manifest.einvoicing as { profile?: string } | undefined)?.profile)).toEqual(['pint-ae']);
+    expect(claiming.map((pack) => (pack.manifest.einvoicing as { profile?: string } | undefined)?.profile).sort()).toEqual(['pint-ae', 'pint-sg']);
   });
 });
