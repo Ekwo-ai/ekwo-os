@@ -94,6 +94,12 @@ somewhere has already run it.
   KSeF invoice and a discounted line of MyInvois still report such a price.
   `netUnitPrice()` is exported by `@ekwo-ai/core`. No migration.
 
+- **[The figures of a subscription business](docs/subscription-figures.md)**:
+  what the recurring revenue, the churn, the movements and the net retention of
+  the `contracts` module mean, the day each is read on and what they leave out,
+  with six months of a company worked out by hand. A test writes that company
+  through the MCP tools and holds the page to what the functions answer.
+
 ### Changed
 
 - **Pack `sg` 0.5.0**: exempt financial services are two taxes, those
@@ -120,6 +126,16 @@ somewhere has already run it.
   refused.
 
 ### Fixed
+
+- **A schedule reads at the rhythm it had.** The recurring revenue, the churn
+  and the movements of the `contracts` module read a schedule whose frequency an
+  amendment had changed at its new frequency for every month before it too: 100
+  a month amended to 1 080 a year read 8.33 a month in the past, and an
+  expansion where it is a contraction. The frequency is now read on each day as
+  the quantity and the price are: as the latest amendment effective by the day
+  wrote it, else as it was invoiced by then. One module migration,
+  `20261229070000`, replaces `contracts.recurring_yearly()` with the same
+  signature; `ekwo migrate` applies it, and no amount of the books changes.
 
 - **A note or payment terms of several lines keep their lines as written.** The
   indentation of the file was added to every line after the first, in each

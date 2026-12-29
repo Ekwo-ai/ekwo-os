@@ -242,6 +242,87 @@ describe('contracts.recurring_revenue()', () => {
     expect(yearly(await readAs(own.ownerId, own.companyId, '2026-04-15'), null, code)).toBe('1200.00');
   });
 
+  it('reads a schedule at the rhythm it had before an amendment changed it', async () => {
+    const own = await newCompany(db, { name: 'Changing Rhythms' });
+    await asUser(db, own.ownerId, () => db.query(`select enable_module($1, 'contracts')`, [own.companyId]));
+    const party = await newContact(db, own.companyId, { name: 'Customer' });
+    const write = async (number: string, frequency: string, endsOn: string | null): Promise<{ agreement: string; line: string }> => {
+      const agreement = (
+        await one<{ id: string }>(
+          db,
+          `insert into contracts.contracts (company_id, contact_id, number, name, kind, direction, state, starts_on, ends_on)
+           values ($1, $2, $3, $3, 'subscription', 'sale', 'active', '2025-01-01', $4) returning id`,
+          [own.companyId, party, number, endsOn],
+        )
+      ).id;
+      const line = (
+        await one<{ id: string }>(
+          db,
+          `insert into contracts.schedules (company_id, contract_id, name, quantity, unit_price, frequency, next_on)
+           values ($1, $2, 'Line', 1, 100, $3::contracts.frequency, '2025-01-01') returning id`,
+          [own.companyId, agreement, frequency],
+        )
+      ).id;
+      return { agreement, line };
+    };
+    const change = (what: { agreement: string; line: string }, on: string, fields: Record<string, string>): Promise<unknown> =>
+      asUser(db, own.ownerId, () =>
+        db.query(`select contracts.amend($1, $2, 'New rhythm', $3::date, $4)`, [
+          own.companyId,
+          what.agreement,
+          on,
+          JSON.stringify({ schedules: { [what.line]: fields } }),
+        ]),
+      );
+    const read = async (what: { agreement: string }, on: string): Promise<number | null> => {
+      const found = await asUser(db, own.ownerId, () =>
+        rows<{ yearly: string }>(
+          db,
+          `select yearly::text from contracts.recurring_yearly($1, array[$2::date]) where contract_id = $3`,
+          [own.companyId, on, what.agreement],
+        ),
+      );
+      return found[0] === undefined ? null : Number(found[0].yearly);
+    };
+
+    const weekly = await write('F-WEEK', 'weekly', null);
+    const monthly = await write('F-MONTH', 'monthly', null);
+    const quarterly = await write('F-QUARTER', 'quarterly', null);
+    const yearly_ = await write('F-YEAR', 'yearly', null);
+    // Its last period, 1 to 5 January 2026, is cut by its end: a monthly schedule still.
+    const cut = await write('F-CUT', 'monthly', '2026-01-05');
+    await asUser(db, own.ownerId, () => db.query(`select * from contracts.issue_due($1, date '2026-01-05')`, [own.companyId]));
+    const before: [{ agreement: string; line: string }, number][] = [
+      [weekly, 5200], [monthly, 1200], [quarterly, 400], [yearly_, 100], [cut, 1200],
+    ];
+    for (const [what, amount] of before) expect(await read(what, '2026-01-05')).toBe(amount);
+
+    // The rhythm alone, the price staying 100.
+    await change(weekly, '2026-02-01', { frequency: 'monthly' });
+    await change(monthly, '2026-02-01', { frequency: 'yearly' });
+    await change(quarterly, '2026-02-01', { frequency: 'monthly' });
+    await change(yearly_, '2026-02-01', { frequency: 'quarterly' });
+    await asUser(db, own.ownerId, () =>
+      db.query(`select contracts.amend($1, $2, 'Longer, by the quarter', date '2026-01-06', $3)`, [
+        own.companyId,
+        cut.agreement,
+        JSON.stringify({ ends_on: '2026-12-31', schedules: { [cut.line]: { frequency: 'quarterly' } } }),
+      ]),
+    );
+    for (const [what, amount] of before) expect(await read(what, '2026-01-05')).toBe(amount);
+    expect(await read(weekly, '2026-02-01')).toBe(1200);
+    expect(await read(monthly, '2026-02-01')).toBe(100);
+    expect(await read(quarterly, '2026-02-01')).toBe(1200);
+    expect(await read(yearly_, '2026-02-01')).toBe(400);
+    expect(await read(cut, '2026-02-01')).toBe(400);
+
+    // Changed again, with its price: each day keeps the rhythm and the price of its own.
+    await change(monthly, '2026-05-01', { frequency: 'quarterly', unit_price: '40' });
+    expect(await read(monthly, '2026-01-31')).toBe(1200);
+    expect(await read(monthly, '2026-04-30')).toBe(100);
+    expect(await read(monthly, '2026-05-01')).toBe(160);
+  });
+
   it('answers each currency on its own rows, never converted or added', async () => {
     const found = await readAs(ownerId, companyId, '2026-06-15');
     expect(Number(yearly(found, null, otherCurrency))).toBe(120);
