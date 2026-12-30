@@ -62,6 +62,7 @@ it.
 | Module | Format |
 |---|---|
 | [`invoice-formats/peppol-ubl`](invoice-formats/peppol-ubl/) | Peppol BIS Billing 3.0 (UBL 2.1), with participant identifiers checked offline |
+| [`invoice-formats/peppol-self-billing`](invoice-formats/peppol-self-billing/) | Peppol BIS Self-Billing 3.0, the invoice a buyer issues in the name of its supplier, in UBL: written from a purchase, not read; every rule by its identifier, built on `peppol-ubl` |
 | [`invoice-formats/aeat-ubl`](invoice-formats/aeat-ubl/) | The Spanish B2B invoice of the AEAT public solution (Orden HAC/1028/2026, annex I): EN 16931 in UBL, built on `peppol-ubl` |
 | [`invoice-formats/xrechnung`](invoice-formats/xrechnung/) | XRechnung 3.0, the German specification of EN 16931, in UBL: invoices and credit notes, every `BR-DE-*` rule by its identifier, built on `peppol-ubl` |
 | [`invoice-formats/pint-ae`](invoice-formats/pint-ae/) | PINT AE Billing 1.0, the Peppol International invoice of the United Arab Emirates, in UBL: written, not read; every rule by its identifier, built on `peppol-ubl` |

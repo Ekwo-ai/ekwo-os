@@ -26,6 +26,7 @@ The modules, each described in the README of its folder:
 - [`@ekwo-ai/invoice-formats/fr-ereporting`](fr-ereporting/README.md)
 - [`@ekwo-ai/invoice-formats/invoice-pdf`](invoice-pdf/README.md)
 - [`@ekwo-ai/invoice-formats/myinvois`](myinvois/README.md)
+- [`@ekwo-ai/invoice-formats/peppol-self-billing`](peppol-self-billing/README.md)
 - [`@ekwo-ai/invoice-formats/peppol-ubl`](peppol-ubl/README.md)
 - [`@ekwo-ai/invoice-formats/pint-ae`](pint-ae/README.md)
 - [`@ekwo-ai/invoice-formats/pint-aunz`](pint-aunz/README.md)

@@ -1,0 +1,164 @@
+{
+  "$comment": "Written by scripts/play-schematron.mjs: what the published Schematrons said of each file beside this one. Not edited by hand.",
+  "played_on": "2026-12-30",
+  "release": "Peppol BIS Self-Billing 3.0.2, May 2026",
+  "sources": {
+    "CEN-EN16931-UBL.sch": "268d4f7a2688676695e6c69cba6fba69a6802604fee12cb544a6b30ff09555a3",
+    "PEPPOL-EN16931-UBL-SB.sch": "4fb374958d365cf2567850222d7e4716821c56968737876ba863ecb7657c91a4"
+  },
+  "compiler": {
+    "name": "schxslt-1.10.1.jar",
+    "sha256": "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58"
+  },
+  "processor": "2.7.0",
+  "lists": {
+    "addressSchemesAdded": [
+      "0242",
+      "0246",
+      "0248"
+    ],
+    "addressSchemesGoneFromPeppol": [
+      "0037",
+      "0147",
+      "0154",
+      "0170",
+      "0177",
+      "0193",
+      "0194",
+      "0202",
+      "0203",
+      "0205",
+      "0212",
+      "0213",
+      "0215",
+      "0217"
+    ],
+    "identifierSchemesAdded": [
+      "0246",
+      "0247",
+      "0248"
+    ],
+    "currenciesAdded": [
+      "XCG"
+    ],
+    "currenciesGone": [
+      "ANG",
+      "BGN"
+    ]
+  },
+  "verdicts": {
+    "broken-gone-currency": {
+      "fatal": [
+        "BR-CL-03",
+        "BR-CL-04",
+        "PEPPOL-EN16931-CL007"
+      ],
+      "warning": []
+    },
+    "broken-gone-scheme": {
+      "fatal": [
+        "PEPPOL-EN16931-CL008"
+      ],
+      "warning": []
+    },
+    "broken-no-account": {
+      "fatal": [
+        "BR-61"
+      ],
+      "warning": []
+    },
+    "broken-no-breakdown": {
+      "fatal": [
+        "BR-CO-18",
+        "BR-S-01",
+        "PEPPOL-EN16931-R053",
+        "PEPPOL-EN16931-R054"
+      ],
+      "warning": []
+    },
+    "broken-no-buyer-address": {
+      "fatal": [
+        "PEPPOL-EN16931-R010"
+      ],
+      "warning": []
+    },
+    "broken-no-supplier-address": {
+      "fatal": [
+        "PEPPOL-EN16931-R020"
+      ],
+      "warning": []
+    },
+    "broken-reference": {
+      "fatal": [
+        "PEPPOL-EN16931-R003"
+      ],
+      "warning": []
+    },
+    "broken-registration-scheme": {
+      "fatal": [
+        "BR-CL-11"
+      ],
+      "warning": []
+    },
+    "broken-total": {
+      "fatal": [
+        "BR-CO-15"
+      ],
+      "warning": []
+    },
+    "broken-unidentified-supplier": {
+      "fatal": [
+        "BR-CO-26",
+        "BR-S-02"
+      ],
+      "warning": []
+    },
+    "broken-unknown-scheme": {
+      "fatal": [
+        "BR-CL-25",
+        "PEPPOL-EN16931-CL008"
+      ],
+      "warning": []
+    },
+    "credit-note": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-exempt": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-negative": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-new-currency": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-new-scheme": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-no-account": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-no-due-date": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-outside-scope": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice-reverse-charge": {
+      "fatal": [],
+      "warning": []
+    },
+    "invoice": {
+      "fatal": [],
+      "warning": []
+    }
+  }
+}

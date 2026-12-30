@@ -194,9 +194,11 @@ Document-level allowances and charges (BG-20, BG-21), line-level ones (BG-27,
 BG-28), the invoicing period (BG-14, BG-26), a VAT accounting currency (BT-6,
 BT-111), a payee other than the seller (BG-10), a tax representative (BG-11),
 attachments (BG-24), item attributes and classifications, card and direct-debit
-payments, prepayment and self-billed invoices — the type is `380` or `381`.
+payments, and prepayment invoices — the type is `380` or `381`.
 Ekwo OS has no column for any of them today. A document that needs one is a
-document this package cannot write yet, and it does not pretend to.
+document this package cannot write yet, and it does not pretend to. A
+self-billed document is another profile, which
+[`peppol-self-billing`](../peppol-self-billing/README.md) writes.
 
 Neighbouring profiles — a PINT, Factur-X in UBL — are other formats and would
 be other packages; XRechnung is one, [`xrechnung`](../xrechnung/README.md). Reading an incoming invoice is another job

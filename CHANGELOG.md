@@ -94,6 +94,16 @@ somewhere has already run it.
   KSeF invoice and a discounted line of MyInvois still report such a price.
   `netUnitPrice()` is exported by `@ekwo-ai/core`. No migration.
 
+- **Peppol BIS Self-Billing 3.0** (`@ekwo-ai/invoice-formats/peppol-self-billing`),
+  the invoice or credit note a buyer issues in the name of its supplier, in
+  UBL: written from a posted purchase, with every rule it breaks named by its
+  identifier. Its test files were played against the two Schematrons
+  OpenPeppol publishes for version 3.0.2, and the package is held to their
+  verdicts. The supplier is paid into the account given to it, never into the
+  one `document_header` shows, which may be the company's own. It is a brick to
+  import: no command and no pack issues in it yet, and the agreement of the
+  supplier is not recorded or checked. No migration.
+
 - **[The figures of a subscription business](docs/subscription-figures.md)**:
   what the recurring revenue, the churn, the movements and the net retention of
   the `contracts` module mean, the day each is read on and what they leave out,
