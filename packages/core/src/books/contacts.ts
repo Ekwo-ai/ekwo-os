@@ -425,11 +425,16 @@ export function contactStatementAnswer(args: ContactStatementArgs, rows: Row[]) 
   };
 }
 
-/** The columns of a certificate a buyer handed over, as every reader answers it. */
+/** What a paper held on a contact is: a buyer's certificate, or a supplier's agreement to be invoiced by the company. */
+export const TAX_CERTIFICATE_KINDS = ['buyer_certificate', 'self_billing_agreement'] as const;
+export type TaxCertificateKind = (typeof TAX_CERTIFICATE_KINDS)[number];
+
+/** The columns of a certificate or an agreement of a contact, as every reader answers it. */
 export const TAX_CERTIFICATE = [
   'id',
   'client_ref',
   'contact_id',
+  'kind',
   'reference',
   'territory_code',
   'valid_from::text',
@@ -447,8 +452,10 @@ async function certificatesHeld(backend: Backend, what: string): Promise<void> {
 
 export interface RecordTaxCertificateArgs {
   company_id: string;
-  /** The buyer who handed it over. */
+  /** The buyer who handed it over, or the supplier who agreed. */
   contact_id: string;
+  /** What it is; a buyer's certificate when left out. */
+  kind?: TaxCertificateKind | undefined;
   /** The number the certificate carries, as written on it. */
   reference: string;
   /** The territory under whose law it was given; left out, it covers every place of supply. */
@@ -471,6 +478,11 @@ export interface RecordTaxCertificateArgs {
  * certificate names a territory, for the place of supply. What the certificate
  * must contain is in the article the tax cites; the database holds the fact
  * that it was handed over, and the refusals are its own.
+ *
+ * With `kind` `self_billing_agreement`, the prior agreement by which a
+ * supplier lets the company issue its invoices: the electronic invoice of a
+ * purchase is refused (`self_billing_agreement_missing`) without one valid on
+ * its date.
  */
 export async function recordTaxCertificate(backend: Backend, args: RecordTaxCertificateArgs): Promise<unknown> {
   await certificatesHeld(backend, 'recording a certificate');

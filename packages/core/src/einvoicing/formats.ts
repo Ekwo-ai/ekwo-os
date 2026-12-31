@@ -25,6 +25,11 @@ import { CUSTOMIZATION_ID, PeppolUblError, generatePeppolUbl, isOutsideScope } f
 import type { DocumentHeaderRow, DocumentLineRow, DocumentTaxRow } from '@ekwo-ai/invoice-formats/peppol-ubl';
 import { computeTotals, generateCiiXml, GUIDELINES } from '@ekwo-ai/invoice-formats/factur-x';
 import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/invoice-formats/factur-x';
+import {
+  CUSTOMIZATION_ID as SELF_BILLING_CUSTOMIZATION_ID,
+  generateSelfBilling,
+} from '@ekwo-ai/invoice-formats/peppol-self-billing';
+import type { SelfBillingHeaderRow } from '@ekwo-ai/invoice-formats/peppol-self-billing';
 import { MYINVOIS, MyInvoisError } from '@ekwo-ai/invoice-formats/myinvois';
 import { AeatUblError, CUSTOMIZATION_ID as AEAT_CUSTOMIZATION_ID, generateAeatUbl } from '@ekwo-ai/invoice-formats/aeat-ubl';
 import type { AeatHeaderRow, AeatLineRow, AeatTaxRow } from '@ekwo-ai/invoice-formats/aeat-ubl';
@@ -73,6 +78,12 @@ export interface EinvoiceSource {
    * document in the company's currency.
    */
   accounting?: { currency: string; rate: string; taxes: Record<string, string> } | null;
+  /**
+   * On a purchase, the account its supplier is paid into: the one the document
+   * names, else the contact's. The account of the header may be the company's
+   * own. Null where the books hold none; absent on a sale.
+   */
+  supplierAccount?: { account: string; bic: string | null } | null;
 }
 
 /** What a writer hands back. */
@@ -99,6 +110,12 @@ export interface EinvoiceFormat {
    */
   readsRegime?: boolean;
   write(source: EinvoiceSource): WrittenEinvoice;
+  /**
+   * How the same profile carries the invoice a buyer issues in the name of its
+   * supplier, from a purchase. Left out, no brick of this release writes one,
+   * and a purchase is refused by name (`format_without_self_billing`).
+   */
+  selfBilling?: Pick<EinvoiceFormat, 'brick' | 'specification' | 'write'>;
 }
 
 // ---------------------------------------------------------------------------
@@ -108,6 +125,17 @@ export interface EinvoiceFormat {
 // are, writes the figures as posted, and names every rule the file breaks. So
 // the adapter is one call, and the preceding invoice of a credit note.
 // ---------------------------------------------------------------------------
+
+/** The invoice a credit note credits (BG-3), as the bricks written in UBL take it. */
+const precedingInvoice = (source: EinvoiceSource): { precedingInvoice?: { number: string; issueDate?: string } } =>
+  source.preceding === null
+    ? {}
+    : {
+        precedingInvoice:
+          source.preceding.issueDate === null
+            ? { number: source.preceding.number }
+            : { number: source.preceding.number, issueDate: source.preceding.issueDate },
+      };
 
 const PEPPOL_BIS_3: EinvoiceFormat = {
   profile: 'peppol-bis-3',
@@ -123,14 +151,7 @@ const PEPPOL_BIS_3: EinvoiceFormat = {
           lines: source.lines as unknown as DocumentLineRow[],
           taxes: source.taxes as unknown as DocumentTaxRow[],
         },
-        source.preceding === null
-          ? {}
-          : {
-              precedingInvoice:
-                source.preceding.issueDate === null
-                  ? { number: source.preceding.number }
-                  : { number: source.preceding.number, issueDate: source.preceding.issueDate },
-            },
+        precedingInvoice(source),
       );
       return { content: written.file, filename: written.filename, violations: written.violations };
     } catch (error) {
@@ -139,6 +160,29 @@ const PEPPOL_BIS_3: EinvoiceFormat = {
       }
       throw error;
     }
+  },
+  // Peppol BIS Self-Billing 3.0, by the brick built on the same writer.
+  selfBilling: {
+    brick: '@ekwo-ai/invoice-formats/peppol-self-billing',
+    specification: SELF_BILLING_CUSTOMIZATION_ID,
+    write(source) {
+      try {
+        const written = generateSelfBilling(
+          {
+            header: source.header as unknown as SelfBillingHeaderRow,
+            lines: source.lines as unknown as DocumentLineRow[],
+            taxes: source.taxes as unknown as DocumentTaxRow[],
+          },
+          { ...precedingInvoice(source), ...(source.supplierAccount ? { supplierAccount: source.supplierAccount } : {}) },
+        );
+        return { content: written.file, filename: written.filename, violations: written.violations };
+      } catch (error) {
+        if (error instanceof PeppolUblError) {
+          throw new BooksError(`einvoice_unwritable: ${error.message}`);
+        }
+        throw error;
+      }
+    },
   },
 };
 

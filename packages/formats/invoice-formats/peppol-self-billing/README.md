@@ -55,7 +55,9 @@ read: a purchase the supplier has already invoiced is not one to invoice again.
 - **Whether the buyer may issue it.** In the European Union, article 224 of
   Directive 2006/112/EC asks for a prior agreement between the two parties and a
   procedure by which the supplier accepts each invoice; a country may ask for
-  more. No file shows either, and this package does not ask.
+  more. No file shows either, and this package does not ask. The `einvoicing`
+  module of Ekwo OS holds a purchase to an agreement recorded on the contact;
+  the acceptance of each invoice stays with the two parties.
 - **Whether the supplier is one who invoices.** A private person who sells a
   surplus is not a taxable person: what the buyer hands over then is not an
   invoice, and not this file.

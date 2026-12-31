@@ -1,5 +1,7 @@
 /**
- * Issuing the electronic invoice of a posted sale, for every surface at once.
+ * Issuing the electronic invoice of a posted sale, for every surface at once
+ * — and of a posted purchase, which a company issues in the name of a supplier
+ * that agreed to it (`einvoicing.check_self_billing()`).
  *
  * The MCP server and the command line call these four functions with their
  * own `Backend`, which acts as the person signed in:
@@ -18,7 +20,7 @@
  *     document.
  *
  * The rules that matter are the database's: a document that is not a posted
- * sale, a profile that is not the pack's, a file that breaks a rule, a second
+ * sale, a purchase its supplier did not agree to have invoiced, a profile that is not the pack's, a file that breaks a rule, a second
  * sending of a document already on its way, a state that would move backwards
  * — each is refused there, by name, for this code and for any other client.
  * What is here is what only a program can do: run the brick, compute a
@@ -26,11 +28,11 @@
  */
 
 import { createHash } from 'node:crypto';
-import { BooksError, type Backend, type Row } from '../books/backend.js';
+import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Row, type SocleBackend } from '../books/backend.js';
 import { addDecimals } from '../books/format.js';
 import { companyCurrency, cutAt, onlyVisible } from '../books/shared.js';
 import { fiscalRegime, generatedNow } from './fiscalisation.js';
-import { einvoiceFormat, netUnitPrice, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
+import { einvoiceFormat, netUnitPrice, type EinvoiceFormat, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
 import {
   CLOSED_STATES,
   TransportError,
@@ -277,12 +279,66 @@ export function assertPostedSale(header: Row, documentId: string): void {
       `document_not_a_sale: ${what} is not a sale invoice or a sale credit note, and only a sale is issued electronically by its seller.`,
     );
   }
+  assertPosted(header, documentId);
+}
+
+function assertPosted(header: Row, documentId: string): void {
   if (header['state'] !== 'posted') {
+    const what = `${String(header['doc_type'])} ${String(header['number'] ?? documentId)}`;
     throw new BooksError(
       `document_not_posted: ${what} is ${String(header['state'])}, and only a posted document is issued: post it first, and the file says what the books say.`,
       { hint: 'post_document (ekwo post <document>) books it; --dry-run shows the entry first.' },
     );
   }
+}
+
+const isPurchase = (header: Row): boolean => header['doc_type'] === 'purchase_invoice' || header['doc_type'] === 'purchase_credit_note';
+
+/**
+ * Refuses, by name, a purchase this company may not issue: whether it may is
+ * the database's to say (`einvoicing.check_self_billing()`), and
+ * `record_issue()` asks it again.
+ */
+async function assertSelfBillable(backend: Backend, header: Row, documentId: string): Promise<void> {
+  if (!(await backendSupports(backend, 'self_billing_agreements'))) {
+    const installed = (await (backend as SocleBackend).schemaVersion()) ?? 'an older version';
+    throw schemaTooOldFor('self_billing_agreements', installed, 'the electronic invoice of a purchase');
+  }
+  assertPosted(header, documentId);
+  await backend.rpcVoid('check_self_billing', { p_document_id: documentId }, SCHEMA);
+}
+
+/** How a profile carries the invoice a buyer issues, or the refusal that names what is missing. */
+function selfBillingOf(format: EinvoiceFormat): Pick<EinvoiceFormat, 'brick' | 'specification' | 'write'> {
+  if (format.selfBilling === undefined) {
+    throw new BooksError(
+      `format_without_self_billing: this company issues in ${format.profile}, and no brick of packages/formats/ writes the invoice a buyer issues for its supplier in ${format.profile} yet. The supplier invoices, and nothing is written in its place.`,
+    );
+  }
+  return format.selfBilling;
+}
+
+/**
+ * The account the supplier of a purchase is paid into: the one the document
+ * names, else the one of its contact. `document_header` is not read for it: where
+ * a document names none, it gives the company's own.
+ */
+async function supplierAccountOf(backend: Backend, documentId: string): Promise<EinvoiceSource['supplierAccount']> {
+  const [document] = await backend.select<{ contact_id: string | null; payee_iban: string | null; payee_account_identifier?: string | null }>({
+    table: 'documents',
+    columns: ['contact_id', 'payee_iban', 'payee_account_identifier'],
+    where: [{ column: 'id', op: 'eq', value: documentId }],
+  });
+  const named = document?.payee_account_identifier ?? document?.payee_iban ?? null;
+  if (named !== null) return { account: named, bic: null };
+  if (document === undefined || document.contact_id === null) return null;
+  const [contact] = await backend.select<{ iban: string | null; bic: string | null; account_identifier?: string | null }>({
+    table: 'contacts',
+    columns: ['iban', 'bic', 'account_identifier'],
+    where: [{ column: 'id', op: 'eq', value: document.contact_id }],
+  });
+  const account = contact?.account_identifier ?? contact?.iban ?? null;
+  return account === null ? null : { account, bic: contact?.bic ?? null };
 }
 
 /** What only the caller of a writer can say. */
@@ -297,26 +353,32 @@ export interface ProduceOptions {
 
 /**
  * Writes the file of a posted sale, in the profile of its company's country
- * pack, and says which rules it breaks. Records nothing.
+ * pack, and says which rules it breaks. A posted purchase is written as the
+ * invoice the company issues in the name of its supplier, once the database
+ * says it may. Records nothing.
  */
 export async function produceEinvoice(backend: Backend, documentId: string, options: ProduceOptions = {}): Promise<ProducedEinvoice> {
   const read = await readEinvoiceSource(backend, documentId);
   const { header } = read;
-  assertPostedSale(header, documentId);
+  const purchase = isPurchase(header);
+  if (purchase) await assertSelfBillable(backend, header, documentId);
+  else assertPostedSale(header, documentId);
 
   const format = einvoiceFormat(header['einvoice_profile'] as string | null);
+  const writer = purchase ? selfBillingOf(format) : format;
   const timed = options.issuedAt === undefined ? read : { ...read, issuedAt: options.issuedAt };
-  const source = format.readsRegime === true ? await withRegime(backend, timed) : timed;
-  const written = format.write(source);
+  const regime = format.readsRegime === true ? await withRegime(backend, timed) : timed;
+  const source = purchase ? { ...regime, supplierAccount: await supplierAccountOf(backend, documentId) } : regime;
+  const written = writer.write(source);
   return {
     document_id: documentId,
     company_id: String(header['company_id']),
     doc_type: String(header['doc_type']),
     number: (header['number'] as string | null) ?? null,
     profile: format.profile,
-    brick: format.brick,
+    brick: writer.brick,
     syntax: format.syntax,
-    specification: format.specification,
+    specification: writer.specification,
     filename: written.filename,
     media_type: format.mediaType,
     checksum: einvoiceChecksum(written.content),

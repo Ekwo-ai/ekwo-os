@@ -124,6 +124,16 @@ describe('a sale under a tax that turns on a buyer certificate', () => {
     expect(await state(id)).toBe('draft');
   });
 
+  it('refuses it when all the buyer holds is a self-billing agreement', async () => {
+    const contactId = await reseller();
+    await db.query(
+      `insert into contact_tax_certificates (company_id, contact_id, kind, reference, valid_from)
+       values ($1, $2, 'self_billing_agreement', 'EXAMPLE-0001', $3::date)`,
+      [companyId, contactId, shift(sale.date, -400)],
+    );
+    expect(await expectError(db, `select post_document($1)`, [await invoice(contactId)])).toContain('no_buyer_certificate');
+  });
+
   it('refuses it under a certificate that ended before the sale', async () => {
     const contactId = await reseller();
     await certificate(contactId, shift(sale.date, -400), shift(sale.date, -1));

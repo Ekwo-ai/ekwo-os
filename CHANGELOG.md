@@ -100,9 +100,21 @@ somewhere has already run it.
   identifier. Its test files were played against the two Schematrons
   OpenPeppol publishes for version 3.0.2, and the package is held to their
   verdicts. The supplier is paid into the account given to it, never into the
-  one `document_header` shows, which may be the company's own. It is a brick to
-  import: no command and no pack issues in it yet, and the agreement of the
-  supplier is not recorded or checked. No migration.
+  one `document_header` shows, which may be the company's own.
+
+- **A company issues the invoice of its supplier, where the supplier agreed.**
+  The agreement is recorded on the contact, with its reference and the days it
+  covers (`ekwo contact certificate add … --kind self_billing_agreement`,
+  `record_tax_certificate`), and `ekwo einvoice validate` and `issue` then take
+  a posted purchase, written in Peppol BIS Self-Billing 3.0 for a company whose
+  pack issues in `peppol-bis-3`. Refused by name without an agreement valid on
+  its date (`self_billing_agreement_missing`), where the purchase carries the
+  supplier's own number (`supplier_already_invoiced`), and in a profile no brick
+  writes one in (`format_without_self_billing`). The acceptance of each invoice
+  by the supplier is not recorded. Two migrations: `20261231070000` adds
+  `contact_tax_certificates.kind`, where every existing row is a
+  `buyer_certificate`, and `20261231070100` brings the `einvoicing` module to
+  1.3.0.
 
 - **[The figures of a subscription business](docs/subscription-figures.md)**:
   what the recurring revenue, the churn, the movements and the net retention of

@@ -85,6 +85,8 @@ const LATER = [
   // Rewrites merge_contacts() from the catalogue, which 20261019090000
   // defines.
   '20261213110000_a_merge_repoints_a_table_without_company.sql',
+  // Adds a column to contact_tax_certificates, which 20261121070200 creates.
+  '20261231070000_a_self_billing_agreement_is_held_on_the_contact.sql',
 ];
 
 let db: PGlite;

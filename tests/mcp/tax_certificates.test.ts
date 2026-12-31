@@ -67,6 +67,7 @@ describe('record_tax_certificate and list_tax_certificates', () => {
     const first = record(await writeTools.recordTaxCertificate(backend, args));
     expect(first['certificate']).toMatchObject({
       contact_id: buyer,
+      kind: 'buyer_certificate',
       reference: 'EXAMPLE-0001',
       territory_code: null,
       valid_from: '2026-01-01',
@@ -90,6 +91,20 @@ describe('record_tax_certificate and list_tax_certificates', () => {
     expect(one['certificates']).toEqual([
       expect.objectContaining({ reference: 'EXAMPLE-0001', contact_name: 'Example Reseller' }),
     ]);
+  });
+
+  it('records the agreement of a supplier as what it is, which names no territory', async () => {
+    const args = {
+      company_id: fx.companyId,
+      contact_id: other,
+      kind: 'self_billing_agreement' as const,
+      reference: 'EXAMPLE-0004',
+      valid_from: '2026-01-01',
+    };
+    expect(record(await writeTools.recordTaxCertificate(backend, args))['certificate']).toMatchObject({ kind: 'self_billing_agreement' });
+    await expect(
+      writeTools.recordTaxCertificate(backend, { ...args, territory_code: pack.manifest.country }),
+    ).rejects.toThrow(/contact_tax_certificates_agreement_territory/);
   });
 
   it('refuses a certificate that ends before it starts, in the database\'s words', async () => {

@@ -510,7 +510,7 @@ const EINVOICING: ModuleToolset = {
       title: 'Check an electronic invoice',
       effect: 'read',
       description:
-        'Writes the electronic invoice of a posted sale invoice or credit note, in the profile its company\'s country pack declares, and lists every rule of the format it breaks — as the format names them, word for word. Records nothing and sends nothing. A broken rule is fixed in the books (the customer\'s electronic address, a due date, a reference), never in the file. A profile no brick writes is refused as format_without_brick.',
+        'Writes the electronic invoice of a posted sale invoice or credit note, in the profile its company\'s country pack declares, and lists every rule of the format it breaks — as the format names them, word for word. Records nothing and sends nothing. A broken rule is fixed in the books (the customer\'s electronic address, a due date, a reference), never in the file. A profile no brick writes is refused as format_without_brick. A posted purchase is written as the invoice the company issues in the name of its supplier, only where the supplier agreed to it: refused without an agreement recorded on the contact (self_billing_agreement_missing, record_tax_certificate) or where the supplier invoiced it already (supplier_already_invoiced).',
       input: z.object({
         document_id: documentId,
         include_file: z.boolean().optional().describe('Hand the file back too. Left out, the answer is what is wrong with it.'),
@@ -531,7 +531,7 @@ const EINVOICING: ModuleToolset = {
       idempotent: true,
       openWorld: true,
       description:
-        'Writes the electronic invoice of a posted sale and keeps it — the exact file, its checksum and the rules it breaks; the same file twice is one issue. With send, also hands it to the transport this server is configured with and records what came back. A file that breaks a rule is kept and never sent (einvoice_not_sendable, with the rules); a document already on its way is refused (einvoice_already_sent). Submitted is not delivered: follow it with einvoicing_status. Ask the user before sending: a file that leaves is in a customer\'s hands.',
+        'Writes the electronic invoice of a posted sale, or of a posted purchase the company issues under a self-billing agreement, and keeps it — the exact file, its checksum and the rules it breaks; the same file twice is one issue. With send, also hands it to the transport this server is configured with and records what came back. A file that breaks a rule is kept and never sent (einvoice_not_sendable, with the rules); a document already on its way is refused (einvoice_already_sent). Submitted is not delivered: follow it with einvoicing_status. Ask the user before sending: a file that leaves is in a customer\'s hands.',
       input: z.object({
         document_id: documentId,
         send: z.boolean().optional().describe('Send it as well, through the configured transport. Left out, nothing leaves.'),

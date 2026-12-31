@@ -32,6 +32,7 @@ import {
   setBankAccountStatementProfile,
   moneyFields,
   only,
+  TAX_CERTIFICATE_KINDS,
 } from '@ekwo-ai/core';
 import { companyId, isoDate, uuid } from './read.js';
 
@@ -114,8 +115,12 @@ export const CreateContactInput = z.object({
 
 export const RecordTaxCertificateInput = z.object({
   company_id: companyId,
-  contact_id: uuid.describe('The buyer who handed the certificate over, from search_contacts.'),
-  reference: z.string().min(1).describe('The number the certificate carries, as written on it.'),
+  contact_id: uuid.describe('The buyer who handed the certificate over, or the supplier who agreed, from search_contacts.'),
+  kind: z
+    .enum(TAX_CERTIFICATE_KINDS)
+    .optional()
+    .describe('buyer_certificate, the default: a certificate a buyer handed over. self_billing_agreement: the prior agreement by which a supplier lets the company issue its invoices; it names no territory.'),
+  reference: z.string().min(1).describe('The number the certificate or the agreement carries, as written on it.'),
   territory_code: z
     .string()
     .min(2)

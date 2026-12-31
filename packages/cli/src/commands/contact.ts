@@ -13,6 +13,7 @@
 
 import {
   CONTACT_TYPES,
+  TAX_CERTIFICATE_KINDS,
   statementOfAccount,
   createContact,
   listTaxCertificates,
@@ -23,6 +24,7 @@ import {
   setContactTerritory,
   suggestDuplicateContacts,
   type ContactType,
+  type TaxCertificateKind,
   type DuplicateContactPair,
   type CreateContactArgs,
 } from '@ekwo-ai/core';
@@ -36,12 +38,12 @@ const LIST_FLAGS = [...BOOKS_FLAGS, 'query', 'type', 'tax-number', 'limit', 'bal
 const MERGE_FLAGS = [...BOOKS_FLAGS] as const;
 const DUPLICATES_FLAGS = [...BOOKS_FLAGS] as const;
 const STATEMENT_FLAGS = [...BOOKS_FLAGS, 'from', 'to'] as const;
-const CERTIFICATE_ADD_FLAGS = [...CREATE_FLAGS, 'from', 'to', 'territory', 'note'] as const;
+const CERTIFICATE_ADD_FLAGS = [...CREATE_FLAGS, 'from', 'to', 'territory', 'kind', 'note'] as const;
 const CERTIFICATE_LIST_FLAGS = [...BOOKS_FLAGS] as const;
 const TERRITORY_FLAGS = [...BOOKS_FLAGS, 'clear'] as const;
 
 const USAGE =
-  'usage: ekwo contact add <name> [--type --tax-number --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --tax-number --balance [--at <date>]] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --note --ref] | ekwo contact certificate list [<name|id>]';
+  'usage: ekwo contact add <name> [--type --tax-number --email --country --territory <code> --terms --account-scheme <scheme> --account <identifier> --bank-scheme <scheme> --bank <identifier> --ref] | ekwo contact list [--query --type --tax-number --balance [--at <date>]] | ekwo contact duplicates | ekwo contact merge <keep> <absorb> | ekwo contact statement <name|id> --from <date> [--to <date>] | ekwo contact territory <name|id> <code>|--clear | ekwo contact certificate add <name|id> <reference> --from <date> [--to <date> --territory <code> --kind buyer_certificate|self_billing_agreement --note --ref] | ekwo contact certificate list [<name|id>]';
 
 const ADD_FIELDS = [
   'name', 'contact_type', 'tax_number', 'registration_number', 'identifiers', 'email', 'phone', 'country', 'territory_code',
@@ -308,6 +310,10 @@ async function certificateAdd(args: ParsedArgs, deps: BooksDeps): Promise<number
   if (from === undefined) {
     throw new UsageError('missing_argument: --from, the first day the certificate covers.');
   }
+  const kind = stringFlag(args, 'kind');
+  if (kind !== undefined && !(TAX_CERTIFICATE_KINDS as readonly string[]).includes(kind)) {
+    throw new UsageError(`bad_kind: --kind is one of ${TAX_CERTIFICATE_KINDS.join(', ')}, got "${kind}".`);
+  }
   const { backend, company } = await openBooks(args, deps);
   const contact = await resolveContact(backend, company.id, wanted);
   const result = (await recordTaxCertificate(
@@ -315,6 +321,7 @@ async function certificateAdd(args: ParsedArgs, deps: BooksDeps): Promise<number
     given({
       company_id: company.id,
       contact_id: contact.id,
+      kind: kind as TaxCertificateKind | undefined,
       reference,
       valid_from: from,
       valid_to: stringFlag(args, 'to'),
@@ -325,12 +332,15 @@ async function certificateAdd(args: ParsedArgs, deps: BooksDeps): Promise<number
   )) as { certificate: Record<string, unknown>; replayed?: boolean };
   setResult(result);
 
-  heading(`Certificate of ${contact.name}`);
   const c = result.certificate;
+  const agreement = c['kind'] === 'self_billing_agreement';
+  heading(`${agreement ? 'Self-billing agreement' : 'Certificate'} of ${contact.name}`);
   if (result.replayed === true) note(dim(`already recorded under the reference ${String(c['client_ref'])}; nothing was written`));
   pairs([
     ['reference', String(c['reference'])],
-    ['territory', c['territory_code'] === null ? dim('every place of supply') : String(c['territory_code'])],
+    ...(agreement
+      ? []
+      : [['territory', c['territory_code'] === null ? dim('every place of supply') : String(c['territory_code'])] as [string, string]]),
     ['covers', `${String(c['valid_from'])} to ${c['valid_to'] === null ? 'no end' : String(c['valid_to'])}`],
   ]);
   return 0;
@@ -352,9 +362,9 @@ async function certificateList(args: ParsedArgs, deps: BooksDeps): Promise<numbe
   else {
     const cell = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
     table(
-      [{ title: 'contact' }, { title: 'reference' }, { title: 'territory' }, { title: 'from' }, { title: 'to' }],
+      [{ title: 'contact' }, { title: 'kind' }, { title: 'reference' }, { title: 'territory' }, { title: 'from' }, { title: 'to' }],
       result.certificates.map((c) => [
-        cell(c['contact_name']), cell(c['reference']), cell(c['territory_code']), cell(c['valid_from']), cell(c['valid_to']),
+        cell(c['contact_name']), cell(c['kind']), cell(c['reference']), cell(c['territory_code']), cell(c['valid_from']), cell(c['valid_to']),
       ]),
     );
   }

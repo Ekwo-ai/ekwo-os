@@ -204,7 +204,9 @@ ${bold('Connecting')} ${dim('(every command)')}
               certificate add <name|id> <reference> --from <date> [--to <date>
               --territory <code>] | certificate list [<name|id>] — a resale or
               exemption certificate the buyer handed over, which a sale under
-              a tax that applies on one needs before it posts.
+              a tax that applies on one needs before it posts; with --kind
+              self_billing_agreement, the agreement by which a supplier lets
+              the company issue its invoices.
   ${cyan('doc')}         new | line add <document> — a draft and its lines; list | show
               <document> — what exists, and what is still owed. One object: a
               sale invoice, a bill, a quote or a credit note, with --type. A
@@ -318,6 +320,8 @@ ${bold('Connecting')} ${dim('(every command)')}
               fiscalise <document> --system <file> chains the fiscal record the
               country's fiscalisation regime requires; fiscalisation says
               where the chain stands and which sales have no record.
+              A posted purchase is issued in the name of its supplier, where
+              a self-billing agreement is recorded on the contact.
               report --data transactions|payments --from <date> --to <date>
               writes the files of a period where the regime reports, each with
               the rules it breaks; --out <directory> keeps them, nothing is sent.
@@ -411,6 +415,8 @@ ${bold('Keeping books')} ${dim('(each verb is one function the MCP server calls 
                             name, id, version, installation, producerName,
                             producerTaxId. Or EKWO_FISCAL_SYSTEM.
   --kind alta|anulacion     einvoice fiscalise. anulacion cancels the record.
+                            contact certificate add: buyer_certificate, the
+                            default, or self_billing_agreement.
   --mode <mode>             einvoice fiscalise. realtime, batch or none, among
                             the modes the pack allows; the pack's default.
   --platform <number>       einvoice report. The carrier the regime names, by its

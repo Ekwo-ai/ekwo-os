@@ -459,6 +459,19 @@ export const SCHEMA_FEATURES = {
       },
     },
   },
+  /**
+   * What a paper held on a contact is: a certificate a buyer handed over, or
+   * the agreement by which a supplier lets the company issue its invoices
+   * (`20261231070000_a_self_billing_agreement_is_held_on_the_contact`). Below
+   * it, every row is a buyer's certificate, recording an agreement is refused
+   * by name, and so is the electronic invoice of a purchase, which the
+   * `einvoicing` module asks `check_self_billing()` about.
+   */
+  self_billing_agreements: {
+    since: '0.39.0',
+    columns: ['contact_tax_certificates.kind'],
+    functions: ['check_self_billing'],
+  },
 } as const satisfies Record<string, SchemaFeatureObjects>;
 
 /**

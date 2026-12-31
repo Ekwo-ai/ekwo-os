@@ -31,7 +31,7 @@ invoices.
 | MCP tools | `einvoicing_validate`, `einvoicing_issue`, `einvoicing_status`, `einvoicing_list`, `einvoicing_fiscalise`, `einvoicing_fiscalisation_status`, `einvoicing_report`, `einvoicing_clearance` |
 | command line | `ekwo einvoice validate`, `issue`, `status`, `list`, `fiscalise`, `fiscalisation`, `report`, `clearance` |
 | reporting bricks | `@ekwo-ai/invoice-formats/fr-ereporting` (`fr-ereporting`) — the report of a period, TypeScript only: no table, no migration |
-| version | 1.2.0 — clearance, the invoice the authority validates before it is issued (`20261019120000_einvoicing_clearance.sql`); 1.1.0 was fiscalisation, the chained record (`20261018015212_einvoicing_fiscalisation.sql`, which reads the socle column of `20261018014537`) |
+| version | 1.3.0 — self-billing, the invoice a buyer issues (`20261231070100_einvoicing_self_billing.sql`); 1.2.0 was clearance, the invoice the authority validates before it is issued (`20261019120000_einvoicing_clearance.sql`); 1.1.0 was fiscalisation, the chained record (`20261018015212_einvoicing_fiscalisation.sql`, which reads the socle column of `20261018014537`) |
 
 ## What it holds
 
@@ -262,6 +262,49 @@ ekwo einvoice fiscalisation                    # validated, waiting, missing, re
 
 The MCP tool is `einvoicing_clearance`, with `what` one of the four words.
 
+## Self-billing: the invoice a buyer issues
+
+A company may issue the invoice of its supplier itself: an energy community
+that buys the surplus of its producers, a platform that pays its sellers. The
+document in the books is then a **purchase**, and the electronic invoice goes
+from the company to its supplier.
+
+```sh
+ekwo contact certificate add "Demo Producer" AGREEMENT-12 --from 2026-01-01 --kind self_billing_agreement
+ekwo einvoice validate <purchase>
+ekwo einvoice issue <purchase>
+```
+
+`einvoicing.check_self_billing(document)` is the one place that says whether
+the company may, and `record_issue()` asks it for every purchase:
+
+- **The supplier agreed beforehand.** Its contact holds a
+  `self_billing_agreement` (`contact_tax_certificates.kind`) valid on the date
+  of the document, or `self_billing_agreement_missing`. A credit note is read
+  on the date of the invoice it credits, so an agreement that ended since does
+  not keep that invoice from being corrected.
+- **The supplier did not invoice it already.** A purchase that carries the
+  supplier's own number (`supplier_reference`) is an invoice received, or
+  `supplier_already_invoiced`.
+
+The profile is still the one of the company's pack. One is written for a
+purchase today: `peppol-bis-3`, as Peppol BIS Self-Billing 3.0, by
+[`@ekwo-ai/invoice-formats/peppol-self-billing`](../../packages/formats/invoice-formats/peppol-self-billing/README.md).
+In any other, `format_without_self_billing`. The supplier is paid into the
+account the purchase names, else the one of its contact, never into the
+company's own.
+
+What stays with the two parties and their accountant:
+
+- **The acceptance of each invoice by the supplier**, which article 224 of
+  Directive 2006/112/EC asks for in the European Union: how it is given is in
+  the agreement, and the module neither asks for it nor records it.
+- **Whether the supplier is one who invoices.** A private person who sells a
+  surplus is not a taxable person, and does not get an invoice.
+- **The series.** The number is the one the purchase journal gave. A country
+  that wants a series of its own for these invoices, or one per supplier, is
+  answered by a journal, and nothing checks it.
+
 ## The states of a sending
 
 ```
@@ -285,7 +328,8 @@ The database refuses, by name:
 
 | Refusal | When |
 |---|---|
-| `document_not_a_sale`, `document_not_posted` | Only a posted sale invoice or sale credit note is issued. |
+| `document_not_a_sale`, `document_not_posted` | Only a posted sale invoice or sale credit note is issued, or a posted purchase under [self-billing](#self-billing-the-invoice-a-buyer-issues). |
+| `self_billing_agreement_missing`, `supplier_already_invoiced` | A purchase whose supplier holds no self-billing agreement valid on its date, or that carries the supplier's own number. |
 | `no_einvoicing_profile` | The company's pack declares no profile. |
 | `einvoice_profile_mismatch` | A file written in another profile than the pack's. |
 | `einvoice_checksum_mismatch` | A checksum that is not the SHA-256 of the text. |
@@ -303,9 +347,12 @@ a file the network refuses after it has left.
 ## The functions
 
 ```sql
--- Keep the file a brick wrote for a posted sale. The same file twice is one issue.
+-- Keep the file a brick wrote for a posted sale, or for a purchase the company may issue. The same file twice is one issue.
 select einvoicing.record_issue(document, profile, brick, specification,
                                filename, media_type, content, checksum, violations);
+
+-- Whether the company may issue a purchase in the name of its supplier: nothing, or the refusal.
+select einvoicing.check_self_billing(document);
 
 -- A sending begins, as prepared: the channel, and the service by name where one is used.
 select einvoicing.record_transmission(issue, 'service', 'The access point');
