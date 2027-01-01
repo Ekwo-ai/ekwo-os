@@ -154,12 +154,15 @@ describe('a change on the way', () => {
     await db.query(`update companies set number_format = '{CODE}-{YYYY}-{NNNN}' where id = $1`, [companyId]);
     expect(await postSale(companyId, contactId)).toBe('SAL-2026-0003');
 
+    // The year of the change goes on from the single series too, whatever the
+    // date of its entries: the first year after it is next year on the clock.
+    const { year } = await one<{ year: number }>(db, `select extract(year from current_date)::int + 1 as year`);
     await db.query(
       `insert into fiscal_years (company_id, name, start_date, end_date)
-       values ($1, 'Exercice 2027', date '2027-01-01', date '2027-12-31')`,
-      [companyId],
+       values ($1, 'Exercice suivant', make_date($2, 1, 1), make_date($2, 12, 31))`,
+      [companyId, year],
     );
-    expect(await postSale(companyId, contactId, '2027-01-15')).toBe('SAL-2027-0001');
+    expect(await postSale(companyId, contactId, `${year}-01-15`)).toBe(`SAL-${year}-0001`);
   });
 
   it('gives the last number back when its document returns to draft, under the new prefix', async () => {
