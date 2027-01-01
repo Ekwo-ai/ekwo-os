@@ -300,7 +300,8 @@ What stays with the two parties and their accountant:
   Directive 2006/112/EC asks for in the European Union: how it is given is in
   the agreement, and the module neither asks for it nor records it.
 - **Whether the supplier is one who invoices.** A private person who sells a
-  surplus is not a taxable person, and does not get an invoice.
+  surplus is not a taxable person, and does not get an invoice: `ekwo doc pdf`
+  renders that purchase as a purchase note, which is never sent from here.
 - **The series.** The number is the one the purchase journal gave. A country
   that wants a series of its own for these invoices, or one per supplier, is
   answered by a journal, and nothing checks it.

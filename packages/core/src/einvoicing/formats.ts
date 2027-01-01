@@ -83,7 +83,14 @@ export interface EinvoiceSource {
    * names, else the contact's. The account of the header may be the company's
    * own. Null where the books hold none; absent on a sale.
    */
-  supplierAccount?: { account: string; bic: string | null } | null;
+  supplierAccount?: SupplierAccount | null;
+}
+
+/** An account a supplier is paid into: as its scheme writes it, and again as an IBAN where it is one. */
+export interface SupplierAccount {
+  account: string;
+  iban: string | null;
+  bic: string | null;
 }
 
 /** What a writer hands back. */

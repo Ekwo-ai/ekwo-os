@@ -1,7 +1,8 @@
 # @ekwo-ai/invoice-formats/invoice-pdf
 
 The visual PDF of a sale invoice or credit note, in TypeScript, from the rows a
-set of books publishes.
+set of books publishes — and the [purchase note](#a-purchase-note) a buyer hands
+a supplier who issues no invoice.
 
 - **One sober layout**, A4 or Letter: the seller (its logo and its name), the
   title, number, dates and references; the buyer and, where the goods went
@@ -87,6 +88,20 @@ that is null is not printed; nothing is filled in for it.
 Figures arrive as the decimal text the database holds and are handed to
 `Intl.NumberFormat` as text, which writes them digit for digit — never through
 a JavaScript number. Nothing is computed: every total printed is a column.
+
+## A purchase note
+
+A `purchase_invoice` or a `purchase_credit_note` is rendered on the same page as
+the note a company hands a supplier who issues no invoice, a private person for
+instance. The columns keep their sides: `seller_*` is the company whose books
+these are, here the buyer who writes the note, and `buyer_*` its contact, printed
+under `supplier`. Under the title stands `notAnInvoice`. No tax is printed: no
+rate, no summary, one total; a purchase that charges one is refused.
+
+Two things are the caller's: knowing that the supplier issues no invoice, and
+giving the supplier's account in `payee_iban` and `payee_bic`, which
+`document_header` fills with the company's own where the document names none.
+`renderDocumentPdf()` of `@ekwo-ai/core` does both.
 
 ## Words and languages
 
@@ -290,7 +305,8 @@ An `InvoicePdfError` with a `code`, before anything is drawn wrong:
 
 | Code | When |
 |---|---|
-| `not_a_sale_document` | A purchase, a quote, an order: this package renders what a seller issues. |
+| `not_a_sale_document` | A quote, an order; or a purchase handed to `renderFacturXPdf()`. |
+| `taxed_purchase_note` | A purchase whose `amount_tax` is not zero. |
 | `missing_field` | No currency, no date, no total, a tax group without its base or its tax. |
 | `invalid_value` | A figure that is not a decimal, a currency that is not ISO 4217, a date that is not `YYYY-MM-DD`; a theme colour that is not `#rrggbb`, a logo position that is neither `left` nor `right`. |
 | `invalid_language` | A language tag `Intl` does not accept. |

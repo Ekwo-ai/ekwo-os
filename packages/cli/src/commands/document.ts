@@ -444,8 +444,8 @@ async function docShow(args: ParsedArgs, deps: BooksDeps): Promise<number> {
 const PDF_FLAGS = [...BOOKS_FLAGS, 'factur-x', 'out', 'page-size', 'labels'] as const;
 
 /**
- * `ekwo doc pdf <document>` — the PDF of a sale invoice or credit note, from
- * the views, through `renderDocumentPdf()`; `render_invoice_pdf` is the same
+ * `ekwo doc pdf <document>` — the PDF of a sale invoice or credit note, or the
+ * purchase note of a supplier who issues no invoice, from the views, through `renderDocumentPdf()`; `render_invoice_pdf` is the same
  * call. Written to `--out`, or under its own name in the current directory.
  * The logo the company names by URL is fetched here, on this machine.
  *

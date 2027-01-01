@@ -1,7 +1,7 @@
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { ENGLISH_LABELS, InvoicePdfError, renderInvoicePdf, type InvoicePdfInput } from '../src/index.js';
-import { englishHeader, englishInvoice, GREEK_LABELS, greekInvoice, longInvoice, pngLogo, thaiInvoice } from './fixtures.js';
+import { ENGLISH_LABELS, InvoicePdfError, renderFacturXPdf, renderInvoicePdf, type InvoicePdfInput } from '../src/index.js';
+import { englishHeader, englishInvoice, GREEK_LABELS, greekInvoice, longInvoice, pngLogo, purchaseNote, thaiInvoice } from './fixtures.js';
 
 const all = (text: string[][]): string => text.flat().join('\n');
 
@@ -260,10 +260,54 @@ describe('a long invoice', () => {
   });
 });
 
+describe('a purchase from a supplier who issues no invoice', () => {
+  it('is a purchase note of the company, which says it is not an invoice', async () => {
+    const rendered = await renderInvoicePdf(purchaseNote());
+    const drawn = rendered.text.flat();
+    expect(rendered).toMatchObject({ title: 'Purchase note PN-2026-0007', filename: 'purchase-note-PN-2026-0007.pdf' });
+    expect(drawn).toContain(ENGLISH_LABELS.notAnInvoice);
+    // The company at the head of the page, its supplier on the panel.
+    expect(drawn.indexOf('Example Consulting')).toBeLessThan(drawn.indexOf(ENGLISH_LABELS.supplier));
+    expect(drawn.indexOf('Invented Producer')).toBeGreaterThan(drawn.indexOf(ENGLISH_LABELS.supplier));
+    expect(drawn).not.toContain(ENGLISH_LABELS.billTo);
+    // The reference the company put on its own purchase is its own.
+    expect(drawn).toContain(ENGLISH_LABELS.supplierReference);
+    expect(drawn).not.toContain(ENGLISH_LABELS.buyerReference);
+  });
+
+  it('speaks of no tax, whatever the rows say', async () => {
+    const drawn = (await renderInvoicePdf(purchaseNote())).text.flat();
+    for (const key of ['taxRate', 'taxSummary', 'taxBase', 'taxCharged', 'totalUntaxed', 'totalTax'] as const) {
+      expect(drawn, key).not.toContain(ENGLISH_LABELS[key]);
+    }
+    expect(drawn.join('\n')).not.toContain(ENGLISH_LABELS.priceIncludesTax);
+    expect(drawn.join('\n')).not.toContain('Exempt purchase');
+    expect(drawn).toContain(ENGLISH_LABELS.total);
+    expect(drawn).toContain(ENGLISH_LABELS.amountDue);
+  });
+
+  it('is titled as a draft without its number, and as a correction when it credits', async () => {
+    expect(await renderInvoicePdf(purchaseNote({ state: 'draft' }))).toMatchObject({ title: ENGLISH_LABELS.draftPurchaseNote, filename: 'draft-purchase-note.pdf' });
+    const correction = await renderInvoicePdf(purchaseNote({ doc_type: 'purchase_credit_note' }));
+    expect(correction).toMatchObject({ title: 'Purchase note correction PN-2026-0007', filename: 'purchase-note-correction-PN-2026-0007.pdf' });
+    expect(correction.text.flat()).toContain(ENGLISH_LABELS.amountCredited);
+    expect(correction.text.flat()).not.toContain(ENGLISH_LABELS.payment);
+  });
+});
+
 describe('what it refuses', () => {
-  it('refuses a document a seller does not issue', async () => {
-    const input: InvoicePdfInput = englishInvoice({ header: englishHeader({ doc_type: 'purchase_invoice' }) });
-    expect((await refusal(() => renderInvoicePdf(input))).code).toBe('not_a_sale_document');
+  it('refuses a document that is neither a sale nor a purchase', async () => {
+    for (const doc_type of ['sale_quote', 'purchase_order']) {
+      const input: InvoicePdfInput = englishInvoice({ header: englishHeader({ doc_type }) });
+      expect((await refusal(() => renderInvoicePdf(input))).code).toBe('not_a_sale_document');
+    }
+  });
+
+  it('refuses a purchase that charges tax, and one as a Factur-X invoice', async () => {
+    const taxed = englishInvoice({ header: englishHeader({ doc_type: 'purchase_invoice' }) });
+    expect((await refusal(() => renderInvoicePdf(taxed))).code).toBe('taxed_purchase_note');
+    const embed = async (pdf: Uint8Array): Promise<Uint8Array> => pdf;
+    expect((await refusal(() => renderFacturXPdf(purchaseNote(), { xml: '<x/>', embed }))).code).toBe('not_a_sale_document');
   });
 
   it('refuses a document without a currency, and a figure that is not a decimal', async () => {

@@ -116,6 +116,17 @@ somewhere has already run it.
   `buyer_certificate`, and `20261231070100` brings the `einvoicing` module to
   1.3.0.
 
+- **A purchase note, for a supplier who issues no invoice.** `ekwo doc pdf` and
+  `render_invoice_pdf` refused every purchase. They now render one without tax,
+  from a supplier who holds no VAT number — a private person who sells its
+  surplus — as a note the company hands it: "Purchase note", with the sentence
+  that it is not an invoice, the supplier and the account it is paid into, and
+  no column, summary or total of a tax. Refused by name where an invoice is the
+  piece: `supplier_already_invoiced`, `supplier_has_vat_number`,
+  `taxed_purchase_note`, and `document_not_a_sale` with `--factur-x`. Its words
+  are in German, English, Spanish, French and Dutch. Nothing is sent or
+  recorded, and no migration.
+
 - **[The figures of a subscription business](docs/subscription-figures.md)**:
   what the recurring revenue, the churn, the movements and the net retention of
   the `contracts` module mean, the day each is read on and what they leave out,

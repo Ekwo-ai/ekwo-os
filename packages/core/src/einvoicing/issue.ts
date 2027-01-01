@@ -32,7 +32,7 @@ import { BooksError, backendSupports, schemaTooOldFor, type Backend, type Row, t
 import { addDecimals } from '../books/format.js';
 import { companyCurrency, cutAt, onlyVisible } from '../books/shared.js';
 import { fiscalRegime, generatedNow } from './fiscalisation.js';
-import { einvoiceFormat, netUnitPrice, type EinvoiceFormat, type EinvoiceSource, type EinvoiceViolation } from './formats.js';
+import { einvoiceFormat, netUnitPrice, type EinvoiceFormat, type EinvoiceSource, type EinvoiceViolation, type SupplierAccount } from './formats.js';
 import {
   CLOSED_STATES,
   TransportError,
@@ -323,14 +323,14 @@ function selfBillingOf(format: EinvoiceFormat): Pick<EinvoiceFormat, 'brick' | '
  * names, else the one of its contact. `document_header` is not read for it: where
  * a document names none, it gives the company's own.
  */
-async function supplierAccountOf(backend: Backend, documentId: string): Promise<EinvoiceSource['supplierAccount']> {
+export async function supplierAccountOf(backend: Backend, documentId: string): Promise<SupplierAccount | null> {
   const [document] = await backend.select<{ contact_id: string | null; payee_iban: string | null; payee_account_identifier?: string | null }>({
     table: 'documents',
     columns: ['contact_id', 'payee_iban', 'payee_account_identifier'],
     where: [{ column: 'id', op: 'eq', value: documentId }],
   });
   const named = document?.payee_account_identifier ?? document?.payee_iban ?? null;
-  if (named !== null) return { account: named, bic: null };
+  if (named !== null) return { account: named, iban: document?.payee_iban ?? null, bic: null };
   if (document === undefined || document.contact_id === null) return null;
   const [contact] = await backend.select<{ iban: string | null; bic: string | null; account_identifier?: string | null }>({
     table: 'contacts',
@@ -338,7 +338,7 @@ async function supplierAccountOf(backend: Backend, documentId: string): Promise<
     where: [{ column: 'id', op: 'eq', value: document.contact_id }],
   });
   const account = contact?.account_identifier ?? contact?.iban ?? null;
-  return account === null ? null : { account, bic: contact?.bic ?? null };
+  return account === null ? null : { account, iban: contact?.iban ?? null, bic: contact?.bic ?? null };
 }
 
 /** What only the caller of a writer can say. */

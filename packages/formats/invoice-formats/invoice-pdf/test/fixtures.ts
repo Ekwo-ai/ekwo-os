@@ -123,6 +123,32 @@ export function englishInvoice(overrides: Partial<InvoicePdfInput> = {}): Invoic
   return { header: englishHeader(), lines: englishLines(), taxes: englishTaxes(), mentions: englishMentions(), ...overrides };
 }
 
+/** A purchase without tax, from a private person who issues no invoice. */
+export function purchaseNote(overrides: Partial<DocumentHeaderRow> = {}): InvoicePdfInput {
+  return {
+    header: englishHeader({
+      doc_type: 'purchase_invoice',
+      number: 'PN-2026-0007',
+      amount_untaxed: '42.00',
+      amount_tax: '0.00',
+      amount_total: '42.00',
+      amount_residual: '42.00',
+      buyer_name: 'Invented Producer',
+      buyer_vat_number: null,
+      buyer_peppol_scheme: null,
+      buyer_peppol_identifier: null,
+      note: null,
+      payment_terms: null,
+      ...overrides,
+    }),
+    lines: [
+      { sequence: 1, line_type: 'product', item_name: 'Surplus of March', quantity: '600', unit_code: 'KWH', unit_price: '0.07', unit_price_includes_tax: true, amount_untaxed: '42.00', vat_rate: '0.0000' },
+    ],
+    taxes: [{ tax_code: 'P0', tax_name: 'Exempt purchase', tax_rate: '0.0000', base_amount: '42.00', tax_amount: '0.00', tax_charged: '0.00' }],
+    mentions: [],
+  };
+}
+
 /** {@link englishInvoice} as the Factur-X brick takes it, to write its CII. */
 export function englishCii(): Invoice {
   return {

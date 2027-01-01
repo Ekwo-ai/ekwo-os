@@ -145,7 +145,7 @@ layout. A Factur-X PDF is made by handing it `embedFacturX`:
 
 | Module | Format |
 |---|---|
-| [`invoice-formats/invoice-pdf`](invoice-formats/invoice-pdf/) | The PDF of an invoice or credit note, PDF/A-3b, fonts embedded |
+| [`invoice-formats/invoice-pdf`](invoice-formats/invoice-pdf/) | The PDF of an invoice or credit note, or the purchase note of a supplier who issues no invoice, PDF/A-3b, fonts embedded |
 
 ## Layout, and adding a format
 

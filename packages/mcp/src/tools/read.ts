@@ -347,7 +347,7 @@ export const GetDocumentInput = z.object({ document_id: uuid });
 export const ListDocumentFilesInput = z.object({ document_id: uuid.describe('The document, from list_documents.') });
 
 export const RenderInvoicePdfInput = z.object({
-  document_id: uuid.describe('A sale invoice or a sale credit note. A draft is rendered titled as a draft, without a number.'),
+  document_id: uuid.describe('A sale invoice or a sale credit note; or a purchase from a supplier who issues no invoice, for its purchase note. A draft is rendered titled as a draft, without a number.'),
   factur_x: z
     .boolean()
     .optional()

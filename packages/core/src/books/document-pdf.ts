@@ -1,5 +1,6 @@
 /**
- * The PDF of a sale invoice or credit note, for every surface at once.
+ * The PDF of a sale invoice or credit note, for every surface at once — and
+ * the purchase note of a purchase whose supplier issues no invoice.
  *
  * The command line (`ekwo doc pdf`) and the MCP server (`render_invoice_pdf`)
  * call this with their own `Backend`, acting as the person signed in. It reads
@@ -44,7 +45,7 @@ import {
 } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { fiscalRegime, type ClearancePrinted, type FiscalRegime } from '../einvoicing/fiscalisation.js';
 import { EINVOICE_FORMATS, type EinvoiceViolation } from '../einvoicing/formats.js';
-import { readEinvoiceSource } from '../einvoicing/issue.js';
+import { readEinvoiceSource, supplierAccountOf } from '../einvoicing/issue.js';
 import { BooksError, backendSupports, type Backend, type Row } from './backend.js';
 import { onlyVisible } from './shared.js';
 
@@ -371,9 +372,66 @@ export interface DocumentPdf {
   file: Uint8Array;
 }
 
+const isPurchase = (header: DocumentHeaderRow): boolean => header.doc_type === 'purchase_invoice' || header.doc_type === 'purchase_credit_note';
+
+/**
+ * A purchase as a purchase note: the piece the company hands a supplier who
+ * issues no invoice — a private person who sells it something. It is not an
+ * invoice, so it is refused, by name, wherever an invoice is the piece:
+ *
+ *   - the supplier gave the purchase a number of its own (`supplier_reference`):
+ *     it has issued its piece;
+ *   - the supplier holds a VAT number: it invoices, or agrees to have the
+ *     company invoice in its name (`einvoicing.check_self_billing()`);
+ *   - a tax applies to a line, charged or self-assessed: its rate is not
+ *     zero. An exempt line is at zero, and one under no tax has no rate. The
+ *     amount is not read: on a small purchase it may round to zero.
+ *
+ * Whether a supplier without a VAT number ought to have one is not known
+ * here. The account printed is the supplier's: the header gives the company's
+ * own where the document names none. The mentions are those of an
+ * invoice, and are left out.
+ */
+async function asPurchaseNote(backend: Backend, input: InvoicePdfInput, documentId: string): Promise<InvoicePdfInput> {
+  const { header } = input;
+  const what = `${header.doc_type} ${header.number ?? documentId}`;
+  const held = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+  if (held(header.supplier_reference)) {
+    throw new BooksError(
+      `supplier_already_invoiced: ${what} carries the number ${String(header.supplier_reference)} its supplier gave it, so the supplier has issued its piece and no purchase note is written beside it.`,
+    );
+  }
+  if (held(header.buyer_vat_number)) {
+    throw new BooksError(
+      `supplier_has_vat_number: the supplier of ${what} holds the VAT number ${String(header.buyer_vat_number)}, and a purchase note is for a supplier who issues no invoice.`,
+      { hint: 'The supplier invoices; or, where it agreed to it, the company issues the invoice in its name: ekwo einvoice issue <document>.' },
+    );
+  }
+  const taxed = input.taxes.find((tax) => /[1-9]/.test(String(tax.tax_rate ?? '')));
+  if (taxed !== undefined) {
+    throw new BooksError(
+      `taxed_purchase_note: ${what} is booked under ${String(taxed.tax_code)}, which applies a tax, and a purchase note states none.`,
+      { hint: 'A purchase from a supplier who charges no tax is booked under a tax of the pack at zero, or under none.' },
+    );
+  }
+  const account = await supplierAccountOf(backend, documentId);
+  return {
+    ...input,
+    header: {
+      ...header,
+      payee_iban: account?.iban ?? null,
+      payee_bic: account?.bic ?? null,
+      payee_account_scheme: null,
+      payee_account_identifier: account?.account ?? null,
+    },
+    mentions: [],
+  };
+}
+
 /**
  * Renders the PDF of a sale invoice or credit note from the views, and
- * records nothing. With `factur_x`, the document must be a posted sale: the
+ * records nothing; a purchase is rendered as a purchase note, or refused
+ * (`asPurchaseNote`). With `factur_x`, the document must be a posted sale: the
  * CII is written from the books by the same adapter `einvoicing` uses, its
  * broken rules are returned, and the XML is embedded all the same — a check
  * that found something, which the caller reports.
@@ -383,7 +441,15 @@ export async function renderDocumentPdf(
   args: DocumentPdfArgs,
   deps: { fetch?: LogoFetch | undefined } = {},
 ): Promise<DocumentPdf> {
-  const input: InvoicePdfInput = await readDocumentForPdf(backend, args.document_id);
+  const read: InvoicePdfInput = await readDocumentForPdf(backend, args.document_id);
+  const purchase = isPurchase(read.header);
+  if (purchase && args.factur_x === true) {
+    throw new BooksError(
+      `document_not_a_sale: ${read.header.doc_type} ${read.header.number ?? args.document_id} is not a sale, and only a sale is a Factur-X invoice of this company.`,
+      { hint: 'Without --factur-x a purchase from a supplier who issues no invoice is rendered as a purchase note.' },
+    );
+  }
+  const input = purchase ? await asPurchaseNote(backend, read, args.document_id) : read;
   const { header } = input;
 
   let logo = 'none';
@@ -399,7 +465,7 @@ export async function renderDocumentPdf(
     }
   }
 
-  const verification = await readVerification(backend, args.document_id, String(header.company_id));
+  const verification = purchase ? null : await readVerification(backend, args.document_id, String(header.company_id));
   if (verification !== null) input.verification = verification;
 
   const countryLabels = await readCountryLabels(backend, header.country, header.language);

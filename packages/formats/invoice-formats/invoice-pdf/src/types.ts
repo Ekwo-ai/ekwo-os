@@ -23,7 +23,15 @@ export type IsoDate = string;
 export interface DocumentHeaderRow {
   document_id?: string | null;
   company_id?: string | null;
-  /** `sale_invoice` or `sale_credit_note`. Anything else is refused: this package renders what a seller issues. */
+  /**
+   * `sale_invoice` or `sale_credit_note`; or `purchase_invoice` or
+   * `purchase_credit_note`, rendered as the note a buyer hands a supplier who
+   * issues no invoice. Anything else is refused.
+   *
+   * The `seller_*` columns are the company whose books these are and the
+   * `buyer_*` columns its contact, on a purchase too: the company is then the
+   * buyer, and the contact the supplier.
+   */
   doc_type: string;
   /** `draft`, `posted` or `cancelled`. A draft is titled as one; a cancelled document says so under its title. */
   state?: string | null;
@@ -199,6 +207,13 @@ export interface InvoiceLabels {
   creditNote: string;
   draftInvoice: string;
   draftCreditNote: string;
+  /** The title of a purchase from a supplier who issues no invoice, and of what corrects one. */
+  purchaseNote: string;
+  purchaseNoteCorrection: string;
+  draftPurchaseNote: string;
+  draftPurchaseNoteCorrection: string;
+  /** Under the title of a purchase note: the sentence that keeps it from being taken for an invoice. */
+  notAnInvoice: string;
   cancelled: string;
   /**
    * The status of a quote or an order, as a screen shows it beside the
@@ -221,6 +236,8 @@ export interface InvoiceLabels {
   projectReference: string;
   supplierReference: string;
   billTo: string;
+  /** Above the supplier of a purchase note, where an invoice says {@link billTo}. */
+  supplier: string;
   deliverTo: string;
   vatNumber: string;
   registrationNumber: string;
@@ -393,7 +410,7 @@ export interface InvoiceCredit {
 /** What {@link renderInvoicePdf} returns. */
 export interface RenderedInvoicePdf {
   file: Uint8Array;
-  /** `invoice-<number>.pdf`, `credit-note-<number>.pdf`, or `draft-…` without a number. */
+  /** `invoice-<number>.pdf`, `credit-note-<number>.pdf`, `purchase-note-<number>.pdf`, `purchase-note-correction-<number>.pdf`, or `draft-…` without a number. */
   filename: string;
   /** The title printed and written in the metadata: `Invoice INV-1`. */
   title: string;

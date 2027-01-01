@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **The purchase note.** A `purchase_invoice` or `purchase_credit_note` without
+  tax is rendered as the note a buyer hands a supplier who issues no invoice:
+  its own titles, `notAnInvoice` under them, the contact under `supplier`, and no
+  tax printed. One that charges tax is refused, `taxed_purchase_note`, and
+  `renderFacturXPdf()` refuses every purchase. `InvoiceLabels` has six more
+  words, in the five languages.
 - **`forLanguage(sets, tag)`**: the rule `labelsFor()` chooses a set of words
   by — the whole tag, then its language — for any sets keyed by language, so
   that a caller choosing among words of its own (a country's, in

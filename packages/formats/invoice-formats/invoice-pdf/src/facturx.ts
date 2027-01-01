@@ -16,7 +16,8 @@
  * README records the run, which `npm run invoice-pdf:verapdf` repeats.
  */
 
-import { renderInvoicePdf } from './render.js';
+import { InvoicePdfError } from './errors.js';
+import { isPurchase, renderInvoicePdf } from './render.js';
 import type { InvoicePdfInput, InvoicePdfOptions, RenderedInvoicePdf } from './types.js';
 
 /** The Factur-X profiles, under the names `@ekwo-ai/invoice-formats/factur-x` gives them. */
@@ -40,6 +41,9 @@ export interface FacturXPdfOptions extends InvoicePdfOptions {
 
 /** Renders the PDF and hands it, with the XML, to `options.embed`. The result is a PDF/A-3 with its CII inside. */
 export async function renderFacturXPdf(input: InvoicePdfInput, options: FacturXPdfOptions): Promise<RenderedInvoicePdf> {
+  if (isPurchase(input.header)) {
+    throw new InvoicePdfError('not_a_sale_document', `a ${input.header.doc_type} is rendered as a purchase note, which is not an invoice and carries no invoice XML`);
+  }
   const { xml, profile, embed, ...rest } = options;
   const rendered = await renderInvoicePdf(input, rest);
   const file = await embed(rendered.file, xml, {
