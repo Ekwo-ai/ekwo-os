@@ -18,6 +18,7 @@ import { PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildServer } from '../../packages/mcp/src/index.js';
 import type { LogoFetch } from '../../packages/core/src/index.js';
+import { pdfText } from '../../packages/formats/invoice-formats/invoice-pdf/test/pdf-text.js';
 import { pngLogo } from '../../packages/formats/invoice-formats/invoice-pdf/test/fixtures.js';
 import { packIssuing, sale, seller, type Seller } from '../../modules/einvoicing/tests/helpers.js';
 import { freshDatabase, one } from '../helpers/db.js';
@@ -140,6 +141,15 @@ describe('render_invoice_pdf', () => {
     const refused = await render({ document_id: draft, factur_x: true });
     expect(refused.isError).toBe(true);
     expect(refused.content[0]?.text).toMatch(/^document_not_posted: /);
+  });
+
+  it('names on a credit note the invoice it credits', async () => {
+    const invoice = await sale(db, s);
+    const { number } = await one<{ number: string }>(db, `select number from documents where id = $1`, [invoice]);
+    const printed = async (documentId: string): Promise<string> =>
+      (await pdfText(pdfOf((await render({ document_id: documentId })).content))).flat().join('\n');
+    expect(await printed(await sale(db, s, { docType: 'sale_credit_note', credits: invoice }))).toContain(number);
+    expect(await printed(await sale(db, s, { docType: 'sale_credit_note' }))).not.toContain(number);
   });
 
   it('prints in the accent colour and on the logo side the company chose, and in the default once they are cleared', async () => {

@@ -82,6 +82,7 @@ that is null is not printed; nothing is filled in for it.
 | `lines` | `document_line_items` | `item_name`, `seller_item_identifier`, `item_description`, `quantity` and `unit_code`, `unit_price` (marked `*` where `unit_price_includes_tax`), `discount_percent`, `vat_rate`, `amount_untaxed`. A `section` line is a heading across the table, a `note` line a sentence across it. |
 | `taxes` | `document_tax_summary` | `tax_name`, `tax_rate`, `base_amount`, `tax_charged` — what the customer pays — and `exemption_reason` under its group. Not `legal_reference`, written for whoever reviews a pack and not for a customer. |
 | `mentions` | `document_legal_mentions` | `text`, already in the document's language and valid on its date, in the order of `sequence`. |
+| `preceding` | — | The document a credit note corrects, `{ number, issueDate }` (BT-25, BT-26): printed under the number. No view carries it; `renderDocumentPdf()` reads it from `documents.reversed_document_id`. |
 | `logo` | — | The bytes of the logo, PNG or JPEG. A PNG's transparency is flattened on white. `document_header.seller_logo_url` is never fetched here: the caller fetches it, or not. |
 | `verification` | — | The tax authority's verification of the invoice, where it has one: the QR code of `url` (ISO/IEC 18004, bytes in UTF-8, at `errorCorrection`, `M` by default, `sizeMm` wide, 30 by default, with a quiet zone of at least four modules or `quietZoneMm`), and beside it a `heading`, `fields` — each a label and a value, a `datetime` written in UTC — and `notes`. A heading or a label that is a key of the labels is printed in the caller's words; anything else is printed as it is, which is how a country's prescribed words arrive. |
 
@@ -359,8 +360,6 @@ charge on the document, which they do not.
 
 What the views do not carry yet, and the page therefore cannot print:
 
-- **BT-25, BT-26**: the invoice a credit note credits, and its date (only
-  `documents.reversed_document_id` has it);
 - **BT-45, BT-56, BT-57**: the buyer's trading name beside its legal name,
   its contact person and its phone;
 - **BT-76, BT-79, BT-70**: a second line and a region for the delivery

@@ -31,6 +31,7 @@ export const GERMAN_LABELS: InvoiceLabels = {
   contractReference: 'Vertrag',
   projectReference: 'Projekt',
   supplierReference: 'Unsere Referenz',
+  correctedDocument: 'Berichtigtes Dokument',
   billTo: 'Rechnung an',
   supplier: 'Lieferant',
   deliverTo: 'Lieferung an',

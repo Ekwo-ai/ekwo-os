@@ -31,6 +31,7 @@ export const SPANISH_LABELS: InvoiceLabels = {
   contractReference: 'Contrato',
   projectReference: 'Proyecto',
   supplierReference: 'Nuestra referencia',
+  correctedDocument: 'Documento rectificado',
   billTo: 'Facturar a',
   supplier: 'Proveedor',
   deliverTo: 'Entregar a',

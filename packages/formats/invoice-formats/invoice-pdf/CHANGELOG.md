@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **A credit note names the invoice it corrects.** `preceding: { number,
+  issueDate }` is printed under the number of a credit note, and of the
+  correction of a purchase note, under the new word `correctedDocument`.
 - **The purchase note.** A `purchase_invoice` or `purchase_credit_note` without
   tax is rendered as the note a buyer hands a supplier who issues no invoice:
   its own titles, `notAnInvoice` under them, the contact under `supplier`, and no

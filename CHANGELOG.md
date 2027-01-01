@@ -170,6 +170,10 @@ somewhere has already run it.
   `20261229070000`, replaces `contracts.recurring_yearly()` with the same
   signature; `ekwo migrate` applies it, and no amount of the books changes.
 
+- **The PDF of a credit note names the invoice it credits**, by its number and
+  its date, where the credit note says which; the correction of a purchase note
+  does the same. The electronic invoice already did. No migration.
+
 - **A note or payment terms of several lines keep their lines as written.** The
   indentation of the file was added to every line after the first, in each
   format written in UBL (Peppol BIS Billing 3.0, XRechnung, PINT AE, the

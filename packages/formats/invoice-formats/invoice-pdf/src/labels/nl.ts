@@ -31,6 +31,7 @@ export const DUTCH_LABELS: InvoiceLabels = {
   contractReference: 'Contract',
   projectReference: 'Project',
   supplierReference: 'Onze referentie',
+  correctedDocument: 'Gecorrigeerd document',
   billTo: 'Factuur aan',
   supplier: 'Leverancier',
   deliverTo: 'Leveren aan',

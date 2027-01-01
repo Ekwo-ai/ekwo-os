@@ -244,6 +244,7 @@ function refuseRightToLeftAnywhere(input: InvoicePdfInput, labels: InvoiceLabels
     for (const [key, value] of Object.entries(tax)) check(value, `document_tax_summary[${i}].${key}`);
   });
   (input.mentions ?? []).forEach((mention, i) => check(mention.text, `document_legal_mentions[${i}].text`));
+  check(input.preceding?.number, 'preceding.number');
   const verification = input.verification ?? null;
   if (verification !== null) {
     check(verification.heading, 'verification.heading');
@@ -427,9 +428,12 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     }
   }
   rightY -= 6;
+  const corrected = credit ? text(input.preceding?.number) : null;
+  const correctedOn = text(input.preceding?.issueDate);
   const meta: [string, string | null][] = [
     [labels.number, number],
     [labels.date, f.date(documentDate)],
+    [labels.correctedDocument, corrected === null || correctedOn === null ? corrected : `${corrected}\n${f.date(correctedOn)}`],
     [labels.dueDate, text(header.due_date) === null || credit ? null : f.date(text(header.due_date) as string)],
     [labels.deliveryDate, text(header.delivery_date) === null ? null : f.date(text(header.delivery_date) as string)],
     [labels.taxPointDate, text(header.tax_point_date) === null ? null : f.date(text(header.tax_point_date) as string)],

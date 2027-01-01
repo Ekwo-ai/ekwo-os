@@ -45,7 +45,7 @@ import {
 } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { fiscalRegime, type ClearancePrinted, type FiscalRegime } from '../einvoicing/fiscalisation.js';
 import { EINVOICE_FORMATS, type EinvoiceViolation } from '../einvoicing/formats.js';
-import { readEinvoiceSource, supplierAccountOf } from '../einvoicing/issue.js';
+import { precedingOf, readEinvoiceSource, supplierAccountOf } from '../einvoicing/issue.js';
 import { BooksError, backendSupports, type Backend, type Row } from './backend.js';
 import { onlyVisible } from './shared.js';
 
@@ -92,7 +92,7 @@ const MENTIONS = [
   'legal_reference',
 ];
 
-/** The four views of one document. */
+/** The four views of one document, and the document it corrects, which no view carries. */
 export async function readDocumentForPdf(
   backend: Backend,
   documentId: string,
@@ -106,7 +106,7 @@ export async function readDocumentForPdf(
     `document ${documentId}`,
   );
   const where = [{ column: 'document_id', op: 'eq' as const, value: documentId }];
-  const [lines, taxes, mentions] = await Promise.all([
+  const [lines, taxes, mentions, corrects] = await Promise.all([
     backend.select<Row>({ table: 'document_line_items', columns: LINES, where, order: [{ column: 'sequence' }] }),
     backend.select<Row>({ table: 'document_tax_summary', columns: TAXES, where, order: [{ column: 'tax_code' }] }),
     backend.select<Row>({
@@ -115,12 +115,18 @@ export async function readDocumentForPdf(
       where,
       order: [{ column: 'sequence' }, { column: 'code' }],
     }),
+    backend.select<{ reversed_document_id: string | null }>({
+      table: 'documents',
+      columns: ['reversed_document_id'],
+      where: [{ column: 'id', op: 'eq', value: documentId }],
+    }),
   ]);
   return {
     header: header as unknown as DocumentHeaderRow,
     lines: lines as unknown as DocumentLineRow[],
     taxes: taxes as unknown as DocumentTaxRow[],
     mentions: mentions as unknown as DocumentLegalMentionRow[],
+    preceding: await precedingOf(backend, corrects[0]?.reversed_document_id ?? null),
   };
 }
 

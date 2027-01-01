@@ -235,6 +235,8 @@ export interface InvoiceLabels {
   contractReference: string;
   projectReference: string;
   supplierReference: string;
+  /** What a credit note or the correction of a purchase note corrects: its number and its date. */
+  correctedDocument: string;
   billTo: string;
   /** Above the supplier of a purchase note, where an invoice says {@link billTo}. */
   supplier: string;
@@ -369,6 +371,12 @@ export interface InvoicePdfInput {
   lines: readonly DocumentLineRow[];
   taxes: readonly DocumentTaxRow[];
   mentions?: readonly DocumentLegalMentionRow[];
+  /**
+   * The document a credit note corrects (BT-25, BT-26), which the header does
+   * not carry. Printed on a credit note and on the correction of a purchase
+   * note; absent or null, nothing is printed for it.
+   */
+  preceding?: { number: string; issueDate?: IsoDate | null } | null;
   /** PNG, or RGB or grey JPEG, bytes; a PNG's transparency is flattened on white. Never a URL: this package fetches nothing. */
   logo?: Uint8Array | ArrayBuffer | null;
   /** The QR code of the authority's verification, and its lines; absent or null, nothing is printed for it. */

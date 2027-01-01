@@ -31,6 +31,7 @@ export const FRENCH_LABELS: InvoiceLabels = {
   contractReference: 'Contrat',
   projectReference: 'Projet',
   supplierReference: 'Notre référence',
+  correctedDocument: 'Document rectifié',
   billTo: 'Facturé à',
   supplier: 'Fournisseur',
   deliverTo: 'Livré à',

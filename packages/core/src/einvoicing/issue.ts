@@ -150,18 +150,20 @@ export async function readEinvoiceSource(backend: Backend, documentId: string): 
     }),
   ]);
 
-  let preceding: EinvoiceSource['preceding'] = null;
-  const credited = documents[0]?.reversed_document_id ?? null;
-  if (credited !== null) {
-    const [original] = await backend.select<{ number: string | null; document_date: string | null }>({
-      table: 'documents',
-      columns: ['number', 'document_date::text'],
-      where: [{ column: 'id', op: 'eq', value: credited }],
-    });
-    if (original?.number) preceding = { number: original.number, issueDate: original.document_date ?? null, documentId: credited };
-  }
+  const preceding = await precedingOf(backend, documents[0]?.reversed_document_id ?? null);
   const accounting = documents[0] === undefined ? null : await accountingOf(backend, documents[0], header, taxes);
   return { header, lines: lines.map(withNetPrice), taxes: await withTreatments(backend, taxes), preceding, issuedAt: generatedNow(), accounting };
+}
+
+/** The invoice a credit note credits, by its number and its date; null where it credits none, or one without a number. */
+export async function precedingOf(backend: Backend, credited: string | null): Promise<EinvoiceSource['preceding']> {
+  if (credited === null) return null;
+  const [original] = await backend.select<{ number: string | null; document_date: string | null }>({
+    table: 'documents',
+    columns: ['number', 'document_date::text'],
+    where: [{ column: 'id', op: 'eq', value: credited }],
+  });
+  return original?.number ? { number: original.number, issueDate: original.document_date ?? null, documentId: credited } : null;
 }
 
 /** A line whose price was keyed with its tax in it, with the net price its base makes, which every format states. */

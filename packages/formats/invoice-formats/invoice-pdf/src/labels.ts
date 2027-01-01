@@ -40,6 +40,7 @@ export const ENGLISH_LABELS: InvoiceLabels = {
   contractReference: 'Contract',
   projectReference: 'Project',
   supplierReference: 'Our reference',
+  correctedDocument: 'Corrected document',
   billTo: 'Bill to',
   supplier: 'Supplier',
   deliverTo: 'Deliver to',

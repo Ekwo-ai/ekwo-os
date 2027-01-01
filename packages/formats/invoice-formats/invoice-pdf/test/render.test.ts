@@ -260,6 +260,25 @@ describe('a long invoice', () => {
   });
 });
 
+describe('the document a credit note corrects', () => {
+  const preceding = { number: 'INV-2026-0039', issueDate: '2026-03-02' };
+  const printed = async (input: InvoicePdfInput): Promise<string> => (await renderInvoicePdf({ ...input, preceding })).text.flat().join('\n');
+
+  it('is printed by its number and its date, on a credit note and on the correction of a purchase note', async () => {
+    for (const input of [englishInvoice({ header: englishHeader({ doc_type: 'sale_credit_note' }) }), purchaseNote({ doc_type: 'purchase_credit_note' })]) {
+      const page = await printed(input);
+      expect(page).toContain(ENGLISH_LABELS.correctedDocument);
+      expect(page).toMatch(/INV-2026-0039\nMar 2, 2026/);
+    }
+  });
+
+  it('is printed on no invoice, and not at all where none is given', async () => {
+    expect(await printed(englishInvoice())).not.toContain(ENGLISH_LABELS.correctedDocument);
+    const alone = await renderInvoicePdf(englishInvoice({ header: englishHeader({ doc_type: 'sale_credit_note' }) }));
+    expect(alone.text.flat()).not.toContain(ENGLISH_LABELS.correctedDocument);
+  });
+});
+
 describe('a purchase from a supplier who issues no invoice', () => {
   it('is a purchase note of the company, which says it is not an invoice', async () => {
     const rendered = await renderInvoicePdf(purchaseNote());
