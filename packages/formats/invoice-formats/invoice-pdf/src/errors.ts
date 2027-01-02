@@ -1,6 +1,6 @@
 /** Why a document could not be rendered. Each code is a refusal, never a guess. */
 export type InvoicePdfErrorCode =
-  /** Neither a sale nor a purchase, invoice or credit note; or a purchase asked as a Factur-X invoice. */
+  /** Neither a sale nor a purchase, invoice or credit note; or a purchase note asked as a Factur-X invoice. */
   | 'not_a_sale_document'
   /** A purchase that charges tax, and is not self-billed: a purchase note prints none, and its supplier invoices it. */
   | 'taxed_purchase_note'

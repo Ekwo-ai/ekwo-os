@@ -122,7 +122,8 @@ printed, and the sentence that says why is the one of its row.
 
 Whether the supplier agreed to it is the caller's to know, and so is its account,
 as above. `renderDocumentPdf()` of `@ekwo-ai/core` asks the `einvoicing` module.
-`renderFacturXPdf()` refuses every purchase.
+`renderFacturXPdf()` takes it with the XML of type `389` or `261`, and refuses a
+purchase note.
 
 ## Words and languages
 
@@ -326,7 +327,7 @@ An `InvoicePdfError` with a `code`, before anything is drawn wrong:
 
 | Code | When |
 |---|---|
-| `not_a_sale_document` | A quote, an order; or a purchase handed to `renderFacturXPdf()`. |
+| `not_a_sale_document` | A quote, an order; or a purchase note handed to `renderFacturXPdf()`. |
 | `taxed_purchase_note` | A purchase whose `amount_tax` is not zero, and that is not `selfBilled`. |
 | `missing_field` | No currency, no date, no total, a tax group without its base or its tax. |
 | `invalid_value` | A sale said to be `selfBilled`; a figure that is not a decimal, a currency that is not ISO 4217, a date that is not `YYYY-MM-DD`; a theme colour that is not `#rrggbb`, a logo position that is neither `left` nor `right`. |

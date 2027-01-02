@@ -14,12 +14,12 @@ All notable changes to this project are documented here. The format follows
   `purchase_credit_note` is rendered as the invoice or credit note the buyer
   issues in the name of its supplier: with its taxes, and `selfBilling` under the
   title, in the words of Directive 2006/112/EC in the five languages. Refused on
-  a sale, `invalid_value`.
+  a sale, `invalid_value`. `renderFacturXPdf()` takes it.
 - **The purchase note.** A `purchase_invoice` or `purchase_credit_note` without
   tax is rendered as the note a buyer hands a supplier who issues no invoice:
   its own titles, `notAnInvoice` under them, the contact under `supplier`, and no
   tax printed. One that charges tax is refused, `taxed_purchase_note`, and
-  `renderFacturXPdf()` refuses every purchase. `InvoiceLabels` has six more
+  `renderFacturXPdf()` refuses it. `InvoiceLabels` has six more
   words, in the five languages.
 - **`forLanguage(sets, tag)`**: the rule `labelsFor()` chooses a set of words
   by — the whole tag, then its language — for any sets keyed by language, so

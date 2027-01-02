@@ -30,7 +30,7 @@ export type VatCategory = 'S' | 'Z' | 'E' | 'AE' | 'K' | 'G' | 'O';
 export type Profile = 'minimum' | 'basic-wl' | 'basic' | 'en16931' | 'extended';
 
 /** Document type codes of UNTDID 1001 accepted by Factur-X. */
-export type DocumentType = 'invoice' | 'credit-note' | 'corrected-invoice' | 'self-billed-invoice' | 'prepayment-invoice';
+export type DocumentType = 'invoice' | 'credit-note' | 'corrected-invoice' | 'self-billed-invoice' | 'self-billed-credit-note' | 'prepayment-invoice';
 
 export interface PostalAddress {
   line1: string;

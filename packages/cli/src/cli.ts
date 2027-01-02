@@ -452,7 +452,8 @@ ${bold('Keeping books')} ${dim('(each verb is one function the MCP server calls 
   --out <file>              einvoice validate, issue. Also write the file there.
                             doc pdf. Write the PDF there rather than under its
                             own name in the current directory.
-  --factur-x                doc pdf. Embed the CII of a posted sale: the PDF is
+  --factur-x                doc pdf. Embed the CII of a posted sale, or of a
+                            purchase issued for its supplier: the PDF is
                             a Factur-X (EN 16931) PDF/A-3; the rules it breaks
                             end on exit code 1.
   --page-size A4|Letter     doc pdf. A4 unless Letter is asked for.

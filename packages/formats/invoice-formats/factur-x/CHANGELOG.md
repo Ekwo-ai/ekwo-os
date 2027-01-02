@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **The self-billed credit note.** `type: 'self-billed-credit-note'` is written as
+  `261`, beside `self-billed-invoice` (`389`): the document a buyer issues in the
+  name of its supplier, who stays the seller of the file.
 - **The deliver-to address.** `Invoice.deliveryAddress` (BG-15) is written as
   a `ShipToTradeParty` with its postal address, before the delivery date, as
   the schema orders them, from BASIC WL up. Left out, the file is unchanged.

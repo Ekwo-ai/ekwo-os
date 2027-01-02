@@ -63,7 +63,8 @@ const validate = (profile: Profile, name: string, xml: string) => {
 
 // A continuous integration run always validates; a machine without xmllint skips.
 describe.skipIf(!hasXmllint && !process.env.CI)('generateCiiXml against the Factur-X schemas', () => {
-  const invoices = { example: exampleInvoice, domestic: domesticInvoice, 'example-filled': filled(exampleInvoice), 'domestic-filled': filled(domesticInvoice) };
+  const invoices = { example: exampleInvoice, domestic: domesticInvoice, 'example-filled': filled(exampleInvoice), 'domestic-filled': filled(domesticInvoice),
+    'self-billed': { ...filled(domesticInvoice), type: 'self-billed-credit-note' as const } };
 
   for (const profile of PROFILES) {
     it(`writes a valid ${profile} document`, () => {

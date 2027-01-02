@@ -23,6 +23,7 @@ export const DOCUMENT_TYPE_CODES: Readonly<Record<DocumentType, string>> = {
   'credit-note': '381',
   'corrected-invoice': '384',
   'self-billed-invoice': '389',
+  'self-billed-credit-note': '261',
   'prepayment-invoice': '386',
 };
 

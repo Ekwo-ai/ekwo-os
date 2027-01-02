@@ -136,8 +136,18 @@ somewhere has already run it.
   the taxes, and the mentions the country requires. A tax the buyer owes is
   printed without its rate. `einvoicing.check_self_billing()` decides, as it does
   for the electronic invoice, so the company has the module enabled; without an
-  agreement nothing changes. It is not a Factur-X invoice, and the acceptance
-  by the supplier is not recorded. No migration.
+  agreement nothing changes. The acceptance by the supplier is not recorded. No
+  migration.
+
+- **A self-billed invoice in Factur-X.** A company whose pack issues in
+  `factur-x-en16931` was refused the invoice of its supplier by
+  `format_without_self_billing`. `ekwo einvoice validate` and `issue` now write
+  it, with the type `389`, or `261` for a credit note, the supplier as its seller
+  and paid into its own account; `ekwo doc pdf --factur-x` embeds it. An invoice,
+  a credit note and one under a reverse charge were played against the
+  EN 16931 rules for CII published as 1.3.16, and none breaks one. What a
+  country asks of a self-billed invoice beyond the standard is not checked. No
+  migration.
 
 - **[The figures of a subscription business](docs/subscription-figures.md)**:
   what the recurring revenue, the churn, the movements and the net retention of
@@ -171,6 +181,10 @@ somewhere has already run it.
   refused.
 
 ### Fixed
+
+- **A Factur-X credit transfer without an account is reported**, `BR-61`, as it
+  is in the formats written in UBL. The file was called right, and a validator
+  refuses it: give the document or the company an account to be paid into.
 
 - **A schedule reads at the rhythm it had.** The recurring revenue, the churn
   and the movements of the `contracts` module read a schedule whose frequency an

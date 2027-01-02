@@ -10,6 +10,8 @@ import {
   type Backend,
   type EinvoiceTransport,
 } from '@ekwo-ai/core';
+import { readCii } from '@ekwo-ai/invoice-formats/factur-x';
+import { extractFacturX } from '@ekwo-ai/invoice-formats/factur-x/pdf';
 import { ENGLISH_LABELS } from '@ekwo-ai/invoice-formats/invoice-pdf';
 import { pdfText } from '../../../packages/formats/invoice-formats/invoice-pdf/test/pdf-text.js';
 import { asUser, EVERY_FEATURE_SINCE, expectError, freshDatabase, one } from '../../../tests/helpers/db.js';
@@ -28,6 +30,8 @@ import { packIssuing, sale, seller, type Seller } from './helpers.js';
 
 const PEPPOL = 'peppol-bis-3';
 const FACTUR_X = 'factur-x-en16931';
+/** A profile whose brick writes no invoice a buyer issues. */
+const SALES_ONLY = 'xrechnung';
 
 /** Where the supplier is paid, and where the company is: neither may stand for the other. */
 const SUPPLIER_ACCOUNT = 'BE68539007547034';
@@ -52,9 +56,9 @@ async function supplier(s: Seller = buyer): Promise<string> {
   return id;
 }
 
-const agree = (contactId: string, from: string, to?: string): Promise<unknown> =>
-  recordTaxCertificate(backend, {
-    company_id: buyer.companyId,
+const agree = (contactId: string, from: string, to?: string, s: Seller = buyer): Promise<unknown> =>
+  recordTaxCertificate(s === buyer ? backend : backendFor(db, s.accountantId), {
+    company_id: s.companyId,
     contact_id: contactId,
     kind: 'self_billing_agreement',
     reference: 'AGREEMENT-12',
@@ -254,10 +258,74 @@ describe('the PDF of a purchase', () => {
     await expect(page(await purchase(contactId, { supplierReference: 'F-2026-7' }))).rejects.toThrow(/^supplier_already_invoiced:/);
   });
 
-  it('is refused as a Factur-X invoice', async () => {
+  it('carries its Factur-X, once it is posted', async () => {
     const contactId = await supplier();
     await agree(contactId, '2026-01-01');
-    await expect(renderDocumentPdf(backend, { document_id: await purchase(contactId), factur_x: true })).rejects.toThrow(/^document_not_a_sale:/);
+    const pdf = (documentId: string) => renderDocumentPdf(backend, { document_id: documentId, factur_x: true });
+    const rendered = await pdf(await purchase(contactId));
+    expect(rendered.factur_x).toEqual({ profile: 'en16931', violations: [] });
+    const carried = await extractFacturX(rendered.file);
+    expect(readCii(carried!.xml).invoice).toMatchObject({ typeCode: '389', number: rendered.number });
+    await expect(pdf(await purchase(contactId, { post: false }))).rejects.toThrow(/^document_not_posted:/);
+  });
+});
+
+describe('a purchase issued in Factur-X', () => {
+  let platform: Seller;
+  let contactId: string;
+  const written = async (input: Purchase = {}): Promise<Record<string, unknown>> =>
+    validateEinvoice(backendFor(db, platform.accountantId), { document_id: await purchase(contactId, { s: platform, ...input }), include_file: true });
+
+  beforeAll(async () => {
+    platform = await seller(db, packIssuing(FACTUR_X), 'Demo Platform');
+    await db.query(
+      `with account as (
+         insert into bank_accounts (company_id, name, iban, currency_code)
+         select $1, 'Own account', $2, currency_code from companies where id = $1 returning id)
+       update companies set default_bank_account_id = (select id from account) where id = $1`,
+      [platform.companyId, COMPANY_ACCOUNT],
+    );
+    contactId = await supplier(platform);
+    await agree(contactId, '2026-01-01', '2026-06-30', platform);
+  });
+
+  it('names the supplier as the seller, the company as the buyer, and the supplier\'s account', async () => {
+    const answer = await written();
+    expect(answer['violations']).toEqual([]);
+    expect(answer['filename']).toMatch(/^self-billed-invoice-.*\.cii\.xml$/);
+    const { invoice } = readCii(String(answer['file']));
+    const country = platform.pack.manifest.country;
+    expect(invoice).toMatchObject({
+      kind: 'invoice',
+      typeCode: '389',
+      seller: { vatId: `${country}888888888` },
+      buyer: { name: 'Demo Platform', vatId: `${country}999999999` },
+    });
+    expect(answer['file']).toContain(SUPPLIER_ACCOUNT);
+    expect(answer['file']).not.toContain(COMPANY_ACCOUNT);
+  });
+
+  it('is a credit note of its own type, which names the invoice it credits', async () => {
+    const invoice = await purchase(contactId, { s: platform });
+    const { number } = await one<{ number: string }>(db, `select number from documents where id = $1`, [invoice]);
+    const answer = await written({ docType: 'purchase_credit_note', date: '2026-07-10', credits: invoice });
+    expect(answer['violations']).toEqual([]);
+    expect(readCii(String(answer['file'])).invoice).toMatchObject({ kind: 'credit_note', typeCode: '261' });
+    expect(answer['file']).toContain(`<ram:IssuerAssignedID>${number}</ram:IssuerAssignedID>`);
+  });
+
+  it('charges nothing where the buyer owes the tax, and says why', async () => {
+    const answer = await written({ owed: true });
+    expect(answer['violations']).toEqual([]);
+    expect(answer['file']).toContain('<ram:CategoryCode>AE</ram:CategoryCode>');
+    expect(answer['file']).toContain('<ram:TaxTotalAmount currencyID="EUR">0.00</ram:TaxTotalAmount>');
+  });
+
+  it('asks to be paid into no account where the books hold none of the supplier\'s', async () => {
+    await db.query(`update contacts set iban = null, account_scheme = null, account_identifier = null where id = $1`, [contactId]);
+    const answer = await written();
+    expect(answer['file']).not.toContain(COMPANY_ACCOUNT);
+    expect((answer['violations'] as { code: string }[]).map((each) => each.code)).toEqual(['BR-61']);
   });
 });
 
@@ -311,13 +379,10 @@ describe('a purchase this company may not issue', () => {
   });
 
   it('is issued in a profile no brick writes a self-billed invoice in', async () => {
-    const other = await seller(db, packIssuing(FACTUR_X), 'Platform Community');
+    const other = await seller(db, packIssuing(SALES_ONLY), 'Platform Community');
     const contactId = await supplier(other);
-    const as = backendFor(db, other.accountantId);
-    await recordTaxCertificate(as, {
-      company_id: other.companyId, contact_id: contactId, kind: 'self_billing_agreement', reference: 'A-1', valid_from: '2026-01-01',
-    });
-    await expect(validateEinvoice(as, { document_id: await purchase(contactId, { s: other }) })).rejects.toThrow(/^format_without_self_billing:/);
+    await agree(contactId, '2026-01-01', undefined, other);
+    await expect(validateEinvoice(backendFor(db, other.accountantId), { document_id: await purchase(contactId, { s: other }) })).rejects.toThrow(/^format_without_self_billing:/);
   });
 
   it('is asked of a schema that holds no agreement', async () => {

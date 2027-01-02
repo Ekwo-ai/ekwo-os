@@ -336,6 +336,12 @@ describe('a purchase the company invoices in the name of its supplier', () => {
     expect(drawn).toContain('Reverse charge');
   });
 
+  it('is handed to the Factur-X brick with its XML, which a purchase note is not', async () => {
+    const embed = async (pdf: Uint8Array, xml: string): Promise<Uint8Array> => new TextEncoder().encode(`${pdf.byteLength > 0} ${xml}`);
+    const { file } = await renderFacturXPdf(selfBilledInvoice(), { xml: '<x/>', embed });
+    expect(new TextDecoder().decode(file)).toBe('true <x/>');
+  });
+
   it('is titled as a draft without its number, and as a credit note when it credits', async () => {
     expect(await renderInvoicePdf(selfBilledInvoice({ state: 'draft' }))).toMatchObject({ title: ENGLISH_LABELS.draftInvoice, filename: 'draft-self-billed-invoice.pdf' });
     const credit = await renderInvoicePdf(selfBilledInvoice({ doc_type: 'purchase_credit_note' }));

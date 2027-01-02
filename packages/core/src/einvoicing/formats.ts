@@ -27,6 +27,7 @@ import { computeTotals, generateCiiXml, GUIDELINES } from '@ekwo-ai/invoice-form
 import type { Invoice, InvoiceLine, Party, VatCategory } from '@ekwo-ai/invoice-formats/factur-x';
 import {
   CUSTOMIZATION_ID as SELF_BILLING_CUSTOMIZATION_ID,
+  asSale,
   generateSelfBilling,
 } from '@ekwo-ai/invoice-formats/peppol-self-billing';
 import type { SelfBillingHeaderRow } from '@ekwo-ai/invoice-formats/peppol-self-billing';
@@ -292,7 +293,8 @@ function netPrice(line: Row): number {
   return discount === 0 ? price : (price * (100 - discount)) / 100;
 }
 
-function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
+/** `selfBilled`: the source is a purchase {@link writeSelfBilledFacturX} turned into the sale of its supplier. */
+function writeFacturX(source: EinvoiceSource, selfBilled = false): WrittenEinvoice {
   const { header } = source;
   const violations: EinvoiceViolation[] = [];
 
@@ -389,9 +391,11 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
   }
   if (lines.length === 0) throw new BooksError('einvoice_unwritable: the document has no line to invoice');
 
+  const credit = docType === 'sale_credit_note';
+  const kind = selfBilled ? (credit ? 'self-billed-credit-note' : 'self-billed-invoice') : credit ? 'credit-note' : 'invoice';
   const invoice: Invoice = {
     number,
-    type: docType === 'sale_credit_note' ? 'credit-note' : 'invoice',
+    type: kind,
     issueDate,
     currency,
     seller,
@@ -450,6 +454,9 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
       code: 'payment-means-missing',
       message: 'The books hold an account to pay into and no payment means code (BT-81): the account is not written.',
     });
+  }
+  if (iban === null && (means === '30' || means === '58')) {
+    violations.push({ code: 'BR-61', message: `Payment means ${means} is a credit transfer, and the books hold no account to transfer to.` });
   }
   if (means !== null || terms !== null || reference !== null) {
     invoice.payment = {};
@@ -516,9 +523,31 @@ function writeFacturX(source: EinvoiceSource): WrittenEinvoice {
   const safe = number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
   return {
     content: generateCiiXml(invoice, { profile: 'en16931' }),
-    filename: `${docType === 'sale_credit_note' ? 'credit-note' : 'invoice'}-${safe === '' ? 'document' : safe}.cii.xml`,
+    filename: `${kind}-${safe === '' ? 'document' : safe}.cii.xml`,
     violations,
   };
+}
+
+/**
+ * The invoice a buyer issues in the name of its supplier (BT-3 `389`, `261`):
+ * the purchase as the sale its supplier would have invoiced, by the function
+ * the Peppol brick turns it with, paid into the supplier's account alone.
+ */
+function writeSelfBilledFacturX(source: EinvoiceSource): WrittenEinvoice {
+  const docType = text(source.header['doc_type']);
+  if (docType !== 'purchase_invoice' && docType !== 'purchase_credit_note') {
+    throw new BooksError(`einvoice_unwritable: a ${docType ?? 'document'} is not a document its buyer issues: only a purchase invoice and a purchase credit note are`);
+  }
+  const account = source.supplierAccount ?? null;
+  const sale = asSale(source.header as unknown as SelfBillingHeaderRow, docType === 'purchase_invoice' ? 'sale_invoice' : 'sale_credit_note', undefined);
+  const header: Row = {
+    ...sale,
+    payee_iban: account?.iban ?? null,
+    payee_bic: account?.bic ?? null,
+    payee_account_scheme: account === null ? null : account.iban === null ? 'account-number' : 'iban',
+    payee_account_identifier: account?.iban ?? account?.account ?? null,
+  };
+  return writeFacturX({ ...source, header }, true);
 }
 
 const FACTUR_X_EN16931: EinvoiceFormat = {
@@ -527,7 +556,12 @@ const FACTUR_X_EN16931: EinvoiceFormat = {
   syntax: 'UN/CEFACT CII D16B',
   mediaType: 'application/xml',
   specification: GUIDELINES.en16931,
-  write: writeFacturX,
+  write: (source) => writeFacturX(source),
+  selfBilling: {
+    brick: '@ekwo-ai/invoice-formats/factur-x',
+    specification: GUIDELINES.en16931,
+    write: writeSelfBilledFacturX,
+  },
 };
 
 // ---------------------------------------------------------------------------

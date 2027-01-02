@@ -469,7 +469,8 @@ function assertPurchaseNote({ header, taxes }: InvoicePdfInput, what: string): v
 /**
  * Renders the PDF of a sale invoice or credit note from the views, and
  * records nothing; a purchase is rendered as the invoice the company issues in
- * the name of its supplier, as a purchase note, or refused (`asPurchase`). With `factur_x`, the document must be a posted sale: the
+ * the name of its supplier, as a purchase note, or refused (`asPurchase`). With `factur_x`, the document must be a posted sale, or a
+ * posted purchase the company invoices in the name of its supplier: the
  * CII is written from the books by the same adapter `einvoicing` uses, its
  * broken rules are returned, and the XML is embedded all the same — a check
  * that found something, which the caller reports.
@@ -481,13 +482,13 @@ export async function renderDocumentPdf(
 ): Promise<DocumentPdf> {
   const read: InvoicePdfInput = await readDocumentForPdf(backend, args.document_id);
   const purchase = isPurchase(read.header);
-  if (purchase && args.factur_x === true) {
+  const input = purchase ? await asPurchase(backend, read, args.document_id) : read;
+  if (purchase && input.selfBilled !== true && args.factur_x === true) {
     throw new BooksError(
-      `document_not_a_sale: ${read.header.doc_type} ${read.header.number ?? args.document_id} is not a sale, and only a sale is a Factur-X invoice of this company.`,
-      { hint: 'Without --factur-x a purchase is rendered as the invoice its supplier agreed to have the company issue, or as the purchase note of a supplier who issues none.' },
+      `document_not_a_sale: ${read.header.doc_type} ${read.header.number ?? args.document_id} is rendered as a purchase note, which is not an invoice and carries no Factur-X.`,
+      { hint: 'Without --factur-x the purchase note is rendered.' },
     );
   }
-  const input = purchase ? await asPurchase(backend, read, args.document_id) : read;
   const { header } = input;
 
   let logo = 'none';
@@ -528,7 +529,10 @@ export async function renderDocumentPdf(
       }
       const format = EINVOICE_FORMATS['factur-x-en16931'];
       if (format === undefined) throw new BooksError('format_without_brick: no brick writes factur-x-en16931 in this release.');
-      const written = format.write(await readEinvoiceSource(backend, args.document_id));
+      const source = await readEinvoiceSource(backend, args.document_id);
+      const writer = purchase ? format.selfBilling : format;
+      if (writer === undefined) throw new BooksError('format_without_self_billing: no brick writes a self-billed invoice in factur-x-en16931 in this release.');
+      const written = writer.write(purchase ? { ...source, supplierAccount: await supplierAccountOf(backend, args.document_id) } : source);
       factur = { profile: 'en16931', violations: written.violations };
       rendered = await renderFacturXPdf(input, { ...options, xml: written.content, profile: 'en16931', embed: embedFacturX });
     } else {

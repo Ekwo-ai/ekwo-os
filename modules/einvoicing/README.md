@@ -287,17 +287,19 @@ the company may, and `record_issue()` asks it for every purchase:
   supplier's own number (`supplier_reference`) is an invoice received, or
   `supplier_already_invoiced`.
 
-The profile is still the one of the company's pack. One is written for a
+The profile is still the one of the company's pack. Two are written for a
 purchase today: `peppol-bis-3`, as Peppol BIS Self-Billing 3.0, by
-[`@ekwo-ai/invoice-formats/peppol-self-billing`](../../packages/formats/invoice-formats/peppol-self-billing/README.md).
-In any other, `format_without_self_billing`. The supplier is paid into the
+[`@ekwo-ai/invoice-formats/peppol-self-billing`](../../packages/formats/invoice-formats/peppol-self-billing/README.md),
+and `factur-x-en16931`, as the same Factur-X with the type `389`, or `261` for a
+credit note, and the supplier as its seller. In any other, `format_without_self_billing`. The supplier is paid into the
 account the purchase names, else the one of its contact, never into the
 company's own.
 
 `ekwo doc pdf <purchase>` prints the same invoice, for a supplier who reads a
 page: `renderDocumentPdf()` asks the same function, and the page carries the
 mention "Self-billing" in the language of the document. It needs no profile, so a
-company whose pack issues in another format than Peppol has it too.
+company whose pack issues in a format that writes no self-billed invoice has it
+too. With `--factur-x` it carries the XML.
 
 What stays with the two parties and their accountant:
 

@@ -49,8 +49,9 @@ const KINDS: Readonly<Record<string, { sale: string; typeCode: string }>> = {
  * The purchase, as the sale its supplier would have invoiced: the contact is
  * the seller, the company the buyer. The columns are named one by one, so
  * that nothing of the company is left standing on the side of the supplier.
+ * Exported for the writer of another format that carries a self-billed invoice.
  */
-function asSale(header: SelfBillingHeaderRow, sale: string, account: SelfBillingOptions['supplierAccount']): DocumentHeaderRow {
+export function asSale(header: SelfBillingHeaderRow, sale: string, account: SelfBillingOptions['supplierAccount']): DocumentHeaderRow {
   return {
     ...header,
     doc_type: sale,
