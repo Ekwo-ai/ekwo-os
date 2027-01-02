@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/cfonb120",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Deprecated: re-exports @ekwo-ai/bank-statement-formats/cfonb120, where this format now lives. Import that subpath instead.",
   "keywords": [
     "cfonb",
@@ -46,7 +46,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ekwo-ai/bank-statement-formats": "^0.38.0"
+    "@ekwo-ai/bank-statement-formats": "^0.39.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
