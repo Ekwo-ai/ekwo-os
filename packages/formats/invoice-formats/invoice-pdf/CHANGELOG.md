@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 - **A credit note names the invoice it corrects.** `preceding: { number,
   issueDate }` is printed under the number of a credit note, and of the
   correction of a purchase note, under the new word `correctedDocument`.
+- **The self-billed invoice.** With `selfBilled: true`, a `purchase_invoice` or
+  `purchase_credit_note` is rendered as the invoice or credit note the buyer
+  issues in the name of its supplier: with its taxes, and `selfBilling` under the
+  title, in the words of Directive 2006/112/EC in the five languages. Refused on
+  a sale, `invalid_value`.
 - **The purchase note.** A `purchase_invoice` or `purchase_credit_note` without
   tax is rendered as the note a buyer hands a supplier who issues no invoice:
   its own titles, `notAnInvoice` under them, the contact under `supplier`, and no

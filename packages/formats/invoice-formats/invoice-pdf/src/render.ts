@@ -39,8 +39,9 @@ import type {
 } from './types.js';
 
 /**
- * A purchase, rendered as a purchase note: the company is the buyer and issues
- * it, its contact is the supplier, and nothing on it speaks of a tax.
+ * A purchase: the company is the buyer and issues the page, its contact is the
+ * supplier. It is a purchase note, on which nothing speaks of a tax, unless the
+ * caller says the company invoices it in the name of its supplier.
  */
 export const isPurchase = (header: DocumentHeaderRow): boolean => header.doc_type === 'purchase_invoice' || header.doc_type === 'purchase_credit_note';
 
@@ -182,9 +183,9 @@ async function paragraph(
   return top - y;
 }
 
-function titleOf(header: DocumentHeaderRow, labels: InvoiceLabels): string {
+function titleOf(header: DocumentHeaderRow, labels: InvoiceLabels, note: boolean): string {
   const credit = isCredit(header);
-  if (isPurchase(header)) {
+  if (note) {
     if (header.state === 'draft') return credit ? labels.draftPurchaseNoteCorrection : labels.draftPurchaseNote;
     return credit ? labels.purchaseNoteCorrection : labels.purchaseNote;
   }
@@ -192,9 +193,10 @@ function titleOf(header: DocumentHeaderRow, labels: InvoiceLabels): string {
   return credit ? labels.creditNote : labels.invoice;
 }
 
-function filenameOf(header: DocumentHeaderRow): string {
+function filenameOf(header: DocumentHeaderRow, note: boolean): string {
   const credit = isCredit(header);
-  const kind = isPurchase(header) ? (credit ? 'purchase-note-correction' : 'purchase-note') : credit ? 'credit-note' : 'invoice';
+  const invoice = `${isPurchase(header) ? 'self-billed-' : ''}${credit ? 'credit-note' : 'invoice'}`;
+  const kind = note ? (credit ? 'purchase-note-correction' : 'purchase-note') : invoice;
   const number = text(header.number);
   const safe = (number ?? '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '');
   if (header.state === 'draft' || safe === '') return `draft-${kind}.pdf`;
@@ -268,7 +270,9 @@ interface Column {
  * the four views — or of a purchase without tax, as the note a buyer hands a
  * supplier who issues no invoice: titled as one, said not to be an invoice,
  * the supplier where the customer is, and no column, summary or total of a
- * tax. Whether the supplier issues invoices is the caller's to know. Refuses,
+ * tax. With `selfBilled`, a purchase is the invoice the company issues in the
+ * name of its supplier: titled as one, with its taxes, and saying so. Whether
+ * the supplier issues invoices, or agreed not to, is the caller's to know. Refuses,
  * with an {@link InvoicePdfError}, what it cannot print honestly: another kind
  * of document, a missing currency, a figure that is not a decimal, a character
  * no font has, text written right to left.
@@ -277,11 +281,16 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
   const { header } = input;
   const purchase = isPurchase(header);
   const credit = isCredit(header);
+  const selfBilled = input.selfBilled === true;
+  const purchaseNote = purchase && !selfBilled;
   if (!purchase && header.doc_type !== 'sale_invoice' && header.doc_type !== 'sale_credit_note') {
     throw new InvoicePdfError(
       'not_a_sale_document',
       `a ${String(header.doc_type)} is neither a sale nor a purchase, invoice or credit note, which are what this package renders`,
     );
+  }
+  if (selfBilled && !purchase) {
+    throw new InvoicePdfError('invalid_value', `a ${header.doc_type} is not self-billed by this company: only a purchase is invoiced by its buyer`);
   }
   const locale = options.locale ?? text(header.language) ?? 'en';
   const words = labelsFor(locale);
@@ -302,7 +311,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     throw new InvoicePdfError('missing_field', 'the document has no total: amount_untaxed, amount_tax and amount_total are required');
   }
 
-  if (purchase && !isZero(decimal(header.amount_tax, 'amount_tax') ?? '0')) {
+  if (purchaseNote && !isZero(decimal(header.amount_tax, 'amount_tax') ?? '0')) {
     throw new InvoicePdfError('taxed_purchase_note', 'the purchase charges tax, which a purchase note does not print: its supplier invoices it');
   }
 
@@ -320,7 +329,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     return format.format(value as unknown as number);
   };
 
-  const title = titleOf(header, labels);
+  const title = titleOf(header, labels, purchaseNote);
   const number = header.state === 'draft' ? null : text(header.number);
   const fullTitle = number === null ? title : `${title} ${number}`;
 
@@ -422,7 +431,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     await canvas.text(labels.cancelled, canvas.right, rightY + 3, { size: 10, bold: true, color: rgb(0.62, 0.12, 0.12) }, 'right');
   }
   if (purchase) {
-    for (const line of await ts.wrap(labels.notAnInvoice, BODY, rightWidth, true)) {
+    for (const line of await ts.wrap(purchaseNote ? labels.notAnInvoice : labels.selfBilling, BODY, rightWidth, true)) {
       rightY -= lineHeight(BODY);
       await canvas.text(line, canvas.right, rightY + 2.5, { bold: true }, 'right');
     }
@@ -437,7 +446,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     [labels.dueDate, text(header.due_date) === null || credit ? null : f.date(text(header.due_date) as string)],
     [labels.deliveryDate, text(header.delivery_date) === null ? null : f.date(text(header.delivery_date) as string)],
     [labels.taxPointDate, text(header.tax_point_date) === null ? null : f.date(text(header.tax_point_date) as string)],
-    // The buyer's reference is the reader's on an invoice, and the issuer's own on a purchase note.
+    // The buyer's reference is the reader's on an invoice, and the issuer's own on a purchase.
     [purchase ? labels.supplierReference : labels.buyerReference, text(header.buyer_reference)],
     [labels.orderReference, text(header.order_reference)],
     [labels.contractReference, text(header.contract_reference)],
@@ -509,14 +518,19 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     const d = decimal(l.discount_percent ?? null, 'discount_percent');
     return d !== null && !isZero(d);
   });
-  const gross = (l: DocumentLineRow): boolean => !purchase && l.unit_price_includes_tax === true;
+  const gross = (l: DocumentLineRow): boolean => !purchaseNote && l.unit_price_includes_tax === true;
   const anyGross = products.some(gross);
+  // A tax the buyer owes is computed and not charged. Its rate is the buyer's to
+  // apply, not one the invoice asks for, so a self-billed invoice prints none.
+  const owes = (row: InvoicePdfInput['taxes'][number]): boolean =>
+    selfBilled && !isZero(decimal(row.tax_amount ?? null, 'tax_amount') ?? '0') && isZero(decimal(row.tax_charged, 'tax_charged') ?? '0');
+  const owedByBuyer = new Set<string | null>(input.taxes.filter(owes).map((row) => text(row.tax_id)).filter((id) => id !== null));
   const columns: Column[] = [
     { title: labels.description, width: 0, align: 'left' },
     { title: labels.quantity, width: 62, align: 'right' },
     { title: labels.unitPrice, width: 72, align: 'right' },
     ...(anyDiscount ? [{ title: labels.discount, width: 48, align: 'right' as const }] : []),
-    ...(purchase ? [] : [{ title: labels.taxRate, width: 46, align: 'right' as const }]),
+    ...(purchaseNote ? [] : [{ title: labels.taxRate, width: 46, align: 'right' as const }]),
     { title: labels.amount, width: 78, align: 'right' },
   ];
   const fixed = columns.slice(1).reduce((sum, c) => sum + c.width, 0);
@@ -580,7 +594,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
       quantity === null ? '' : `${f.quantity(quantity)}${unitLabel === '' ? '' : ` ${unitLabel}`}`,
       price === null ? '' : `${unitPrice(price)}${gross(line) ? ' *' : ''}`,
       ...(anyDiscount ? [discount === null || isZero(discount) ? '' : f.rate(discount)] : []),
-      ...(purchase ? [] : [rate === null ? '' : f.rate(rate)]),
+      ...(purchaseNote ? [] : [rate === null || owedByBuyer.has(text(line.tax_id)) ? '' : f.rate(rate)]),
       lineAmount === null ? '' : f.amount(lineAmount),
     ];
     const rowHeight = nameLines.length * lineHeight(BODY) + detailLines.length * lineHeight(8) + 7;
@@ -617,7 +631,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
 
   // --- the tax summary, one row per tax as the books grouped it
   const groups: { name: string; rate: string; base: string; charged: string; reason: string }[] = [];
-  for (const [index, row] of (purchase ? [] : input.taxes).entries()) {
+  for (const [index, row] of (purchaseNote ? [] : input.taxes).entries()) {
     const where = `document_tax_summary[${index}]`;
     const base = decimal(row.base_amount, `${where}.base_amount`);
     const charged = decimal(row.tax_charged, `${where}.tax_charged`);
@@ -625,7 +639,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
     const rate = decimal(row.tax_rate ?? null, `${where}.tax_rate`);
     groups.push({
       name: text(row.tax_name) ?? text(row.tax_code) ?? text(row.vat_category) ?? '',
-      rate: rate === null ? '' : f.rate(rate),
+      rate: rate === null || owes(row) ? '' : f.rate(rate),
       base: f.amount(base),
       charged: f.amount(charged),
       reason: text(row.exemption_reason) ?? '',
@@ -675,7 +689,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
   const paid = decimal(header.amount_paid ?? null, 'amount_paid');
   const residual = decimal(header.amount_residual ?? null, 'amount_residual');
   const totals: [string, string, boolean][] = [
-    ...(purchase ? [] : ([[labels.totalUntaxed, untaxed, false], [labels.totalTax, tax, false]] as [string, string, boolean][])),
+    ...(purchaseNote ? [] : ([[labels.totalUntaxed, untaxed, false], [labels.totalTax, tax, false]] as [string, string, boolean][])),
     [labels.total, total, true],
   ];
   if (paid !== null && !isZero(paid)) totals.push([labels.amountPaid, f.amount(paid), false]);
@@ -858,6 +872,6 @@ export async function renderInvoicePdf(input: InvoicePdfInput, options: InvoiceP
   }
 
   const file = await doc.save({ useObjectStreams: false });
-  return { file, filename: filenameOf(header), title: fullTitle, pageCount, labelsLanguage: words.language, text: canvas.drawn };
+  return { file, filename: filenameOf(header, purchaseNote), title: fullTitle, pageCount, labelsLanguage: words.language, text: canvas.drawn };
 }
 

@@ -294,6 +294,11 @@ In any other, `format_without_self_billing`. The supplier is paid into the
 account the purchase names, else the one of its contact, never into the
 company's own.
 
+`ekwo doc pdf <purchase>` prints the same invoice, for a supplier who reads a
+page: `renderDocumentPdf()` asks the same function, and the page carries the
+mention "Self-billing" in the language of the document. It needs no profile, so a
+company whose pack issues in another format than Peppol has it too.
+
 What stays with the two parties and their accountant:
 
 - **The acceptance of each invoice by the supplier**, which article 224 of

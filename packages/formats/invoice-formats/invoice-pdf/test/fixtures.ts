@@ -149,6 +149,17 @@ export function purchaseNote(overrides: Partial<DocumentHeaderRow> = {}): Invoic
   };
 }
 
+/** A taxed purchase the company invoices in the name of its supplier. */
+export function selfBilledInvoice(overrides: Partial<DocumentHeaderRow> = {}): InvoicePdfInput {
+  const note = purchaseNote({ amount_tax: '8.82', amount_total: '50.82', amount_residual: '50.82', buyer_vat_number: 'IE7654321T', ...overrides });
+  return {
+    ...note,
+    lines: note.lines.map((line) => ({ ...line, tax_id: 'P21', unit_price_includes_tax: false, vat_rate: '21.0000' })),
+    taxes: [{ tax_id: 'P21', tax_code: 'P21', tax_name: 'Purchase 21%', tax_rate: '21.0000', base_amount: '42.00', tax_amount: '8.82', tax_charged: '8.82' }],
+    selfBilled: true,
+  };
+}
+
 /** {@link englishInvoice} as the Factur-X brick takes it, to write its CII. */
 export function englishCii(): Invoice {
   return {

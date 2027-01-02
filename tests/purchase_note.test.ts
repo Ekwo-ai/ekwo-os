@@ -143,6 +143,12 @@ describe('a purchase that gets no purchase note', () => {
   it('is from a supplier who holds a VAT number', async () => {
     const contactId = await supplier({ vat: `${pack.manifest.country}888888888` });
     await expect(render(await purchase({ contactId }))).rejects.toThrow(/^supplier_has_vat_number:/);
+    // A company without the module einvoicing invoices nobody, whatever its supplier agreed to.
+    await db.query(
+      `insert into contact_tax_certificates (company_id, contact_id, kind, reference, valid_from) values ($1, $2, 'self_billing_agreement', 'A-1', '2026-01-01')`,
+      [s.companyId, contactId],
+    );
+    await expect(render(await purchase({ contactId }))).rejects.toThrow(/^supplier_has_vat_number:/);
   });
 
   it('is booked under a tax, charged by the supplier or owed by the buyer', async () => {

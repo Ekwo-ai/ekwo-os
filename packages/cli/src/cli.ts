@@ -215,8 +215,10 @@ ${bold('Connecting')} ${dim('(every command)')}
               left out, the company's rate of its day, otherwise the
               installation's on or before it (ekwo rates fetch). pdf <document> — the PDF of a sale invoice
               or credit note, from the books, in its company's colour; of a
-              purchase without tax from a supplier who holds no VAT number, a
-              purchase note, which says it is not an invoice. approve
+              purchase under a self-billing agreement, the invoice issued in
+              the name of its supplier; of one without tax from a supplier who
+              holds no VAT number, a purchase note, which says it is not an
+              invoice. approve
               <document> — approve a draft, as it stands, for an agent to post
               where agents post in review. accept <document> [--by <who>
               --at <date>] | decline <document> [--at <date>] | answer undo

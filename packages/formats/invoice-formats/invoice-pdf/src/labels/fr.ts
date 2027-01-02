@@ -15,6 +15,7 @@ export const FRENCH_LABELS: InvoiceLabels = {
   draftPurchaseNote: "Brouillon de note d'achat",
   draftPurchaseNoteCorrection: "Brouillon de rectification de note d'achat",
   notAnInvoice: "Ce document n'est pas une facture.",
+  selfBilling: 'Autofacturation',
   cancelled: 'Annulé',
   quoteDraft: 'Brouillon',
   quoteSent: 'Envoyé',

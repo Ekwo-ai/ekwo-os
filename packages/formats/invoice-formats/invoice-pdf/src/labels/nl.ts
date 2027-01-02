@@ -15,6 +15,7 @@ export const DUTCH_LABELS: InvoiceLabels = {
   draftPurchaseNote: 'Concept-aankoopborderel',
   draftPurchaseNoteCorrection: 'Conceptcorrectie van aankoopborderel',
   notAnInvoice: 'Dit document is geen factuur.',
+  selfBilling: 'Factuur uitgereikt door afnemer',
   cancelled: 'Geannuleerd',
   quoteDraft: 'Concept',
   quoteSent: 'Verzonden',

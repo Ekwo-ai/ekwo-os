@@ -24,6 +24,7 @@ export const ENGLISH_LABELS: InvoiceLabels = {
   draftPurchaseNote: 'Draft purchase note',
   draftPurchaseNoteCorrection: 'Draft purchase note correction',
   notAnInvoice: 'This document is not an invoice.',
+  selfBilling: 'Self-billing',
   cancelled: 'Cancelled',
   quoteDraft: 'Draft',
   quoteSent: 'Sent',

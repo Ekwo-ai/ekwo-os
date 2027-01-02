@@ -214,6 +214,12 @@ export interface InvoiceLabels {
   draftPurchaseNoteCorrection: string;
   /** Under the title of a purchase note: the sentence that keeps it from being taken for an invoice. */
   notAnInvoice: string;
+  /**
+   * Under the title of an invoice the buyer issues in the name of its supplier:
+   * in the European Union the mention of article 226, point 10a, of Directive
+   * 2006/112/EC, in the words of each language version.
+   */
+  selfBilling: string;
   cancelled: string;
   /**
    * The status of a quote or an order, as a screen shows it beside the
@@ -238,7 +244,7 @@ export interface InvoiceLabels {
   /** What a credit note or the correction of a purchase note corrects: its number and its date. */
   correctedDocument: string;
   billTo: string;
-  /** Above the supplier of a purchase note, where an invoice says {@link billTo}. */
+  /** Above the supplier of a purchase, where a sale says {@link billTo}. */
   supplier: string;
   deliverTo: string;
   vatNumber: string;
@@ -372,6 +378,13 @@ export interface InvoicePdfInput {
   taxes: readonly DocumentTaxRow[];
   mentions?: readonly DocumentLegalMentionRow[];
   /**
+   * A purchase the company invoices itself, in the name of its supplier:
+   * rendered as an invoice or a credit note that says so, with its taxes,
+   * instead of as a purchase note. Whether the supplier agreed to it is the
+   * caller's to know. Refused on a sale.
+   */
+  selfBilled?: boolean;
+  /**
    * The document a credit note corrects (BT-25, BT-26), which the header does
    * not carry. Printed on a credit note and on the correction of a purchase
    * note; absent or null, nothing is printed for it.
@@ -418,7 +431,7 @@ export interface InvoiceCredit {
 /** What {@link renderInvoicePdf} returns. */
 export interface RenderedInvoicePdf {
   file: Uint8Array;
-  /** `invoice-<number>.pdf`, `credit-note-<number>.pdf`, `purchase-note-<number>.pdf`, `purchase-note-correction-<number>.pdf`, or `draft-…` without a number. */
+  /** `invoice-<number>.pdf`, `credit-note-<number>.pdf`, `purchase-note-<number>.pdf`, `purchase-note-correction-<number>.pdf`, `self-billed-invoice-<number>.pdf`, `self-billed-credit-note-<number>.pdf`, or `draft-…` without a number. */
   filename: string;
   /** The title printed and written in the metadata: `Invoice INV-1`. */
   title: string;

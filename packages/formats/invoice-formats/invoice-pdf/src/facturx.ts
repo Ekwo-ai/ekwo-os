@@ -42,7 +42,7 @@ export interface FacturXPdfOptions extends InvoicePdfOptions {
 /** Renders the PDF and hands it, with the XML, to `options.embed`. The result is a PDF/A-3 with its CII inside. */
 export async function renderFacturXPdf(input: InvoicePdfInput, options: FacturXPdfOptions): Promise<RenderedInvoicePdf> {
   if (isPurchase(input.header)) {
-    throw new InvoicePdfError('not_a_sale_document', `a ${input.header.doc_type} is rendered as a purchase note, which is not an invoice and carries no invoice XML`);
+    throw new InvoicePdfError('not_a_sale_document', `a ${input.header.doc_type} carries no invoice XML: a purchase note is not an invoice, and a self-billed invoice is not written in Factur-X`);
   }
   const { xml, profile, embed, ...rest } = options;
   const rendered = await renderInvoicePdf(input, rest);

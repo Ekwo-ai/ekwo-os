@@ -2,7 +2,8 @@
 
 The visual PDF of a sale invoice or credit note, in TypeScript, from the rows a
 set of books publishes — and the [purchase note](#a-purchase-note) a buyer hands
-a supplier who issues no invoice.
+a supplier who issues no invoice, or the
+[invoice it issues in the supplier's name](#a-self-billed-invoice).
 
 - **One sober layout**, A4 or Letter: the seller (its logo and its name), the
   title, number, dates and references; the buyer and, where the goods went
@@ -103,6 +104,25 @@ Two things are the caller's: knowing that the supplier issues no invoice, and
 giving the supplier's account in `payee_iban` and `payee_bic`, which
 `document_header` fills with the company's own where the document names none.
 `renderDocumentPdf()` of `@ekwo-ai/core` does both.
+
+## A self-billed invoice
+
+With `selfBilled: true`, the same purchase is rendered as the invoice, or the
+credit note, the company issues in the name of its supplier: the company at the
+head of the page, the supplier under `supplier`, the taxes, the mentions, and
+`selfBilling` under the title. That word is the mention of article 226, point
+10a, of Directive 2006/112/EC, as the
+[directive that added it](https://eur-lex.europa.eu/eli/dir/2010/45/oj) writes it
+in each language: "Self-billing", "Autofacturation", "Factuur uitgereikt door
+afnemer", "Gutschrift", "Facturación por el destinatario". A country that names
+it otherwise is answered by `options.labels`.
+
+A tax that is computed and not charged is owed by the buyer: its rate is not
+printed, and the sentence that says why is the one of its row.
+
+Whether the supplier agreed to it is the caller's to know, and so is its account,
+as above. `renderDocumentPdf()` of `@ekwo-ai/core` asks the `einvoicing` module.
+`renderFacturXPdf()` refuses every purchase.
 
 ## Words and languages
 
@@ -307,9 +327,9 @@ An `InvoicePdfError` with a `code`, before anything is drawn wrong:
 | Code | When |
 |---|---|
 | `not_a_sale_document` | A quote, an order; or a purchase handed to `renderFacturXPdf()`. |
-| `taxed_purchase_note` | A purchase whose `amount_tax` is not zero. |
+| `taxed_purchase_note` | A purchase whose `amount_tax` is not zero, and that is not `selfBilled`. |
 | `missing_field` | No currency, no date, no total, a tax group without its base or its tax. |
-| `invalid_value` | A figure that is not a decimal, a currency that is not ISO 4217, a date that is not `YYYY-MM-DD`; a theme colour that is not `#rrggbb`, a logo position that is neither `left` nor `right`. |
+| `invalid_value` | A sale said to be `selfBilled`; a figure that is not a decimal, a currency that is not ISO 4217, a date that is not `YYYY-MM-DD`; a theme colour that is not `#rrggbb`, a logo position that is neither `left` nor `right`. |
 | `invalid_language` | A language tag `Intl` does not accept. |
 | `glyph_not_covered` | A character no font has. |
 | `right_to_left_text` | A string written right to left. |

@@ -15,6 +15,7 @@ export const SPANISH_LABELS: InvoiceLabels = {
   draftPurchaseNote: 'Borrador de nota de compra',
   draftPurchaseNoteCorrection: 'Borrador de rectificación de nota de compra',
   notAnInvoice: 'Este documento no es una factura.',
+  selfBilling: 'Facturación por el destinatario',
   cancelled: 'Anulada',
   quoteDraft: 'Borrador',
   quoteSent: 'Enviado',

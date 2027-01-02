@@ -127,6 +127,18 @@ somewhere has already run it.
   are in German, English, Spanish, French and Dutch. Nothing is sent or
   recorded, and no migration.
 
+- **The PDF of a self-billed invoice.** `ekwo doc pdf` and `render_invoice_pdf`
+  refused a purchase from a supplier who holds a VAT number, even where the
+  company issues the invoice in its name. Under a self-billing agreement valid
+  on its date, a purchase is now rendered as that invoice, or credit note: its
+  title, the mention "Self-billing" in the words Directive 2006/112/EC gives it in
+  the language of the document, the supplier and the account it is paid into,
+  the taxes, and the mentions the country requires. A tax the buyer owes is
+  printed without its rate. `einvoicing.check_self_billing()` decides, as it does
+  for the electronic invoice, so the company has the module enabled; without an
+  agreement nothing changes. It is not a Factur-X invoice, and the acceptance
+  by the supplier is not recorded. No migration.
+
 - **[The figures of a subscription business](docs/subscription-figures.md)**:
   what the recurring revenue, the churn, the movements and the net retention of
   the `contracts` module mean, the day each is read on and what they leave out,

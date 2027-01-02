@@ -2,11 +2,11 @@
 export type InvoicePdfErrorCode =
   /** Neither a sale nor a purchase, invoice or credit note; or a purchase asked as a Factur-X invoice. */
   | 'not_a_sale_document'
-  /** A purchase that charges tax: a purchase note prints none, and its supplier invoices it. */
+  /** A purchase that charges tax, and is not self-billed: a purchase note prints none, and its supplier invoices it. */
   | 'taxed_purchase_note'
   /** A field without which nothing honest can be printed: the currency, the date, an amount. */
   | 'missing_field'
-  /** An amount or a rate that is not a decimal; a colour or a logo position of the theme that is not one. */
+  /** An amount or a rate that is not a decimal; a sale said to be self-billed; a colour or a logo position of the theme that is not one. */
   | 'invalid_value'
   /** A language tag `Intl` does not accept. */
   | 'invalid_language'

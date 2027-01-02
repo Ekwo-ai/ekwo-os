@@ -5,10 +5,13 @@ import {
   einvoiceChecksum,
   issueEinvoice,
   recordTaxCertificate,
+  renderDocumentPdf,
   validateEinvoice,
   type Backend,
   type EinvoiceTransport,
 } from '@ekwo-ai/core';
+import { ENGLISH_LABELS } from '@ekwo-ai/invoice-formats/invoice-pdf';
+import { pdfText } from '../../../packages/formats/invoice-formats/invoice-pdf/test/pdf-text.js';
 import { asUser, EVERY_FEATURE_SINCE, expectError, freshDatabase, one } from '../../../tests/helpers/db.js';
 import { backendFor } from '../../../tests/mcp/helpers.js';
 import { leafAccount } from '../../corporate-tax/tests/helpers.js';
@@ -67,6 +70,8 @@ interface Purchase {
   account?: string;
   credits?: string;
   post?: boolean;
+  /** Booked under a tax the buyer owes, instead of one its supplier charges. */
+  owed?: boolean;
 }
 
 async function purchase(contactId: string, input: Purchase = {}): Promise<string> {
@@ -74,9 +79,11 @@ async function purchase(contactId: string, input: Purchase = {}): Promise<string
   const tax = s.pack.taxes.find(
     (each) =>
       each.scope === 'purchase' && each.amount_type === 'percent' && each.valid_to === null && !each.price_include &&
-      each.treatment === 'domestic' && each.rate > 0 && each.vat_category === 'S',
+      (input.owed === true
+        ? each.treatment === 'domestic_reverse_charge' && each.rate > 0
+        : each.treatment === 'domestic' && each.rate > 0 && each.vat_category === 'S'),
   );
-  if (tax === undefined) throw new Error(`packs/${s.pack.slug} charges no standard tax on a domestic purchase`);
+  if (tax === undefined) throw new Error(`packs/${s.pack.slug} has no such tax on a domestic purchase`);
   const { id } = await one<{ id: string }>(
     db,
     `insert into documents (company_id, doc_type, contact_id, document_date, due_date, buyer_reference,
@@ -195,6 +202,62 @@ describe('a purchase its supplier agreed to have invoiced', () => {
     // One that credits nothing has only its own date.
     const alone = await purchase(contactId, { docType: 'purchase_credit_note', date: '2026-07-10' });
     await expect(issueEinvoice(backend, { document_id: alone })).rejects.toThrow(/^self_billing_agreement_missing:/);
+  });
+});
+
+describe('the PDF of a purchase', () => {
+  /** What a reader extracts, without its spaces: an IBAN is printed in groups. */
+  const page = async (documentId: string) => {
+    const rendered = await renderDocumentPdf(backend, { document_id: documentId, labels: ENGLISH_LABELS });
+    return { rendered, text: (await pdfText(rendered.file)).flat().join('\n').replace(/[ \u00a0]/g, '') };
+  };
+
+  it('is the invoice the supplier agreed to, with its tax and the supplier\'s account', async () => {
+    const contactId = await supplier();
+    await agree(contactId, '2026-01-01');
+    const { rendered, text } = await page(await purchase(contactId));
+    expect(rendered.title).toBe(`${ENGLISH_LABELS.invoice} ${rendered.number}`);
+    expect(text).toContain('Self-billing');
+    expect(text).toContain('Taxsummary');
+    expect(text).toContain(`${buyer.pack.manifest.country}888888888`);
+    expect(text).toContain(SUPPLIER_ACCOUNT);
+    expect(text).not.toContain(COMPANY_ACCOUNT);
+    // A draft is shown as one; the electronic invoice asks for a posted document.
+    expect((await page(await purchase(contactId, { post: false }))).rendered.title).toBe(ENGLISH_LABELS.draftInvoice);
+  });
+
+  it('says why no tax is charged where the buyer owes it', async () => {
+    const contactId = await supplier();
+    await agree(contactId, '2026-01-01');
+    const documentId = await purchase(contactId, { owed: true });
+    const { mention } = await one<{ mention: string }>(
+      db, `select text as mention from document_legal_mentions where document_id = $1 and applies_when = 'reverse_charge'`, [documentId],
+    );
+    const { rate } = await one<{ rate: number }>(db, `select tax_rate::float8 as rate from document_tax_summary where document_id = $1`, [documentId]);
+    const { text } = await page(documentId);
+    expect(text.replace(/\n/g, '')).toContain(mention.replace(/\s/g, ''));
+    expect(text.split('\n')).not.toContain(`${rate}%`);
+  });
+
+  it('is a credit note after the agreement ended, read on the date of the invoice', async () => {
+    const contactId = await supplier();
+    await agree(contactId, '2026-01-01', '2026-06-30');
+    const invoice = await purchase(contactId, { date: '2026-06-15' });
+    const note = await purchase(contactId, { docType: 'purchase_credit_note', date: '2026-07-10', credits: invoice });
+    expect((await page(note)).rendered.title).toMatch(new RegExp(`^${ENGLISH_LABELS.creditNote} `));
+  });
+
+  it('is refused without an agreement, and where the supplier invoiced', async () => {
+    const contactId = await supplier();
+    await expect(page(await purchase(contactId))).rejects.toThrow(/^supplier_has_vat_number:/);
+    await agree(contactId, '2026-01-01');
+    await expect(page(await purchase(contactId, { supplierReference: 'F-2026-7' }))).rejects.toThrow(/^supplier_already_invoiced:/);
+  });
+
+  it('is refused as a Factur-X invoice', async () => {
+    const contactId = await supplier();
+    await agree(contactId, '2026-01-01');
+    await expect(renderDocumentPdf(backend, { document_id: await purchase(contactId), factur_x: true })).rejects.toThrow(/^document_not_a_sale:/);
   });
 });
 

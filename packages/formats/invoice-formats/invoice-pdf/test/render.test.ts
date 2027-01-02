@@ -1,7 +1,7 @@
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { ENGLISH_LABELS, InvoicePdfError, renderFacturXPdf, renderInvoicePdf, type InvoicePdfInput } from '../src/index.js';
-import { englishHeader, englishInvoice, GREEK_LABELS, greekInvoice, longInvoice, pngLogo, purchaseNote, thaiInvoice } from './fixtures.js';
+import { englishHeader, englishInvoice, GREEK_LABELS, greekInvoice, longInvoice, pngLogo, purchaseNote, selfBilledInvoice, thaiInvoice } from './fixtures.js';
 
 const all = (text: string[][]): string => text.flat().join('\n');
 
@@ -314,12 +314,58 @@ describe('a purchase from a supplier who issues no invoice', () => {
   });
 });
 
+describe('a purchase the company invoices in the name of its supplier', () => {
+  it('is an invoice that says so, from the company to the supplier on the panel, with its tax', async () => {
+    const rendered = await renderInvoicePdf(selfBilledInvoice());
+    const drawn = rendered.text.flat();
+    expect(rendered).toMatchObject({ title: 'Invoice PN-2026-0007', filename: 'self-billed-invoice-PN-2026-0007.pdf' });
+    expect(drawn).toContain(ENGLISH_LABELS.selfBilling);
+    expect(drawn).not.toContain(ENGLISH_LABELS.notAnInvoice);
+    expect(drawn.indexOf('Invented Producer')).toBeGreaterThan(drawn.indexOf(ENGLISH_LABELS.supplier));
+    expect(drawn).not.toContain(ENGLISH_LABELS.billTo);
+    for (const key of ['taxRate', 'taxSummary', 'totalUntaxed', 'totalTax'] as const) expect(drawn, key).toContain(ENGLISH_LABELS[key]);
+    expect(drawn).toContain(money('en', 'EUR', '8.82'));
+    expect(drawn.filter((each) => each === '21%')).toHaveLength(2);
+  });
+
+  it('prints no rate of a tax the buyer owes, and why none is charged', async () => {
+    const input = selfBilledInvoice({ amount_tax: '0.00', amount_total: '42.00', amount_residual: '42.00' });
+    const owed = { ...input, taxes: input.taxes.map((row) => ({ ...row, tax_charged: '0.00', exemption_reason: 'Reverse charge' })) };
+    const drawn = (await renderInvoicePdf(owed)).text.flat();
+    expect(drawn).not.toContain('21%');
+    expect(drawn).toContain('Reverse charge');
+  });
+
+  it('is titled as a draft without its number, and as a credit note when it credits', async () => {
+    expect(await renderInvoicePdf(selfBilledInvoice({ state: 'draft' }))).toMatchObject({ title: ENGLISH_LABELS.draftInvoice, filename: 'draft-self-billed-invoice.pdf' });
+    const credit = await renderInvoicePdf(selfBilledInvoice({ doc_type: 'purchase_credit_note' }));
+    expect(credit).toMatchObject({ title: 'Credit note PN-2026-0007', filename: 'self-billed-credit-note-PN-2026-0007.pdf' });
+    expect(credit.text.flat()).toContain(ENGLISH_LABELS.selfBilling);
+  });
+
+  // Article 226, point 10a, of Directive 2006/112/EC, in the words of each language version.
+  it.each([
+    ['en', 'Self-billing'],
+    ['fr', 'Autofacturation'],
+    ['nl', 'factuur uitgereikt door afnemer'],
+    ['de', 'Gutschrift'],
+    ['es', 'facturación por el destinatario'],
+  ])('carries the mention of the directive in %s', async (locale, mention) => {
+    const page = (await renderInvoicePdf(selfBilledInvoice(), { locale })).text.flat().join(' ');
+    expect(page.toLowerCase()).toContain(mention.toLowerCase());
+  });
+});
+
 describe('what it refuses', () => {
   it('refuses a document that is neither a sale nor a purchase', async () => {
     for (const doc_type of ['sale_quote', 'purchase_order']) {
       const input: InvoicePdfInput = englishInvoice({ header: englishHeader({ doc_type }) });
       expect((await refusal(() => renderInvoicePdf(input))).code).toBe('not_a_sale_document');
     }
+  });
+
+  it('refuses a sale said to be self-billed', async () => {
+    expect((await refusal(() => renderInvoicePdf({ ...englishInvoice(), selfBilled: true }))).code).toBe('invalid_value');
   });
 
   it('refuses a purchase that charges tax, and one as a Factur-X invoice', async () => {

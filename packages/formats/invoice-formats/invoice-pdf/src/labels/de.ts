@@ -15,6 +15,7 @@ export const GERMAN_LABELS: InvoiceLabels = {
   draftPurchaseNote: 'Entwurf eines Ankaufsbelegs',
   draftPurchaseNoteCorrection: 'Entwurf einer Berichtigung zum Ankaufsbeleg',
   notAnInvoice: 'Dieses Dokument ist keine Rechnung.',
+  selfBilling: 'Gutschrift',
   cancelled: 'Storniert',
   quoteDraft: 'Entwurf',
   quoteSent: 'Versendet',
