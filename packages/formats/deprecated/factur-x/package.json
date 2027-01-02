@@ -1,6 +1,6 @@
 {
   "name": "@ekwo-ai/factur-x",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Deprecated: re-exports @ekwo-ai/invoice-formats/factur-x, where this format now lives. Import that subpath instead.",
   "keywords": [
     "factur-x",
@@ -52,7 +52,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ekwo-ai/invoice-formats": "^0.38.0",
+    "@ekwo-ai/invoice-formats": "^0.39.0",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
